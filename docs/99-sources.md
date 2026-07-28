@@ -162,16 +162,47 @@
 | 5 | Anisotropic & hyperelastic 3D printed TPU (Springer) | **95A 이방성** — 현재 60A만 확보 | 기관 접속 |
 | 6 | MDPI Polymers 18(1):111 인필 형상 (Alzahrani) | 패턴 순위 | 시간 두고 재시도 (reCAPTCHA) |
 
-## 이번 조사에서 확인된 문헌 공백 (자체 시험 필요)
+## 문헌 공백 — 2차 조사(2026-07-28) 후 갱신
 
-| # | 공백 | 영향 |
+2차 조사에서 **인접 영역 대체 자료**를 찾아 9건 중 5건이 해소됐다. 새 출처는 전부 [06-analogous-data.md](06-analogous-data.md)에 URL·등급과 함께 인라인으로 기재했다.
+
+| # | 공백 | 상태 | 해소 근거 |
+|---|---|---|---|
+| 1 | 50 kg급 소형 휠 하중-처짐 실측 | 🟡 **부분** | 휠체어 NPT 실측(306 N→2.20 mm, 139 N/mm) — [06 §2-1]. 단 휠 지름 610 mm |
+| 2 | FDM TPU 압축영구변형 | 🟢 **해소** | Stratasys FDM TPU 92A TDS, ASTM D395 방향별 — [06 §4-1] |
+| 3 | 수천~수만 사이클 반복압축 | 🟢 **해소** | IOPscience 10만 사이클 — [06 §4-2]. **결과가 나쁨: 수렴 없이 계속 열화** |
+| 4 | TPU 대 실내 바닥 마찰계수 | 🟡 **부분** | 구름저항 확보(목재 0.0042 등) — [06 §5-1]. **미끄럼 마찰은 여전히 없음** |
+| 5 | PLA 항복강도 σy | 🟢 **해소** | 0.2 % offset 26–36 MPa, 3편 — [06 §1-1] |
+| 6 | 순수 PLA 포아송비 | 🟢 **해소** | DIC 실측 0.20–0.41 — [06 §1-2] |
+| 7 | 강도/질량비 | 🟢 **해소** | 인필별 질량효율 + 비인장강도 — [06 §1-3] |
+| 8 | TPU 인열강도의 FDM 이방성 | 🔴 **미해소** | 사출/캐스팅 데이터만 존재 |
+| 9 | TPU 굴곡피로 경도별 비교 | 🔴 **미해소** | 논문 1–2건뿐 |
+| — | 어닐링의 크리프 개선 효과 | 🔴 **판정 불가** | 원문 접근 실패. Unpaywall은 OA라는데 실제로 차단 — [06 §6] |
+| **신규** | **PLA 압축탄성계수 ≠ 인장** | ⚠️ **발견** | 1445 vs 2515 MPa. **좌굴 손계산 수정 필요** — [06 §1-4, §7] |
+
+### 2차 조사에서 새로 확보한 핵심 출처 (등급 A)
+
+| 출처 | 확보한 것 | URL |
 |---|---|---|
-| 1 | **50 kg급 소형 3D프린팅 휠의 하중-처짐 실측** | 설계 검증 불가 → 시제품 시험 필수 |
-| 2 | **FDM TPU의 ASTM D395/ISO 815 압축영구변형** | 트레드 영구변형 예측 불가 |
-| 3 | **수천~수만 사이클 반복압축 내구성** (문헌 최대 5회) | 주행 내구 예측 불가 |
-| 4 | **TPU 대 실내 바닥재 마찰계수** | 구동력·제동 설계 불가 |
-| 5 | **PLA 항복강도 σy** (조사 6편 전부 미보고) | 항복 기준 안전율 설정 불가 |
-| 6 | **순수 PLA 포아송비** | FEA 입력값 가정 필요 |
-| 7 | **강도/질량비, 그램당 강성** (전 논문 미보고) | 경량 최적화 자체 계산 필요 |
-| 8 | **TPU 인열강도의 FDM 이방성** | 사출 데이터만 존재 |
-| 9 | **TPU 굴곡피로 경도별 비교** | 논문 1건(5.14만/13.71만 회)뿐 |
+| Gonabadi, Yadav & Bull (IJAMT 2020) **CC BY, PDF 전문** | 방향별 항복강도(45→9 MPa), **DIC 포아송비**(0.20–0.35), 전단계수, 방향별 항복 후 거동 | https://doi.org/10.1007/s00170-020-06138-4 |
+| Polymers 2026, 18(2), 158 | **0 % vs 0.2 % offset 항복강도**(6.8 vs 29 MPa) | https://pmc.ncbi.nlm.nih.gov/articles/PMC12845415/ |
+| TEM Journal 2020 **CC BY-NC-ND, PDF 전문** | **제조사 5종 항복강도 편차 33 %** | https://www.temjournal.com/content/93/TEMJournalAugust_966_970.pdf |
+| PMC6981541 | **압축탄성계수 1445 vs 인장 2515 MPa** | https://pmc.ncbi.nlm.nih.gov/articles/PMC6981541/ |
+| PMC12300561 | **인필 질량효율**(100→75 %가 최악) | https://pmc.ncbi.nlm.nih.gov/articles/PMC12300561/ |
+| **Sci Rep 2024 (휠체어 NPT)** | **306 N→2.20 mm, 139 N/mm, TPU 스포크 좌굴 220 N, 벽 1.5→2 mm에 파손 405→920 N** | https://pmc.ncbi.nlm.nih.gov/articles/PMC11585612/ |
+| **Tomé MSc (IST Lisboa) — 페이월 우회 성공** | **자전거 NPT FFF 실측 강성 63.7–402.9 N/mm**, Tannus Airless 164.89, **FEA 오차 45 %** | https://fenix.tecnico.ulisboa.pt/downloadFile/1407770020547864/Resumo%20%20Alargado_%2096469_Pedro%20Tome%20.pdf |
+| **IOPscience (10만 사이클)** | **FDM TPU 95A 강성 −30 %+, 에너지흡수 −50 %+, 수렴 없음** | https://iopscience.iop.org/article/10.1088/2053-1591/add4ce |
+| Stratasys FDM TPU 92A TDS | **ASTM D395 상온 18–21 %**, 배치 간 편차 | https://cdn.goengineer.com/tpu_92a_fdm_material_datasheet_blackred.pdf |
+| Anderson Development **전문 확인** | 폴리에스터 vs 폴리에테르 압축세트 정량 비교 | https://www.andersondevelopment.com/pdf/PU%20Technical%20Papers-added%2003162021/Study%20of%20Effect%20on%20Compression%20Set.pdf |
+| Chua, Fuss & Subic 2010 **OA PDF** | **실내 바닥재별 구름저항**(목재 0.0042 / 리놀륨 0.0061 / 카펫 0.0143) | https://worldwheelchair.rugby/wp-content/uploads/2021/08/Rolling_friction_of_a_rugby_wheelchair.pdf |
+| Vigié et al. 2024 (Frontiers) **OA** | 바닥재별 구름저항력 절대값(마루 3.98 N vs 합성 8.20 N) | https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2023.1283035/full |
+
+### 재시도 실패 (2차에서도)
+
+| 논문 | DOI | 비고 |
+|---|---|---|
+| 어닐링→크리프 (Eur. J. Mech. A/Solids) | 10.1016/j.euromechsol.2025.105813 | ⚠️ **Unpaywall은 `is_oa: true`, CC-BY라는데 실제 접근 전부 차단.** 최우선 재시도 대상 |
+| PLA 직교이방성 포아송비 (Prog. Addit. Manuf.) | 10.1007/s40964-024-00753-3 | Unpaywall `is_oa: false` (완전 유료) |
+| 인필 SEA/SMR (J. Mater. Eng. Perform.) | 10.1007/s11665-025-12913-9 | Unpaywall `is_oa: false` |
+| Sardinha 자전거 NPT (IMechE Part L) | 10.1177/14644207251320835 | SAGE 봇 차단. **단 Tomé 학위논문이 같은 그룹 원시 데이터를 담아 사실상 대체됨** |
+| TPMS NPT 스포크 (Springer 2025) | — | 403. 초록: "3개 소규모 NPT에 DIC로 힘-변위 조사" |
