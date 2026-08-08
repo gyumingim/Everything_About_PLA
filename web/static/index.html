@@ -3,476 +3,155 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PLA 구조설계 조회기</title>
-<style>
-  :root {
-    --bg:#FAF8F5; --surface:#FFF; --surface-2:#F3EFE9;
-    --ink:#1A1614; --ink-2:#5A524C; --ink-3:#8E837A;
-    --line:#E4DDD3; --line-2:#CFC5B8;
-    --accent:#C2571B; --accent-soft:#F7E9DC;
-    --cool:#1F6E6B; --cool-soft:#DFEEED;
-    --warn:#96690A; --warn-soft:#F7EED6;
-    --crit:#A3271B; --crit-soft:#F8E2DE;
-    --shadow:0 1px 2px rgba(26,22,20,.06),0 4px 16px rgba(26,22,20,.05);
-    --f-body:system-ui,-apple-system,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
-    --f-mono:ui-monospace,"Cascadia Mono","SF Mono","Segoe UI Mono",Menlo,Consolas,monospace;
-    --r:3px;
-  }
-  @media (prefers-color-scheme:dark){:root{
-    --bg:#16130F; --surface:#1E1A15; --surface-2:#26211A;
-    --ink:#F1EBE3; --ink-2:#B6AB9D; --ink-3:#7E7367;
-    --line:#322B23; --line-2:#453C31;
-    --accent:#F0873F; --accent-soft:#3B2415;
-    --cool:#58C6BC; --cool-soft:#123230;
-    --warn:#DCAC42; --warn-soft:#362A10;
-    --crit:#E7695A; --crit-soft:#3A1A16;
-    --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3);
-  }}
-  :root[data-theme="dark"]{
-    --bg:#16130F; --surface:#1E1A15; --surface-2:#26211A;
-    --ink:#F1EBE3; --ink-2:#B6AB9D; --ink-3:#7E7367;
-    --line:#322B23; --line-2:#453C31;
-    --accent:#F0873F; --accent-soft:#3B2415;
-    --cool:#58C6BC; --cool-soft:#123230;
-    --warn:#DCAC42; --warn-soft:#362A10;
-    --crit:#E7695A; --crit-soft:#3A1A16;
-    --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3);
-  }
-  :root[data-theme="light"]{
-    --bg:#FAF8F5; --surface:#FFF; --surface-2:#F3EFE9;
-    --ink:#1A1614; --ink-2:#5A524C; --ink-3:#8E837A;
-    --line:#E4DDD3; --line-2:#CFC5B8;
-    --accent:#C2571B; --accent-soft:#F7E9DC;
-    --cool:#1F6E6B; --cool-soft:#DFEEED;
-    --warn:#96690A; --warn-soft:#F7EED6;
-    --crit:#A3271B; --crit-soft:#F8E2DE;
-    --shadow:0 1px 2px rgba(26,22,20,.06),0 4px 16px rgba(26,22,20,.05);
-  }
-  *{box-sizing:border-box}
-  html{color-scheme:light dark}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);
-       font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
-  .wrap{max-width:1180px;margin:0 auto;padding:0 20px 80px}
-
-  .hd{position:relative;padding:44px 0 30px;border-bottom:1px solid var(--line);overflow:hidden}
-  .hd::before{content:"";position:absolute;inset:0;pointer-events:none;
-    background:repeating-linear-gradient(180deg,var(--ink) 0 1px,transparent 1px 7px);opacity:.05}
-  .hd>*{position:relative}
-  .eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;
-    color:var(--accent);margin:0 0 10px}
-  h1{font-size:clamp(26px,4.4vw,40px);line-height:1.15;margin:0 0 12px;letter-spacing:-.02em;
-     text-wrap:balance;font-weight:650}
-  .lede{max-width:62ch;color:var(--ink-2);margin:0;font-size:16px}
-  .caveat{margin-top:22px;padding:14px 16px;border-left:3px solid var(--crit);background:var(--crit-soft);
-    border-radius:0 var(--r) var(--r) 0;max-width:78ch}
-  .caveat p{margin:0;font-size:14px;line-height:1.55}
-  .caveat strong{color:var(--crit)}
-
-  .cols{display:grid;grid-template-columns:300px minmax(0,1fr);gap:32px;margin-top:30px;align-items:start}
-  @media (max-width:880px){.cols{grid-template-columns:1fr;gap:24px}.panel{position:static!important}}
-
-  .panel{position:sticky;top:20px;background:var(--surface);border:1px solid var(--line);
-    border-radius:var(--r);padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:15px}
-  .panel h2{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
-    color:var(--ink-3);margin:0;font-weight:600}
-  .fieldset{display:flex;flex-direction:column;gap:10px}
-  .fld{display:grid;grid-template-columns:1fr 84px;align-items:center;gap:10px}
-  .fld label{font-size:13px;color:var(--ink-2)}
-  .fld .u{font-family:var(--f-mono);font-size:10px;color:var(--ink-3)}
-  input[type=number],select{width:100%;padding:6px 8px;font-family:var(--f-mono);font-size:13px;
-    font-variant-numeric:tabular-nums;background:var(--bg);color:var(--ink);
-    border:1px solid var(--line-2);border-radius:2px;text-align:right}
-  select{text-align:left}
-  input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-  .divider{height:1px;background:var(--line)}
-
-  .main{display:flex;flex-direction:column;gap:28px}
-  .sec-h{display:flex;align-items:baseline;gap:12px;margin:0 0 14px;padding-bottom:8px;
-    border-bottom:1px solid var(--line);flex-wrap:wrap}
-  .sec-h h2{font-size:17px;margin:0;font-weight:650;letter-spacing:-.01em}
-  .tag{font-family:var(--f-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
-    padding:2px 6px;border-radius:2px;white-space:nowrap}
-  .t-meas{background:var(--cool-soft);color:var(--cool)}
-  .t-model{background:var(--warn-soft);color:var(--warn)}
-  .t-rule{background:var(--accent-soft);color:var(--accent)}
-
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px}
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
-    padding:13px 14px;display:flex;flex-direction:column;gap:3px}
-  .card .k{font-family:var(--f-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-  .card .v{font-family:var(--f-mono);font-size:25px;font-variant-numeric:tabular-nums;
-    letter-spacing:-.02em;line-height:1.1;word-break:break-word}
-  .card .v small{font-size:13px;color:var(--ink-3);letter-spacing:0}
-  .card .n{font-size:12px;color:var(--ink-3);line-height:1.4}
-  .card.hi{border-color:var(--accent)} .card.hi .v{color:var(--accent)}
-
-  .checks{display:flex;flex-direction:column;gap:8px}
-  .chk{display:grid;grid-template-columns:4px 1fr auto;gap:0 13px;align-items:center;
-    background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-  .chk .stripe{align-self:stretch}
-  .chk .body{padding:11px 0}
-  .chk .t{font-size:14px;font-weight:550}
-  .chk .d{font-size:12.5px;color:var(--ink-2);line-height:1.45;margin-top:2px}
-  .chk .pill{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;
-    padding:3px 9px;border-radius:2px;margin-right:13px;white-space:nowrap;font-weight:600}
-  .ok .stripe{background:var(--cool)}   .ok .pill{background:var(--cool-soft);color:var(--cool)}
-  .warn .stripe{background:var(--warn)} .warn .pill{background:var(--warn-soft);color:var(--warn)}
-  .bad .stripe{background:var(--crit)}  .bad .pill{background:var(--crit-soft);color:var(--crit)}
-
-  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
-  table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:480px}
-  th,td{padding:8px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
-  th:first-child,td:first-child{text-align:left}
-  thead th{font-family:var(--f-mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;
-    color:var(--ink-3);background:var(--surface-2);font-weight:600}
-  tbody td{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
-  tbody td:first-child{font-family:var(--f-body)}
-  tbody tr:last-child td{border-bottom:0}
-  tr.flag td{background:var(--crit-soft)}
-  tr.act td{background:var(--accent-soft)}
-  .fn{font-size:12px;color:var(--ink-3);margin:7px 0 0;line-height:1.5}
-  .note{font-size:13px;color:var(--ink-2);margin:0 0 14px;max-width:74ch}
-  .mono,code{font-family:var(--f-mono);font-size:.92em;background:var(--surface-2);padding:1px 5px;border-radius:2px}
-  .eq{font-family:var(--f-mono);font-size:13px;background:var(--surface-2);border:1px solid var(--line);
-    border-left:3px solid var(--accent);border-radius:0 var(--r) var(--r) 0;padding:11px 14px;
-    overflow-x:auto;white-space:pre;margin:0 0 12px}
-  ul.gaps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:13.5px;color:var(--ink-2)}
-
-  .toggle{position:fixed;right:16px;bottom:16px;z-index:20;font-family:var(--f-mono);font-size:11px;
-    letter-spacing:.08em;background:var(--surface);color:var(--ink-2);border:1px solid var(--line-2);
-    border-radius:2px;padding:7px 11px;cursor:pointer;box-shadow:var(--shadow)}
-  .toggle:hover{color:var(--accent);border-color:var(--accent)}
-  footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-3)}
-  footer h3{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;
-    color:var(--ink-2);margin:0 0 10px}
-  #err{display:none;margin:24px 0;padding:14px 16px;border-left:3px solid var(--crit);
-    background:var(--crit-soft);border-radius:0 var(--r) var(--r) 0}
-  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-</style>
+<title>PLA 구조설계 워크벤치</title>
+<link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <div class="wrap">
 
 <header class="hd">
-  <p class="eyebrow">FDM · PLA · Structural lookup</p>
-  <h1>PLA 구조설계 조회기</h1>
-  <p class="lede">벽 개수·인필·레이어를 넣으면 <strong>공개 문헌이 그 조합에 대해 실제로 보고한 값</strong>을 찾아 보여주고, 크리프·피로·필렛 한계에 걸리는지 검증합니다.</p>
+  <p class="eyebrow">FDM · PLA · Structural workbench</p>
+  <h1>PLA 구조설계 워크벤치</h1>
+  <p class="lede">물성 조회 · 단면 · 보 · 좌굴 · 필렛 응력집중 · 기어 · 열수축을 한 화면에서 계산합니다. 모든 수식은 서버측 <span class="mono">calc.py</span>에 있고 <span class="mono">test_calc.py</span>가 손계산·문헌 표값과 대조합니다.</p>
   <div class="caveat"><p id="disclaimer"></p></div>
 </header>
 
-<div id="err"><strong>데이터를 불러오지 못했습니다.</strong> <code>uvicorn main:app --reload</code> 가 실행 중인지 확인하십시오.</div>
+<div id="err"><strong>서버에 연결하지 못했습니다.</strong> <code>cd web &amp;&amp; uvicorn main:app --reload</code> 가 실행 중인지 확인하십시오.</div>
 
 <div class="cols">
   <aside class="panel">
-    <h2>인쇄 파라미터</h2>
-    <div class="fieldset">
-      <div class="fld"><label for="i-wall">벽 개수 <span class="u">1–3</span></label><input type="number" id="i-wall" value="2" min="1" max="8" step="1"></div>
+    <details class="grp" open><summary>인쇄 파라미터</summary><div class="fieldset">
       <div class="fld"><label for="i-infill">인필 <span class="u">%</span></label><input type="number" id="i-infill" value="40" min="0" max="100" step="5"></div>
-      <div class="fld"><label for="i-nozzle">노즐 <span class="u">mm</span></label><input type="number" id="i-nozzle" value="0.4" min="0.2" max="1.2" step="0.1"></div>
-      <div class="fld"><label for="i-layer">레이어 <span class="u">mm</span></label><input type="number" id="i-layer" value="0.2" min="0.04" max="0.8" step="0.02"></div>
-      <div class="fld"><label for="i-lw">선폭 <span class="u">mm</span></label><input type="number" id="i-lw" value="0.42" min="0.2" max="1.2" step="0.02"></div>
-      <div class="fld"><label for="i-speed">속도 <span class="u">mm/s</span></label><input type="number" id="i-speed" value="200" min="10" max="800" step="10"></div>
-    </div>
-    <div class="divider"></div>
-    <h2>단면 · 하중</h2>
-    <div class="fieldset">
-      <div class="fld"><label for="i-b">폭 b <span class="u">mm</span></label><input type="number" id="i-b" value="11.4" min="0.5" step="0.1"></div>
-      <div class="fld"><label for="i-h">높이 h <span class="u">mm</span></label><input type="number" id="i-h" value="15" min="0.5" step="0.1"></div>
-      <div class="fld"><label for="i-L">스팬 L <span class="u">mm</span></label><input type="number" id="i-L" value="100" min="1" step="1"></div>
-      <div class="fld"><label for="i-F">하중 F <span class="u">N</span></label><input type="number" id="i-F" value="490.5" min="0" step="10"></div>
-      <div class="fld"><label for="i-case">지지</label>
-        <select id="i-case"><option value="ss">단순지지·중앙</option><option value="cant">외팔보·끝단</option></select>
-      </div>
-    </div>
-    <div class="divider"></div>
-    <h2>필렛</h2>
-    <div class="fieldset">
-      <div class="fld"><label for="i-T">모재 두께 T <span class="u">mm</span></label><input type="number" id="i-T" value="3" min="0.1" step="0.1"></div>
-      <div class="fld"><label for="i-R">필렛 반경 R <span class="u">mm</span></label><input type="number" id="i-R" value="1" min="0" step="0.1"></div>
-    </div>
+      <div class="fld"><label for="i-wall">벽 개수 <span class="u">1–3</span></label><input type="number" id="i-wall" value="2" min="1" max="12" step="1"></div>
+      <div class="fld"><label for="i-nozzle">노즐 <span class="u">mm</span></label><input type="number" id="i-nozzle" value="0.4" min="0.1" max="2" step="0.1"></div>
+      <div class="fld"><label for="i-layer">레이어 <span class="u">mm</span></label><input type="number" id="i-layer" value="0.2" min="0.04" max="1" step="0.02"></div>
+      <div class="fld"><label for="i-line_w">선폭 <span class="u">mm</span></label><input type="number" id="i-line_w" value="0.42" min="0.1" max="2" step="0.02"></div>
+      <div class="fld"><label for="i-speed">속도 <span class="u">mm/s</span></label><input type="number" id="i-speed" value="200" min="1" max="2000" step="10"></div>
+    </div></details>
+
+    <details class="grp" open><summary>단면</summary><div class="fieldset">
+      <div class="fld full"><select id="i-shape"></select></div>
+      <div id="dimfields"></div>
+    </div></details>
+
+    <details class="grp" open><summary>보</summary><div class="fieldset">
+      <div class="fld full"><select id="i-beam_case"></select></div>
+      <div class="fld"><label for="i-load">하중 <span class="u" id="load-u">N</span></label><input type="number" id="i-load" value="490.5" min="0" step="10"></div>
+      <div class="fld"><label for="i-span">스팬 L <span class="u">mm</span></label><input type="number" id="i-span" value="100" min="1" step="5"></div>
+    </div></details>
+
+    <details class="grp"><summary>좌굴</summary><div class="fieldset">
+      <div class="fld full"><select id="i-end_cond"></select></div>
+      <div class="fld"><label for="i-col_len">기둥 길이 <span class="u">mm</span></label><input type="number" id="i-col_len" value="100" min="1" step="5"></div>
+    </div></details>
+
+    <details class="grp"><summary>필렛 (계단형 평판)</summary><div class="fieldset">
+      <div class="fld"><label for="i-fillet_D">큰 폭 D <span class="u">mm</span></label><input type="number" id="i-fillet_D" value="20" min="0.1" step="1"></div>
+      <div class="fld"><label for="i-fillet_d">작은 폭 d <span class="u">mm</span></label><input type="number" id="i-fillet_d" value="10" min="0.1" step="1"></div>
+      <div class="fld"><label for="i-fillet_r">필렛 R <span class="u">mm</span></label><input type="number" id="i-fillet_r" value="2" min="0.05" step="0.25"></div>
+      <div class="fld full"><select id="i-fillet_mode">
+        <option value="tension">인장 (보정계수 있음)</option>
+        <option value="bending">굽힘 (보정계수 미확보)</option>
+      </select></div>
+    </div></details>
+
+    <details class="grp"><summary>기어</summary><div class="fieldset">
+      <div class="fld full"><select id="i-gear_kind">
+        <option value="spur">평기어</option><option value="bevel">베벨기어</option>
+      </select></div>
+      <div class="fld"><label for="i-gear_torque">토크 <span class="u">N·mm</span></label><input type="number" id="i-gear_torque" value="10000" min="0" step="500"></div>
+      <div class="fld"><label for="i-gear_z">잇수 z</label><input type="number" id="i-gear_z" value="20" min="6" step="1"></div>
+      <div class="fld"><label for="i-gear_module">모듈 m <span class="u">mm</span></label><input type="number" id="i-gear_module" value="3" min="0.2" step="0.25"></div>
+      <div class="fld"><label for="i-gear_face">치폭 b <span class="u">mm</span></label><input type="number" id="i-gear_face" value="24" min="0.5" step="1"></div>
+      <div class="fld"><label for="i-gear_pitch_angle">피치원추각 <span class="u">deg</span></label><input type="number" id="i-gear_pitch_angle" value="45" min="1" max="89" step="1"></div>
+    </div></details>
+
+    <details class="grp"><summary>열수축 · 워핑</summary><div class="fieldset">
+      <div class="fld"><label for="i-warp_len">부품 길이 <span class="u">mm</span></label><input type="number" id="i-warp_len" value="320" min="1" step="10"></div>
+      <div class="fld"><label for="i-warp_dT">냉각 ΔT <span class="u">K</span></label><input type="number" id="i-warp_dT" value="35" min="0" step="5"></div>
+    </div></details>
   </aside>
 
   <main class="main">
-    <section><div class="sec-h"><h2>추정 물성</h2><span class="tag t-model">보간·모델</span></div>
-      <div class="cards" id="c-props"></div><p class="fn" id="fn-props"></p></section>
 
-    <section><div class="sec-h"><h2>설계 한계 검증</h2><span class="tag t-meas">실측 기준</span></div>
-      <p class="note">공칭응력에 필렛 응력집중을 곱한 <strong>국부 응력</strong>으로 판정합니다. PLA는 취성이라 노치 민감도 q ≈ 1로 보아 K<sub>f</sub> ≈ K<sub>t</sub>를 그대로 적용합니다.</p>
+    <section><div class="sec-h"><h2>한계 검증</h2><span class="tag t-meas">실측 기준</span><span class="tag t-calc" id="sig-chain"></span></div>
       <div class="checks" id="c-checks"></div></section>
 
-    <section><div class="sec-h"><h2>필렛 R 판정</h2><span class="tag t-rule">설계 규칙</span></div>
-      <div class="cards" id="c-fillet"></div><p class="fn" id="fn-fillet"></p></section>
+    <section><div class="sec-h"><h2>재료 · 단면</h2><span class="tag t-model">보간</span></div>
+      <div class="cards" id="c-mat"></div>
+      <p class="fn" id="fn-mat"></p>
+      <div class="split" style="margin-top:14px">
+        <div class="chartbox"><h4>인필 → 인장강도</h4><canvas id="ch-infill-ts"></canvas></div>
+        <div class="chartbox"><h4>인필 → 영률 (80 % 이상치 제외)</h4><canvas id="ch-infill-e"></canvas></div>
+      </div></section>
 
-    <section><div class="sec-h"><h2>노즐/레이어 비 <span class="mono">r = N/L</span></h2><span class="tag t-meas">R²=0.958</span></div>
-      <div class="cards" id="c-ratio"></div>
-      <div class="tw" style="margin-top:12px"><table id="t-nl"><thead><tr><th>노즐</th><th>레이어</th><th>r</th><th>파단하중 N</th><th>굽힘강도 MPa</th><th>파괴</th></tr></thead><tbody></tbody></table></div>
-      <p class="fn">파괴유형 <strong>A = 계면파괴</strong>, <strong>B = 벌크파괴</strong>. 경계는 r ≈ 1.6. 관형 시편 3점굽힘이라 평판 인장과 절대값 비교는 불가합니다.</p></section>
+    <section><div class="sec-h"><h2>보</h2><span class="tag t-calc">σ = Mc/I</span></div>
+      <div class="cards" id="c-beam"></div>
+      <div class="split" style="margin-top:14px">
+        <div class="chartbox"><h4>굽힘 모멘트 선도</h4><canvas id="ch-moment"></canvas></div>
+        <div class="chartbox"><h4>처짐 선도 (아래가 +)</h4><canvas id="ch-defl"></canvas></div>
+      </div></section>
 
-    <section><div class="sec-h"><h2>질량 대비 강도</h2><span class="tag t-meas">실측</span></div>
-      <p class="note">벽 2겹 고정, ISO 527, n=5. <strong>인필 100 %가 그램당 강도도 가장 높고 75 %가 가장 나쁩니다.</strong></p>
-      <div class="tw"><table id="t-mass"><thead><tr><th>인필</th><th>질량 (100% 대비)</th><th>강도 (100% 대비)</th><th>강도/질량</th></tr></thead><tbody></tbody></table></div></section>
+    <section><div class="sec-h"><h2>좌굴</h2><span class="tag t-calc">Euler</span><span class="tag t-meas">E 압축 = 1445 MPa</span></div>
+      <p class="note">좌굴은 압축 현상이므로 <strong>압축탄성계수</strong>를 씁니다. 인장값(2515 MPa)을 쓰면 좌굴하중을 <strong>74 % 과대평가</strong>합니다. 약축 <span class="mono">I_min</span> 기준입니다.</p>
+      <div class="cards" id="c-buck"></div>
+      <div class="chartbox" style="margin-top:14px"><h4>기둥 길이 → 좌굴하중 (현재 하중 기준선 표시)</h4><canvas id="ch-buck" class="tall"></canvas></div></section>
 
-    <section><div class="sec-h"><h2>최고 강도 조합</h2><span class="tag t-meas">문헌 근거</span></div>
-      <div class="tw"><table id="t-opt"><thead><tr><th>인자</th><th>방향</th><th>근거 수치</th><th>출처</th></tr></thead><tbody></tbody></table></div></section>
+    <section><div class="sec-h"><h2>필렛 응력집중</h2><span class="tag t-meas">Noda 1997</span><span class="tag t-calc">오차 &lt;1 %</span></div>
+      <p class="eq" id="eq-kt"></p>
+      <div class="cards" id="c-kt"></div>
+      <p class="fn" id="fn-kt"></p>
+      <div class="chartbox" style="margin-top:14px"><h4>R/d → Kt (현재 동작점 표시)</h4><canvas id="ch-kt" class="tall"></canvas></div></section>
 
-    <section><div class="sec-h"><h2>원천 데이터 — 인필</h2><span class="tag t-meas">n=5</span></div>
-      <div class="tw"><table id="t-infill"><thead><tr><th>인필</th><th>인장강도 MPa</th><th>영률 MPa</th><th>변형률 %</th></tr></thead><tbody></tbody></table></div>
-      <p class="fn" id="fn-infill"></p></section>
+    <section><div class="sec-h"><h2>기어</h2><span class="tag t-meas">Lewis</span></div>
+      <p class="eq">σ = W_t / (b · m · Y)          W_t = 2T/d          베벨: z_v = z / cos δ  (Tredgold)</p>
+      <div class="cards" id="c-gear"></div>
+      <p class="fn" id="fn-gear"></p>
+      <div class="split" style="margin-top:14px">
+        <div class="chartbox"><h4>잇수 → Lewis Y</h4><canvas id="ch-gear-y"></canvas></div>
+        <div class="chartbox"><h4>고정 피치원 지름에서 잇수 → 상대 이뿌리응력 (∝ z/Y)</h4><canvas id="ch-gear-s"></canvas></div>
+      </div>
+      <p class="fn">오른쪽 그래프가 핵심입니다 — <strong>지름이 고정이면 잇수를 늘릴수록 모듈이 줄어 이뿌리 응력이 커집니다.</strong> "잇수가 많을수록 좋다"는 통념과 반대입니다.</p></section>
 
-    <section><div class="sec-h"><h2>원천 데이터 — 벽 개수</h2><span class="tag t-meas">n=5</span></div>
-      <div class="tw"><table id="t-wall"><thead><tr><th>벽</th><th>인장강도 MPa</th><th>탄성계수 MPa</th><th>1겹 대비</th></tr></thead><tbody></tbody></table></div>
-      <p class="fn" id="fn-wall"></p></section>
+    <section><div class="sec-h"><h2>열수축 · 워핑</h2><span class="tag t-calc">α = 68×10⁻⁶/°C</span></div>
+      <div class="cards" id="c-warp"></div>
+      <p class="fn">완전구속 상한값입니다. 실제로는 베드 접착이 양보하고 PLA가 응력이완을 하므로 더 작습니다. 다만 자릿수 판단에는 씁니다.</p></section>
 
-    <section><div class="sec-h"><h2>피로 S-N 실측</h2><span class="tag t-meas">R=0.05, 5Hz</span></div>
-      <div class="tw"><table id="t-fat"><thead><tr><th>시편</th><th>%UTS</th><th>진폭 MPa</th><th>N<sub>f</sub> (1)</th><th>N<sub>f</sub> (2)</th></tr></thead><tbody></tbody></table></div>
+    <section><div class="sec-h"><h2>공정 파라미터</h2><span class="tag t-model">회귀 R²=83.14 %</span></div>
+      <p class="eq" id="eq-reg"></p>
+      <div class="cards" id="c-proc"></div>
+      <div class="chartbox" style="margin-top:14px"><h4>노즐/레이어 비 r → 강도 페널티 (실측점 + 곡선)</h4><canvas id="ch-nl" class="tall"></canvas></div>
+      <p class="fn">빨간 점 = 계면파괴(A), 청록 점 = 벌크파괴(B). 경계는 <span class="mono">r ≈ 1.6</span>.</p></section>
+
+    <section><div class="sec-h"><h2>피로 S-N</h2><span class="tag t-meas">R=0.05, 5 Hz</span></div>
+      <div class="chartbox"><h4>사이클 수 → 응력진폭 (로그축)</h4><canvas id="ch-sn" class="tall"></canvas></div>
       <p class="fn">정적 UTS(Smooth) 37.23 MPa. <strong>노치 하나로 수명이 절반</strong>이 되고, 60→85 %로 올리면 16배 감소합니다.</p></section>
 
-    <section><div class="sec-h"><h2>크리프 실측</h2><span class="tag t-meas">ASTM D2990</span></div>
-      <div class="tw"><table id="t-creep"><thead><tr><th>온도</th><th>응력 MPa</th><th>결과</th><th>출처</th></tr></thead><tbody></tbody></table></div>
-      <p class="fn">⚠️ 25 °C에서 15 MPa는 파단, 20 MPa는 3시간 무파단 — <strong>두 논문이 상충합니다.</strong> 재료·프린트 조건이 다르고 둘 다 항복강도를 밝히지 않아 정규화 비교가 불가능합니다. 계산기는 확인된 안전 영역인 <strong>10 MPa</strong>를 한계로 씁니다.</p></section>
-
-    <section><div class="sec-h"><h2>회귀식</h2><span class="tag t-model">R²=83.14 %</span></div>
-      <p class="eq" id="eq-reg"></p><p class="note" id="note-reg"></p><div class="cards" id="c-reg"></div></section>
-
-    <section><div class="sec-h"><h2>재료 상수</h2><span class="tag t-meas">실측</span></div>
-      <div class="tw"><table id="t-mat"><thead><tr><th>항목</th><th>값</th><th>조건</th><th>출처</th></tr></thead><tbody></tbody></table></div>
-      <p class="fn">압축 탄성계수는 좌굴 계산에 씁니다. 인장값을 쓰면 좌굴하중을 <strong>74 % 과대평가</strong>합니다.</p></section>
+    <section><div class="sec-h"><h2>원천 데이터</h2><span class="tag t-meas">문헌</span></div>
+      <div class="split">
+        <div><h4 style="font-size:12px;margin:0 0 6px;color:var(--ink-3);font-family:var(--f-mono);letter-spacing:.1em;text-transform:uppercase">인필</h4>
+          <div class="tw"><table id="t-infill"><thead><tr><th>인필</th><th>인장 MPa</th><th>영률 MPa</th><th>변형률 %</th></tr></thead><tbody></tbody></table></div></div>
+        <div><h4 style="font-size:12px;margin:0 0 6px;color:var(--ink-3);font-family:var(--f-mono);letter-spacing:.1em;text-transform:uppercase">벽 개수</h4>
+          <div class="tw"><table id="t-wall"><thead><tr><th>벽</th><th>인장 MPa</th><th>계수 MPa</th><th>1겹 대비</th></tr></thead><tbody></tbody></table></div></div>
+      </div>
+      <p class="fn" id="fn-src"></p>
+      <div class="tw" style="margin-top:14px"><table id="t-mat"><thead><tr><th>재료 상수</th><th>값</th><th>조건</th><th>출처</th></tr></thead><tbody></tbody></table></div>
+      <div class="tw" style="margin-top:14px"><table id="t-opt"><thead><tr><th>최대 강도 인자</th><th>방향</th><th>근거</th><th>출처</th></tr></thead><tbody></tbody></table></div>
+    </section>
 
     <section><div class="sec-h"><h2>미수록 — 확보 실패</h2><span class="tag t-rule">공백</span></div>
       <ul class="gaps" id="l-gaps"></ul></section>
   </main>
 </div>
 
-<footer><h3>출처</h3><div class="tw"><table id="t-src"><thead><tr><th>#</th><th>출처</th><th>조건</th><th>등급</th></tr></thead><tbody></tbody></table></div>
-  <p style="margin-top:16px">기준 문서: <span class="mono">docs/07-dataset.md</span> · 전체 출처 대장: <span class="mono">docs/99-sources.md</span></p></footer>
+<footer><h3>출처</h3>
+  <div class="tw"><table id="t-src"><thead><tr><th>#</th><th>출처</th><th>조건</th><th>등급</th></tr></thead><tbody></tbody></table></div>
+  <p style="margin-top:14px">기준 문서 <span class="mono">docs/07-dataset.md</span> · 출처 대장 <span class="mono">docs/99-sources.md</span> · 수식 검증 <span class="mono">python test_calc.py</span> · API 문서 <a href="/docs">/docs</a></p>
+</footer>
 </div>
 
 <button class="toggle" id="tgl" type="button">테마 전환</button>
-
-<script>
-"use strict";
-let D = null;
-
-const $ = id => document.getElementById(id);
-const num = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : 0; };
-const fmt = (v, d) => (Math.round(v * 10 ** d) / 10 ** d).toFixed(d);
-const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-
-function lerp(pts, x, kx, ky) {
-  if (!pts.length) return { v: 0, clamped: true };
-  if (x <= pts[0][kx]) return { v: pts[0][ky], clamped: x < pts[0][kx] };
-  const last = pts[pts.length - 1];
-  if (x >= last[kx]) return { v: last[ky], clamped: x > last[kx] };
-  for (let n = 0; n < pts.length - 1; n++) {
-    const a = pts[n], b = pts[n + 1];
-    if (x >= a[kx] && x <= b[kx]) {
-      const t = (b[kx] - a[kx]) ? (x - a[kx]) / (b[kx] - a[kx]) : 0;
-      return { v: a[ky] + t * (b[ky] - a[ky]), clamped: false };
-    }
-  }
-  return { v: last[ky], clamped: true };
-}
-
-const card = (k, v, unit, note, hi) =>
-  `<div class="card${hi ? " hi" : ""}"><span class="k">${k}</span>` +
-  `<span class="v">${v}${unit ? ` <small>${unit}</small>` : ""}</span>` +
-  (note ? `<span class="n">${note}</span>` : "") + `</div>`;
-
-const chk = (state, title, desc, pill) =>
-  `<div class="chk ${state}"><div class="stripe"></div><div class="body">` +
-  `<div class="t">${title}</div><div class="d">${desc}</div></div>` +
-  `<span class="pill">${pill}</span></div>`;
-
-const rows = (tbl, html) => { $(tbl).querySelector("tbody").innerHTML = html; };
-
-/* ── 정적 테이블 (데이터 로드 시 1회) ───────────────────────────── */
-function renderStatic() {
-  $("disclaimer").innerHTML = "<strong>이건 검증된 강도 계산기가 아닙니다.</strong> " + esc(D.disclaimer).replace("이것은 검증된 강도 계산기가 아닙니다. ", "");
-
-  rows("t-infill", D.infill.map(r =>
-    `<tr data-i="${r.infill}" class="${r.e_excluded ? "flag" : ""}"><td>${r.infill} %</td>` +
-    `<td>${fmt(r.ts, 2)} ± ${fmt(r.ts_sd, 2)}</td><td>${fmt(r.e, 2)} ± ${fmt(r.e_sd, 2)}</td>` +
-    `<td>${fmt(r.strain, 2)}</td></tr>`).join(""));
-  $("fn-infill").innerHTML =
-    `<strong style="color:var(--crit)">80 % 행의 영률은 이상치입니다</strong> — 40 %(595.20)보다 낮고 표준편차가 2배입니다. ` +
-    `이 도구는 영률 보간에서 80 % 점을 <strong>제외</strong>합니다. 인장강도는 4점 모두 사용합니다. ` +
-    `출처 [1] · ${esc(D.sources[1].cond)}`;
-
-  const base = D.wall[0].ts;
-  rows("t-wall", D.wall.map((r, n) =>
-    `<tr data-w="${r.wall}"><td>${r.wall} 겹</td><td>${fmt(r.ts, 2)}</td><td>${fmt(r.e, 2)}</td>` +
-    `<td>${n === 0 ? "—" : "+" + fmt((r.ts / base - 1) * 100, 1) + " %"}</td></tr>`).join(""));
-  $("fn-wall").innerHTML =
-    `<strong>벽 4겹 이상 데이터는 존재하지 않습니다.</strong> 4겹 이상 입력 시 외삽하지 않고 3겹 값으로 고정한 뒤 경고합니다. ` +
-    `출처 [2] · ${esc(D.sources[2].cond)}`;
-
-  rows("t-mass", D.mass_eff.map(r =>
-    `<tr class="${r.infill === 100 ? "act" : ""}"><td>${r.infill} %</td><td>${fmt(r.mass, 2)} %</td>` +
-    `<td>${fmt(r.strength, 2)} %</td><td>${fmt(r.ratio, 3)}</td></tr>`).join(""));
-
-  rows("t-opt", D.optimum.map(r =>
-    `<tr><td>${esc(r.factor)}</td><td>${esc(r.dir)}</td><td>${esc(r.evidence)}</td><td>[${r.src}]</td></tr>`).join(""));
-
-  rows("t-nl", D.nozzle_layer.raw.map(r => {
-    const rr = r.nozzle / r.layer;
-    return `<tr class="${r.mode === "A" ? "flag" : ""}"><td>${fmt(r.nozzle, 2)}</td><td>${fmt(r.layer, 2)}</td>` +
-      `<td>${fmt(rr, 2)}</td><td>${r.load} (${r.sd})</td><td>${fmt(r.ufs, 1)}</td><td>${r.mode}</td></tr>`;
-  }).join(""));
-
-  rows("t-fat", D.fatigue.sn.map(r =>
-    `<tr class="${r.spec !== "Smooth" ? "" : ""}"><td>${r.spec}</td><td>${r.pct} %</td>` +
-    `<td>${fmt(r.amp, 3)}</td><td>${r.nf[0].toLocaleString()}</td><td>${r.nf[1].toLocaleString()}</td></tr>`).join(""));
-
-  rows("t-creep", D.creep.raw.map(r =>
-    `<tr class="${r.bad ? "flag" : ""}"><td>${r.temp} °C</td><td>${r.stress}</td>` +
-    `<td>${esc(r.result)}</td><td>[${r.src}]</td></tr>`).join(""));
-
-  rows("t-mat", D.material.map(r =>
-    `<tr class="${r.hi ? "act" : ""}"><td>${esc(r.k)}</td><td>${esc(r.v)} ${esc(r.u)}</td>` +
-    `<td>${esc(r.cond)}</td><td>[${r.src}]</td></tr>`).join(""));
-
-  rows("t-src", Object.entries(D.sources).map(([k, s]) =>
-    `<tr><td>[${k}]</td><td>${esc(s.id)} — ${esc(s.title)}</td><td>${esc(s.cond)}</td><td>${esc(s.grade)}</td></tr>`).join(""));
-
-  $("l-gaps").innerHTML = D.gaps.map(g => `<li>${esc(g)}</li>`).join("");
-
-  $("eq-reg").textContent = D.regression.formula;
-  const v = D.regression.valid;
-  $("note-reg").innerHTML =
-    Object.entries(D.regression.symbols).map(([k, s]) => `<strong>${k}</strong> = ${esc(s)}`).join(" · ") +
-    `<br>저자 명시 유효 범위: <span class="mono">속도 ${v.speed[0]}–${v.speed[1]} · 인필 ${v.infill[0]}–${v.infill[1]} % · ` +
-    `레이어 ${v.layer[0]}–${v.layer[1]} · 선폭 ${v.line_w[0]}–${v.line_w[1]}</span>. 출처 [3] · ${esc(D.sources[3].cond)}`;
-}
-
-/* ── 계산 ────────────────────────────────────────────────────────── */
-function run() {
-  if (!D) return;
-  const wall = num("i-wall"), infill = num("i-infill"), nozzle = num("i-nozzle"),
-        layer = num("i-layer"), lw = num("i-lw"), speed = num("i-speed"),
-        b = num("i-b"), h = num("i-h"), L = num("i-L"), F = num("i-F"),
-        T = num("i-T"), R = num("i-R"), scase = $("i-case").value;
-
-  const tsI = lerp(D.infill, infill, "infill", "ts");
-  const eI = lerp(D.infill.filter(d => !d.e_excluded), infill, "infill", "e");
-  const tsW = lerp(D.wall, wall, "wall", "ts");
-  const wallRefTs = D.wall.find(w => w.wall === D.wall_ref).ts;
-  const wallFactor = tsW.v / wallRefTs;
-  const tsComb = tsI.v * wallFactor;
-  const E = eI.v;
-  const maxWall = D.wall[D.wall.length - 1].wall;
-
-  const notes = [
-    `인필 보간은 출처 [1](40–100 %), 벽 배율은 출처 [2](1–${maxWall}겹)를 ${D.wall_ref}겹 기준으로 정규화한 값입니다.`
-  ];
-  if (wall > maxWall) notes.push(`<strong style="color:var(--warn)">벽 ${wall}겹은 문헌 범위(최대 ${maxWall}겹) 밖이라 ${maxWall}겹 값으로 고정했습니다.</strong>`);
-  if (infill < D.infill[0].infill) notes.push(`<strong style="color:var(--warn)">인필 ${infill} %는 문헌 범위(${D.infill[0].infill}–100 %) 아래라 ${D.infill[0].infill} % 값으로 고정했습니다.</strong>`);
-  notes.push(`<strong>강도 = 인필값 × 벽배율</strong>은 두 독립 실험을 곱한 <strong>가정</strong>입니다. 상호작용은 측정된 바 없습니다.`);
-
-  $("c-props").innerHTML =
-    card("인장강도 (추정)", fmt(tsComb, 1), "MPa", `인필 ${infill} % · 벽 ${Math.min(wall, maxWall)}겹`, true) +
-    card("탄성계수 E", fmt(E, 0), "MPa", "80 % 이상치 제외 보간") +
-    card("인필 단독", fmt(tsI.v, 1), "MPa", "출처 [1] 직접 보간") +
-    card("벽 배율", "×" + fmt(wallFactor, 2), "", `${D.wall_ref}겹 기준 정규화`);
-  $("fn-props").innerHTML = notes.join(" ");
-
-  /* 응력·처짐 */
-  const I = b * h ** 3 / 12, c = h / 2;
-  const M = scase === "ss" ? F * L / 4 : F * L;
-  const sigma = M * c / I;
-  const defl = scase === "ss" ? F * L ** 3 / (48 * E * I) : F * L ** 3 / (3 * E * I);
-
-  /* 필렛 */
-  const rt = T > 0 ? R / T : 0;
-  const z = D.fillet.zones.find(zz => rt >= zz.min) || D.fillet.zones[D.fillet.zones.length - 1];
-  const localS = sigma * z.kt;
-
-  $("c-fillet").innerHTML =
-    card("R / T", fmt(rt, 2), "", "권장 ≥ 0.50", rt >= 0.5) +
-    card("권장 최소 R", fmt(0.5 * T, 2), "mm", "= 0.5 × 두께") +
-    card("Kt 구간", z.kt_label, "", z.desc) +
-    card("PLA 보정", "Kf ≈ Kt", "", "취성이라 q ≈ 1");
-  $("fn-fillet").innerHTML =
-    `${esc(D.fillet.note)} <strong>R/T &lt; 0.5 구간의 정확한 Kt 값은 Peterson 차트가 필요한데 원문(유료)을 확보하지 못해 이 도구는 수치를 내지 않습니다</strong> — 구간 판정만 합니다.`;
-
-  /* r = N/L */
-  const r = layer > 0 ? nozzle / layer : 0;
-  const rz = D.nozzle_layer.zones.find(zz => r < zz.max) || D.nozzle_layer.zones[D.nozzle_layer.zones.length - 1];
-  const penalty = r > 0 ? D.nozzle_layer.penalty_coef / r ** D.nozzle_layer.penalty_exp : Infinity;
-
-  $("c-ratio").innerHTML =
-    card("r = N / L", fmt(r, 2), "", rz.desc, rz.state === "ok") +
-    card("강도 페널티", isFinite(penalty) ? "−" + fmt(penalty, 1) : "—", "MPa", "58.19 / r^1.5") +
-    card("권장 레이어", "≤ " + fmt(nozzle / 2, 2), "mm", "r ≥ 2 조건") +
-    card("핵심 부품", "≤ " + fmt(nozzle / 4, 2), "mm", "r = 4 조건");
-
-  /* 회귀 */
-  const rg = D.regression;
-  const reg = rg.const + rg.coef.speed * speed + rg.coef.layer * layer + rg.coef.line_w * lw + rg.coef.infill * infill;
-  const oor = [];
-  const chkRange = (val, rng, name) => { if (val < rng[0] || val > rng[1]) oor.push(name); };
-  chkRange(speed, rg.valid.speed, "속도");
-  chkRange(infill, rg.valid.infill, "인필");
-  chkRange(layer, rg.valid.layer, "레이어");
-  chkRange(lw, rg.valid.line_w, "선폭");
-  $("c-reg").innerHTML =
-    card("회귀 예측 TS", fmt(reg, 1), "MPa", oor.length ? "" : "전 인자 유효범위 내", !oor.length) +
-    card("범위 이탈", oor.length ? oor.join(" · ") : "없음", "",
-      oor.length ? "이 인자는 외삽이라 신뢰할 수 없습니다" : "저자 명시 범위 내");
-
-  /* 한계 검증 */
-  const cl = D.creep.limit, cr = D.creep.rupture_stress, crh = D.creep.rupture_hours;
-  const fatLimit = D.fatigue.limit_pct / 100 * tsComb;
-  const out = [
-    chk(localS <= cl ? "ok" : (localS <= cr ? "warn" : "bad"),
-      "크리프 — 지속하중",
-      `국부 응력 <strong>${fmt(localS, 2)} MPa</strong> (공칭 ${fmt(sigma, 2)} × Kt ${fmt(z.kt, 1)}). ` +
-      `25 °C에서 ${cl} MPa는 3시간 무파단, <strong>${cr} MPa는 ${crh[0]}–${crh[1]}시간 만에 파단</strong>합니다.`,
-      localS <= cl ? "안전" : (localS <= cr ? "경계" : "파단 구간")),
-    chk(localS <= fatLimit ? "ok" : "bad",
-      "피로 — 반복하중",
-      `UTS의 ${D.fatigue.limit_pct} % = <strong>${fmt(fatLimit, 2)} MPa</strong>에서 약 10만 사이클. ` +
-      `노치가 있으면 수명이 절반으로 줄고, 응력을 85 %까지 올리면 6천 사이클까지 떨어집니다.`,
-      localS <= fatLimit ? "여유" : "초과"),
-    chk(z.state,
-      "필렛 반경",
-      `R/T = <strong>${fmt(rt, 2)}</strong>. 권장 R ≥ ${fmt(0.5 * T, 2)} mm. ` +
-      `PLA는 취성이라 연성 금속과 달리 <strong>정적하중에서도 Kt를 그대로 적용</strong>해야 합니다.`,
-      rt >= 0.5 ? "충분" : (rt >= 0.2 ? "부족" : "위험")),
-    chk(rz.state,
-      "노즐 / 레이어 비",
-      `r = <strong>${fmt(r, 2)}</strong>. ${esc(rz.desc)}. 노즐 ${fmt(nozzle, 2)} mm 기준 레이어 ${fmt(nozzle / 2, 2)} mm 이하 권장.`,
-      rz.label),
-    chk("warn",
-      "처짐 (참고)",
-      `δ = <strong>${fmt(defl, 3)} mm</strong> · ${scase === "ss" ? "FL³/(48EI)" : "FL³/(3EI)"} · ` +
-      `I = ${fmt(I, 0)} mm⁴ · E = ${fmt(E, 0)} MPa. <strong>순간 탄성 처짐입니다.</strong> 수 시간 지속하중에서는 크리프로 더 처집니다.`,
-      "탄성값")
-  ];
-  $("c-checks").innerHTML = out.join("");
-
-  document.querySelectorAll("#t-infill tbody tr").forEach(tr =>
-    tr.classList.toggle("act", Math.abs(+tr.dataset.i - infill) < 10));
-  document.querySelectorAll("#t-wall tbody tr").forEach(tr =>
-    tr.classList.toggle("act", +tr.dataset.w === Math.min(wall, maxWall)));
-}
-
-/* ── 부팅 ────────────────────────────────────────────────────────── */
-document.querySelectorAll("input, select").forEach(el => {
-  el.addEventListener("input", run);
-  el.addEventListener("change", run);
-});
-
-$("tgl").addEventListener("click", () => {
-  const root = document.documentElement;
-  const cur = root.getAttribute("data-theme") ||
-    (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-  root.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
-});
-
-fetch("/api/dataset")
-  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then(d => { D = d; renderStatic(); run(); })
-  .catch(() => { $("err").style.display = "block"; });
-</script>
+<script src="/static/chart.js"></script>
+<script src="/static/app.js"></script>
 </body>
 </html>

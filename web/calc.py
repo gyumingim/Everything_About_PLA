@@ -1,0 +1,526 @@
+"""FDM/PLA 구조 계산 엔진.
+
+모든 함수는 순수 함수다. test_calc.py 가 손계산·문헌값과 대조한다.
+출처가 붙지 않은 공식은 넣지 않는다.
+"""
+from __future__ import annotations
+
+import math
+from typing import Literal
+
+import data
+
+# ══════════════════════════════════════════════════════════════════════
+# 단면 특성
+# ══════════════════════════════════════════════════════════════════════
+
+SECTIONS = {
+    "rect":   {"label": "직사각형",   "dims": ["b (폭)", "h (높이)"]},
+    "circle": {"label": "원형",       "dims": ["d (지름)"]},
+    "tube":   {"label": "중공 원형",  "dims": ["D (외경)", "d (내경)"]},
+    "box":    {"label": "각관",       "dims": ["B (외폭)", "H (외높이)", "t (살두께)"]},
+    "ibeam":  {"label": "I형",        "dims": ["B (플랜지폭)", "H (전체높이)", "tw (웹두께)", "tf (플랜지두께)"]},
+}
+
+
+def section_props(shape: str, dims: list[float]) -> dict:
+    """단면적 A [mm²], 단면2차모멘트 I [mm⁴], 도심거리 c [mm], 단면계수 S [mm³],
+    회전반경 k [mm]. I 는 강축(수평축) 기준. I_min 은 약축.
+    """
+    if shape == "rect":
+        b, h = dims[0], dims[1]
+        A = b * h
+        I = b * h ** 3 / 12
+        I_min = h * b ** 3 / 12
+        c = h / 2
+    elif shape == "circle":
+        d = dims[0]
+        A = math.pi * d ** 2 / 4
+        I = I_min = math.pi * d ** 4 / 64
+        c = d / 2
+    elif shape == "tube":
+        D, d = dims[0], dims[1]
+        if d >= D:
+            raise ValueError("내경이 외경보다 작아야 합니다")
+        A = math.pi * (D ** 2 - d ** 2) / 4
+        I = I_min = math.pi * (D ** 4 - d ** 4) / 64
+        c = D / 2
+    elif shape == "box":
+        B, H, t = dims[0], dims[1], dims[2]
+        if 2 * t >= min(B, H):
+            raise ValueError("살두께가 너무 큽니다")
+        bi, hi = B - 2 * t, H - 2 * t
+        A = B * H - bi * hi
+        I = (B * H ** 3 - bi * hi ** 3) / 12
+        I_min = (H * B ** 3 - hi * bi ** 3) / 12
+        c = H / 2
+    elif shape == "ibeam":
+        B, H, tw, tf = dims[0], dims[1], dims[2], dims[3]
+        if 2 * tf >= H:
+            raise ValueError("플랜지 두께가 너무 큽니다")
+        hw = H - 2 * tf
+        A = 2 * B * tf + tw * hw
+        I = (B * H ** 3 - (B - tw) * hw ** 3) / 12
+        I_min = (2 * tf * B ** 3 + hw * tw ** 3) / 12
+        c = H / 2
+    else:
+        raise ValueError(f"알 수 없는 단면: {shape}")
+
+    return {
+        "A": A, "I": I, "I_min": I_min, "c": c,
+        "S": I / c if c else 0.0,
+        "k": math.sqrt(I / A) if A else 0.0,
+        "k_min": math.sqrt(I_min / A) if A else 0.0,
+    }
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 보 (beam)
+# ══════════════════════════════════════════════════════════════════════
+# M_coef : M_max = coef · F · L      (집중하중)  또는 coef · w · L²  (분포하중)
+# d_coef : δ_max = coef · F · L³/(EI) 또는 coef · w · L⁴/(EI)
+
+BEAM_CASES = {
+    "ss_center":   {"label": "단순지지 · 중앙 집중하중", "M": 1 / 4,   "D": 1 / 48,    "dist": False, "x_max": 0.5},
+    "ss_udl":      {"label": "단순지지 · 등분포하중",   "M": 1 / 8,   "D": 5 / 384,   "dist": True,  "x_max": 0.5},
+    "cant_end":    {"label": "외팔보 · 끝단 집중하중", "M": 1.0,      "D": 1 / 3,     "dist": False, "x_max": 0.0},
+    "cant_udl":    {"label": "외팔보 · 등분포하중",     "M": 1 / 2,   "D": 1 / 8,     "dist": True,  "x_max": 0.0},
+    "fix_center":  {"label": "양단고정 · 중앙 집중하중", "M": 1 / 8,   "D": 1 / 192,   "dist": False, "x_max": 0.0},
+    "fix_udl":     {"label": "양단고정 · 등분포하중",   "M": 1 / 12,  "D": 1 / 384,   "dist": True,  "x_max": 0.0},
+}
+
+
+def beam(case: str, load: float, L: float, E: float, I: float, c: float) -> dict:
+    """굽힘 최대응력 [MPa]과 최대처짐 [mm].
+
+    load: 집중하중이면 [N], 등분포면 [N/mm].
+    출처: 표준 재료역학 (Shigley / Roark) 표준 계수.
+    """
+    cs = BEAM_CASES[case]
+    if cs["dist"]:
+        M = cs["M"] * load * L ** 2
+        d = cs["D"] * load * L ** 4 / (E * I) if E * I else float("inf")
+    else:
+        M = cs["M"] * load * L
+        d = cs["D"] * load * L ** 3 / (E * I) if E * I else float("inf")
+    sigma = M * c / I if I else float("inf")
+    return {"M": M, "sigma": sigma, "delta": d, "label": cs["label"]}
+
+
+def beam_diagram(case: str, load: float, L: float, E: float, I: float, n: int = 61) -> dict:
+    """모멘트·처짐 선도. x [mm], M [N·mm], y [mm]."""
+    xs, Ms, Ys = [], [], []
+    for i in range(n):
+        x = L * i / (n - 1)
+        r = x / L if L else 0.0
+        if case == "ss_center":
+            M = load * x / 2 if r <= 0.5 else load * (L - x) / 2
+            if r <= 0.5:
+                y = load * x * (3 * L ** 2 - 4 * x ** 2) / (48 * E * I)
+            else:
+                xr = L - x
+                y = load * xr * (3 * L ** 2 - 4 * xr ** 2) / (48 * E * I)
+        elif case == "ss_udl":
+            M = load * x * (L - x) / 2
+            y = load * x * (L ** 3 - 2 * L * x ** 2 + x ** 3) / (24 * E * I)
+        elif case == "cant_end":
+            M = load * (L - x)
+            y = load * x ** 2 * (3 * L - x) / (6 * E * I)
+        elif case == "cant_udl":
+            M = load * (L - x) ** 2 / 2
+            y = load * x ** 2 * (6 * L ** 2 - 4 * L * x + x ** 2) / (24 * E * I)
+        elif case == "fix_center":
+            M = load * (4 * x - L) / 8 if r <= 0.5 else load * (4 * (L - x) - L) / 8
+            xm = min(x, L - x)
+            y = load * xm ** 2 * (3 * L - 4 * xm) / (48 * E * I)
+        elif case == "fix_udl":
+            M = load * (6 * L * x - 6 * x ** 2 - L ** 2) / 12
+            y = load * x ** 2 * (L - x) ** 2 / (24 * E * I)
+        else:
+            M = y = 0.0
+        xs.append(x); Ms.append(M); Ys.append(y)
+    return {"x": xs, "M": Ms, "y": Ys}
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 좌굴 (Euler)
+# ══════════════════════════════════════════════════════════════════════
+
+END_COND = {
+    "pinned": {"label": "핀 – 핀",   "k": 1.0},
+    "fixfree": {"label": "고정 – 자유", "k": 2.0},
+    "fixpin": {"label": "고정 – 핀",  "k": 0.699},
+    "fixfix": {"label": "고정 – 고정", "k": 0.5},
+}
+
+
+def euler_buckling(E: float, I: float, L: float, end: str, A: float) -> dict:
+    """P_cr = π²EI/(kL)².  압축 부재에는 반드시 압축탄성계수를 쓸 것."""
+    k = END_COND[end]["k"]
+    Le = k * L
+    P_cr = math.pi ** 2 * E * I / Le ** 2 if Le else float("inf")
+    r = math.sqrt(I / A) if A else 0.0
+    return {
+        "P_cr": P_cr, "k": k, "Le": Le,
+        "slenderness": Le / r if r else float("inf"),
+        "sigma_cr": P_cr / A if A else float("inf"),
+        "label": END_COND[end]["label"],
+    }
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 응력집중 — Noda, Takase & Monda (1997) Int. J. Fatigue 19(1):75-84
+# ══════════════════════════════════════════════════════════════════════
+# 계단형 평판(stepped flat bar)의 어깨 필렛. 공칭응력은 순단면(폭 d) 기준.
+#   D : 큰 쪽 폭, d : 작은 쪽 폭, rho : 필렛 반경
+#   h = (D-d)/2, a = d/2, lam = 2h/D, eps = 2rho/D
+# 원문 PDF: https://nao3886noda.sakura.ne.jp/thesis/pdf/773.pdf
+
+_NODA_M = {"tension": 1.6, "bending": 1.4}
+
+# 보정계수 Kt/KtN 5차식 (인장, 0.1 < eps <= 1.0, 0.02 <= lam <= 1.0)
+# 각 항은 eps 의 2차식. 원문 Appendix II.
+_NODA_CORR_TENSION = [
+    (0.9960,  0.0036, -0.0009),
+    (0.3277, -0.4241,  0.2786),
+    (-1.5500, 3.6049, -2.4421),
+    (3.8632, -8.0532,  4.6901),
+    (-4.3296, 5.3136, -1.9942),
+    (1.6912, -0.4402, -0.5356),
+]
+
+
+def _kt_shallow(h: float, rho: float) -> float:
+    """Kts — 얕은 노치 극한 (반무한 평판 필렛 KtF). 원문 식 (5a)/(5b), 오차 <0.2 %."""
+    KtH = 1.0 + math.sqrt(h / rho)
+    xi = math.sqrt(h / rho)
+    if xi <= 1.0:
+        f = 1.000 + 0.159 * xi - 0.127 * xi ** 2 + 0.050 * xi ** 3
+    else:
+        eta = math.sqrt(rho / h)
+        f = 1.106 + 0.016 * eta - 0.059 * eta ** 2 + 0.019 * eta ** 3
+    return f * KtH
+
+
+def _kt_deep(a: float, rho: float, mode: str) -> float:
+    """Ktd — 깊은 노치 극한. 원문 식 (9) 인장 / (10) 굽힘."""
+    ar = a / rho
+    s = math.sqrt(ar)
+    at = math.atan(s)
+    if mode == "tension":
+        return 2 * (ar + 1) * s / ((ar + 1) * at + s)
+    return 4 * ar * s / (3 * (s + (ar - 1) * at))
+
+
+def kt_fillet(D: float, d: float, rho: float, mode: Literal["tension", "bending"] = "tension") -> dict:
+    """계단형 평판 어깨 필렛의 Kt.
+
+    반환의 kt 는 보정계수까지 적용한 값(인장), 굽힘은 보정계수 미확보라 KtN 단계까지.
+    """
+    if not (D > d > 0):
+        raise ValueError("D > d > 0 이어야 합니다")
+    if rho <= 0:
+        raise ValueError("필렛 반경은 0보다 커야 합니다")
+
+    h = (D - d) / 2
+    a = d / 2
+    lam = 2 * h / D
+    eps = 2 * rho / D
+
+    Kts = _kt_shallow(h, rho)
+    Ktd = _kt_deep(a, rho, mode)
+    m = _NODA_M[mode]
+
+    s1, s2 = Kts - 1.0, Ktd - 1.0
+    if s1 <= 0 or s2 <= 0:
+        KtN = 1.0
+    else:
+        KtN = s1 * s2 / (s1 ** m + s2 ** m) ** (1 / m) + 1.0
+
+    corr = 1.0
+    corr_valid = False
+    if mode == "tension" and 0.1 < eps <= 1.0 and 0.02 <= lam <= 1.0:
+        corr = sum(
+            (c0 + c1 * eps + c2 * eps ** 2) * lam ** i
+            for i, (c0, c1, c2) in enumerate(_NODA_CORR_TENSION)
+        )
+        corr_valid = True
+
+    return {
+        "kt": KtN * corr,
+        "KtN": KtN, "Kts": Kts, "Ktd": Ktd,
+        "h": h, "a": a, "lambda": lam, "eps": eps,
+        "m": m, "corr": corr, "corr_valid": corr_valid,
+        "mode": mode,
+        "note": (
+            "보정계수 적용 (오차 <1 %)" if corr_valid else
+            ("굽힘 보정계수 미확보 — KtN 단계까지만" if mode == "bending"
+             else f"보정계수 유효범위 밖 (eps={eps:.3f}, lam={lam:.3f}) — KtN 사용")
+        ),
+        "nominal": "순단면(폭 d) 기준",
+    }
+
+
+def kt_curve(D: float, d_over_D: float, mode: str = "tension", n: int = 60) -> dict:
+    """R/d 를 훑으며 Kt 곡선. 그래프용."""
+    d = D * d_over_D
+    h = (D - d) / 2
+    xs, ys = [], []
+    if h <= 0:
+        return {"x": xs, "y": ys}
+    for i in range(1, n + 1):
+        rt = 0.02 + (1.2 - 0.02) * (i - 1) / (n - 1)   # rho/d
+        rho = rt * d
+        try:
+            r = kt_fillet(D, d, rho, mode)
+        except ValueError:
+            continue
+        xs.append(rt); ys.append(r["kt"])
+    return {"x": xs, "y": ys}
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 재료 — 문헌 보간
+# ══════════════════════════════════════════════════════════════════════
+
+def _lerp(pts: list[dict], x: float, kx: str, ky: str) -> tuple[float, bool]:
+    if not pts:
+        return 0.0, True
+    pts = sorted(pts, key=lambda p: p[kx])
+    if x <= pts[0][kx]:
+        return pts[0][ky], x < pts[0][kx]
+    if x >= pts[-1][kx]:
+        return pts[-1][ky], x > pts[-1][kx]
+    for a, b in zip(pts, pts[1:]):
+        if a[kx] <= x <= b[kx]:
+            t = (x - a[kx]) / (b[kx] - a[kx]) if b[kx] != a[kx] else 0.0
+            return a[ky] + t * (b[ky] - a[ky]), False
+    return pts[-1][ky], True
+
+
+def material(infill: float, wall: float) -> dict:
+    """인필·벽 조합의 추정 물성.
+
+    ⚠️ 벽 배율과 인필값은 서로 다른 논문에서 왔다. 곱셈은 가정이다.
+    """
+    ts_i, cl_i = _lerp(data.INFILL, infill, "infill", "ts")
+    e_i, _ = _lerp([r for r in data.INFILL if not r["e_excluded"]], infill, "infill", "e")
+    ts_w, cl_w = _lerp(data.WALL, wall, "wall", "ts")
+    ref = next(w["ts"] for w in data.WALL if w["wall"] == data.WALL_REF)
+    factor = ts_w / ref
+    max_wall = max(w["wall"] for w in data.WALL)
+    return {
+        "ts_infill": ts_i, "E": e_i, "wall_factor": factor,
+        "ts": ts_i * factor,
+        "clamped_infill": cl_i, "clamped_wall": cl_w,
+        "max_wall": max_wall,
+        "assumption": "강도 = 인필값 × 벽배율. 두 독립 실험의 곱이며 상호작용은 미측정.",
+    }
+
+
+def regression_ts(speed: float, layer: float, line_w: float, infill: float) -> dict:
+    """PMC12300564 회귀식. 유효범위 이탈 인자를 함께 반환."""
+    rg = data.REGRESSION
+    c = rg["coef"]
+    ts = (rg["const"] + c["speed"] * speed + c["layer"] * layer
+          + c["line_w"] * line_w + c["infill"] * infill)
+    oor = []
+    for key, val, name in (("speed", speed, "속도"), ("layer", layer, "레이어"),
+                           ("line_w", line_w, "선폭"), ("infill", infill, "인필")):
+        lo, hi = rg["valid"][key]
+        if val < lo or val > hi:
+            oor.append(name)
+    return {"ts": ts, "out_of_range": oor, "r2": rg["r2"]}
+
+
+def nozzle_layer(nozzle: float, layer: float) -> dict:
+    """r = N/L 판정. Kuznetsov 2018, R²=0.958."""
+    nl = data.NOZZLE_LAYER
+    r = nozzle / layer if layer else float("inf")
+    zone = next((z for z in nl["zones"] if r < z["max"]), nl["zones"][-1])
+    penalty = nl["penalty_coef"] / r ** nl["penalty_exp"] if r > 0 else float("inf")
+    return {
+        "r": r, "penalty": penalty, "zone": zone,
+        "layer_for_r2": nozzle / 2, "layer_for_r4": nozzle / 4,
+    }
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 한계 검증
+# ══════════════════════════════════════════════════════════════════════
+
+def limits(sigma_local: float, ts: float) -> list[dict]:
+    """크리프·피로 한계 판정."""
+    cl = data.CREEP["limit"]
+    cr = data.CREEP["rupture_stress"]
+    fat = data.FATIGUE["limit_pct"] / 100 * ts
+    out = []
+
+    if sigma_local <= cl:
+        st, pill = "ok", "안전"
+    elif sigma_local <= cr:
+        st, pill = "warn", "경계"
+    else:
+        st, pill = "bad", "파단 구간"
+    out.append({
+        "key": "크리프 (지속하중)", "state": st, "pill": pill,
+        "value": sigma_local, "limit": cl,
+        "desc": f"25 °C에서 {cl} MPa는 3 h 무파단, {cr} MPa는 "
+                f"{data.CREEP['rupture_hours'][0]}–{data.CREEP['rupture_hours'][1]} h 만에 파단.",
+    })
+
+    out.append({
+        "key": "피로 (반복하중)",
+        "state": "ok" if sigma_local <= fat else "bad",
+        "pill": "여유" if sigma_local <= fat else "초과",
+        "value": sigma_local, "limit": fat,
+        "desc": f"UTS의 {data.FATIGUE['limit_pct']} % = {fat:.2f} MPa에서 약 10만 사이클. "
+                f"노치가 있으면 수명이 절반으로 줄어든다.",
+    })
+    return out
+
+
+def thermal_contraction(L: float, dT: float, alpha: float = 68e-6,
+                        E: float = None, A: float = None) -> dict:
+    """냉각 수축량과 완전구속 시 응력·힘. 워핑 검토용."""
+    E = data.E_TENSILE if E is None else E
+    dL = L * alpha * dT
+    strain = alpha * dT
+    sigma = E * strain
+    return {
+        "dL": dL, "strain": strain, "sigma": sigma,
+        "force": sigma * A if A else None,
+        "note": "완전구속 상한값. 실제로는 접착 양보와 응력이완으로 더 작다.",
+    }
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 기어 — Lewis
+# ══════════════════════════════════════════════════════════════════════
+# Shigley's Mechanical Engineering Design 10th ed. Table 14-2
+# 압력각 20°, full-depth
+LEWIS_Y = [
+    (12, 0.245), (13, 0.261), (14, 0.277), (15, 0.290), (16, 0.296),
+    (17, 0.303), (18, 0.309), (19, 0.314), (20, 0.322), (21, 0.328),
+    (22, 0.331), (24, 0.337), (26, 0.346), (28, 0.353), (30, 0.359),
+    (34, 0.371), (38, 0.384), (43, 0.397), (50, 0.409), (60, 0.422),
+    (75, 0.435), (100, 0.447), (150, 0.460), (300, 0.472),
+]
+
+# Gleason 시스템 최소 피니언 잇수 (축각 90°, 압력각 20°)
+BEVEL_MIN_TEETH = {
+    "straight": [(1.00, 16), (1.13, 15), (1.43, 14), (2.31, 13)],
+    "spiral":   [(1.00, 17), (1.13, 16), (1.27, 15), (1.43, 14), (1.69, 13), (2.17, 12)],
+}
+
+
+def lewis_y(z: float) -> float:
+    """잇수 z 의 Lewis 형상계수. 표 내 선형보간."""
+    if z <= LEWIS_Y[0][0]:
+        return LEWIS_Y[0][1]
+    if z >= LEWIS_Y[-1][0]:
+        return LEWIS_Y[-1][1]
+    for (z1, y1), (z2, y2) in zip(LEWIS_Y, LEWIS_Y[1:]):
+        if z1 <= z <= z2:
+            return y1 + (y2 - y1) * (z - z1) / (z2 - z1)
+    return LEWIS_Y[-1][1]
+
+
+def gear(torque: float, z: float, module: float, face: float,
+         kind: str = "spur", pitch_angle: float = 45.0,
+         allow: float = None) -> dict:
+    """Lewis 굽힘식으로 이뿌리 응력.
+
+    torque [N·mm], module [mm], face = 치폭 b [mm], pitch_angle = 피치원추각 [deg] (베벨)
+    sigma = Wt / (b · m · Y)
+    베벨은 Tredgold 근사로 상당잇수 zv = z / cos(delta) 를 써서 Y 를 조회.
+    """
+    allow = data.CREEP["limit"] if allow is None else allow
+    d_pitch = module * z
+    Wt = 2 * torque / d_pitch if d_pitch else float("inf")
+    if kind == "bevel":
+        zv = z / math.cos(math.radians(pitch_angle))
+    else:
+        zv = z
+    Y = lewis_y(zv)
+    sigma = Wt / (face * module * Y) if face * module * Y else float("inf")
+    return {
+        "d_pitch": d_pitch, "Wt": Wt, "zv": zv, "Y": Y, "sigma": sigma,
+        "allow": allow, "sf": allow / sigma if sigma else float("inf"),
+        "b_over_m": face / module if module else 0.0,
+    }
+
+
+def bevel_min_teeth(ratio: float, kind: str = "straight") -> dict:
+    """Gleason 시스템 최소 피니언 잇수. 표 보간(계단식, 보수적으로 큰 값)."""
+    tbl = BEVEL_MIN_TEETH[kind]
+    best = tbl[0][1]
+    for r, z in tbl:
+        if ratio >= r:
+            best = z
+    return {"min_teeth": best, "table": tbl}
+
+
+def gear_y_curve(z_from: int = 12, z_to: int = 60) -> dict:
+    """잇수 대비 Lewis Y, 그리고 고정 피치원 지름에서의 상대 이뿌리응력 (∝ z/Y)."""
+    xs, ys, rel = [], [], []
+    base = None
+    for z in range(z_from, z_to + 1):
+        Y = lewis_y(z)
+        v = z / Y
+        if base is None:
+            base = v
+        xs.append(z); ys.append(Y); rel.append(v / base)
+    return {"z": xs, "Y": ys, "rel_stress": rel}
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 그래프용 시리즈
+# ══════════════════════════════════════════════════════════════════════
+
+def series_infill() -> dict:
+    return {
+        "x": [r["infill"] for r in data.INFILL],
+        "ts": [r["ts"] for r in data.INFILL],
+        "ts_sd": [r["ts_sd"] for r in data.INFILL],
+        "e": [r["e"] for r in data.INFILL],
+        "e_sd": [r["e_sd"] for r in data.INFILL],
+        "e_excluded": [r["e_excluded"] for r in data.INFILL],
+    }
+
+
+def series_sn() -> dict:
+    """S-N. 시편 종류별로 분리."""
+    out: dict[str, dict] = {}
+    for r in data.FATIGUE["sn"]:
+        g = out.setdefault(r["spec"], {"n": [], "amp": []})
+        for nf in r["nf"]:
+            g["n"].append(nf)
+            g["amp"].append(r["amp"])
+    return out
+
+
+def series_nl() -> dict:
+    nl = data.NOZZLE_LAYER
+    pts = sorted(({"r": r["nozzle"] / r["layer"], "ufs": r["ufs"], "mode": r["mode"]}
+                  for r in nl["raw"]), key=lambda p: p["r"])
+    xs, ys = [], []
+    for i in range(80):
+        r = 0.9 + (7.0 - 0.9) * i / 79
+        xs.append(r)
+        ys.append(nl["penalty_coef"] / r ** nl["penalty_exp"])
+    return {"points": pts, "curve_x": xs, "curve_y": ys}
+
+
+def series_beam(case: str, load: float, L: float, E: float, I: float) -> dict:
+    return beam_diagram(case, load, L, E, I)
+
+
+def series_buckling(E: float, I: float, A: float, end: str,
+                    L_from: float = 10, L_to: float = 400, n: int = 80) -> dict:
+    xs, ys = [], []
+    for i in range(n):
+        L = L_from + (L_to - L_from) * i / (n - 1)
+        xs.append(L)
+        ys.append(euler_buckling(E, I, L, end, A)["P_cr"])
+    return {"x": xs, "y": ys}

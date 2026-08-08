@@ -49,7 +49,7 @@
   - Bambu Studio 저장소 원본 프로파일(`fdm_filament_pla.json`)로 순정값 대조 — 베드 55/노즐 220/`slow_down_layer_time` 4 확인
   - `temperature_vitrification = 45` 확인 → 베드 62 °C가 17 °C 초과
   - 증상 재분류: "안 붙음"은 초기 접착 실패가 아니라 **워핑(인쇄 중 들뜸)**
-- 2026-08-08 **FastAPI 웹 도구 구축** (`web/`) — `docs/07-dataset.md`를 단일 진실 원천으로
+- 2026-08-08 **FastAPI 워크벤치 구축** (`web/`) — 계산 엔진 `calc.py` + 검증 82건 `test_calc.py` + 캔버스 차트
 - 2026-08-08 확장 크롤링 5갈래 시도 → **세션 한도로 전부 중단**. 미완성 데이터는 반영하지 않음
 
 ## 하고 있는 일
