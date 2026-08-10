@@ -137,20 +137,24 @@ chk("등분포 선도 delta_max = 닫힌식", max(dg3["y"]), b4["delta"], 1e-4, 
 
 # ══════════════════════════════════════════════════════════════════════
 head("4. 오일러 좌굴 — 압축탄성계수 사용")
-bk = calc.euler_buckling(E=data.E_COMPRESSIVE, I=104.1666667, L=100.0, end="pinned", A=50.0)
-chk("P_cr = pi²EI/(kL)²  (E압축=1445)", bk["P_cr"],
-    math.pi ** 2 * 1445 * 104.1666667 / 100 ** 2, 1e-6, "N", "손계산 148.56")
+EC = data.E_COMPRESSIVE     # 1370.2 (장주 각주, 2026-08-10 원문 재확인)
+bk = calc.euler_buckling(E=EC, I=104.1666667, L=100.0, end="pinned", A=50.0)
+chk(f"P_cr = pi²EI/(kL)²  (E압축={EC})", bk["P_cr"],
+    math.pi ** 2 * EC * 104.1666667 / 100 ** 2, 1e-6, "N", "손계산 140.87")
 chk("세장비 Le/r", bk["slenderness"], 100 / math.sqrt(104.1666667 / 50), 1e-9, "", "= 69.28")
 
 bk_t = calc.euler_buckling(E=data.E_TENSILE, I=104.1666667, L=100.0, end="pinned", A=50.0)
-ratio = bk_t["P_cr"] / bk["P_cr"]
-chk("인장E 사용 시 과대평가 배수", ratio, data.E_TENSILE / data.E_COMPRESSIVE, 1e-9, "배",
-    "1.741배 = 74% 과대")
+chk("인장E 사용 시 과대평가 배수", bk_t["P_cr"] / bk["P_cr"],
+    data.E_TENSILE / EC, 1e-9, "배", "1.743배 = 74% 과대")
 
 chk("고정-고정 k=0.5 → P_cr 4배",
-    calc.euler_buckling(1445, 104.1666667, 100, "fixfix", 50)["P_cr"] / bk["P_cr"], 4.0, 1e-9, "배", "1/k²")
+    calc.euler_buckling(EC, 104.1666667, 100, "fixfix", 50)["P_cr"] / bk["P_cr"], 4.0, 1e-9, "배", "1/k²")
 chk("고정-자유 k=2.0 → P_cr 1/4",
-    calc.euler_buckling(1445, 104.1666667, 100, "fixfree", 50)["P_cr"] / bk["P_cr"], 0.25, 1e-9, "배", "1/k²")
+    calc.euler_buckling(EC, 104.1666667, 100, "fixfree", 50)["P_cr"] / bk["P_cr"], 0.25, 1e-9, "배", "1/k²")
+# 압축 E 범위 하한(단주 각주 811.1)을 쓰면 P_cr 이 얼마나 떨어지는가
+chk("E압축 하한(811.1) 사용 시 P_cr 비",
+    calc.euler_buckling(811.1, 104.1666667, 100, "pinned", 50)["P_cr"] / bk["P_cr"],
+    811.1 / EC, 1e-9, "배", "시편형상만으로 41% 차이")
 
 # ══════════════════════════════════════════════════════════════════════
 head("5. 재료 보간 — 문헌 데이터")
@@ -202,8 +206,10 @@ head("8. 열수축 — 워핑 검토")
 th = calc.thermal_contraction(L=320, dT=35, alpha=68e-6, A=49.3)
 chk("dL = L·alpha·dT (320mm, 35K)", th["dL"], 320 * 68e-6 * 35, 1e-12, "mm", "손계산 0.7616")
 chk("변형률 = alpha·dT", th["strain"], 68e-6 * 35, 1e-15, "", "= 2.38e-3")
-chk("구속응력 = E·strain", th["sigma"], 2515 * 68e-6 * 35, 1e-9, "MPa", "손계산 5.986")
-chk("구속력 = sigma·A (A=49.3)", th["force"], 2515 * 68e-6 * 35 * 49.3, 1e-6, "N", "손계산 295")
+chk(f"구속응력 = E·strain (E인장={data.E_TENSILE})", th["sigma"],
+    data.E_TENSILE * 68e-6 * 35, 1e-9, "MPa", "손계산 5.685")
+chk("구속력 = sigma·A (A=49.3)", th["force"],
+    data.E_TENSILE * 68e-6 * 35 * 49.3, 1e-6, "N", "손계산 280.3")
 
 # ══════════════════════════════════════════════════════════════════════
 head("9. 기어 — Lewis (Shigley 10th ed. Table 14-2)")
@@ -266,6 +272,114 @@ print(f"  [{'PASS' if ok else 'FAIL'}] S-N 시편 3종 분리, n/amp 길이 일�
 PASS += ok; FAIL += (not ok)
 
 # ══════════════════════════════════════════════════════════════════════
+head("12. 응력 분포장 — σ(x,y) = M(x)·y/I")
+sf_ = calc.stress_field("ss_center", F, L, I, cc, nx=101, ny=51)
+b1s = calc.beam("ss_center", F, L, E, I, cc)["sigma"]
+chk("장(場) 최대 인장 = 닫힌식 σ", sf_["max"], b1s, 1e-6, "MPa", "교차검증")
+chk("장 최대 압축 = −σ (대칭)", sf_["min"], -b1s, 1e-6, "MPa", "대칭 단면")
+mid = sf_["y"].index(min(sf_["y"], key=abs))
+chk("중립축(y=0) 응력", max(abs(v) for v in sf_["sigma"][mid]), 0.0, 1e-9, "MPa", "정의")
+# y 에 대한 선형성: y 2배면 σ 2배
+i_mid = len(sf_["x"]) // 2
+y_hi, y_lo = sf_["y"][-1], sf_["y"][-1] / 2
+j_hi = sf_["y"].index(min(sf_["y"], key=lambda v: abs(v - y_hi)))
+j_lo = sf_["y"].index(min(sf_["y"], key=lambda v: abs(v - y_lo)))
+chk("y 선형성 (σ(c)/σ(c/2))", sf_["sigma"][j_hi][i_mid] / sf_["sigma"][j_lo][i_mid],
+    sf_["y"][j_hi] / sf_["y"][j_lo], 1e-9, "배", "σ ∝ y")
+pr = calc.stress_profile("ss_center", F, L, I, cc)
+chk("프로파일 최대 = 닫힌식", max(pr["sigma"]), b1s, 1e-9, "MPa", "교차검증")
+
+head("13. 재료 체적비 (질량 모델)")
+sfr = calc.solid_fraction("rect", [10, 5], wall=2, line_w=0.42, infill=100)
+chk("인필 100 % → 체적비 1.0", sfr["fraction"], 1.0, 1e-9, "", "정의상")
+sfr0 = calc.solid_fraction("rect", [10, 5], wall=2, line_w=0.42, infill=0)
+# 벽만: 둘레 30 × 0.84 − 4×0.84² = 25.2 − 2.8224 = 22.3776, A=50
+chk("인필 0 % → 벽만 (손계산 22.3776/50)", sfr0["fraction"], 22.3776 / 50, 1e-9, "", "손계산")
+chk("벽 두께 = 벽개수 × 선폭", sfr["wall_t"], 2 * 0.42, 1e-12, "mm", "정의")
+assert calc.solid_fraction("rect", [10, 5], 1, 0.42, 50)["fraction"] < \
+       calc.solid_fraction("rect", [10, 5], 3, 0.42, 50)["fraction"]
+print("  [PASS] 벽 개수가 늘면 체적비 증가")
+PASS += 1
+
+head("14. 모서리 처리 — 허용하중")
+al = calc.allowable_load(sigma_allow=10.0, S=41.6667, kt=2.0, case="ss_center", L=100.0)
+chk("허용 공칭응력 = σ_allow/Kt", al["sigma_nominal_allow"], 5.0, 1e-12, "MPa", "정의")
+chk("M_allow = σ_nom · S", al["M_allow"], 5.0 * 41.6667, 1e-9, "N·mm", "정의")
+chk("하중 = M/(L/4)", al["load_allow"], 5.0 * 41.6667 / (100 / 4), 1e-9, "N", "ss_center")
+cmp_ = calc.corner_compare(20, 10, 2, "tension", 10.0, 41.6667, "ss_center", 100.0)
+keys = [c["key"] for c in cmp_]
+assert keys == ["sharp", "chamfer", "fillet", "ideal"], keys
+fil = next(c for c in cmp_ if c["key"] == "fillet")
+cha = next(c for c in cmp_ if c["key"] == "chamfer")
+sha = next(c for c in cmp_ if c["key"] == "sharp")
+idl = next(c for c in cmp_ if c["key"] == "ideal")
+assert fil["verified"] and idl["verified"] and not cha["verified"] and not sha["verified"]
+print("  [PASS] 필렛·이론상한만 verified=True, 챔퍼·각모서리는 False")
+PASS += 1
+assert idl["load_lo"] > fil["load_lo"] > sha["load_hi"]
+print(f"  [PASS] Kt=1 상한 > 필렛 > 각진 모서리  "
+      f"({idl['load_lo']:.2f} > {fil['load_lo']:.2f} > {sha['load_hi']:.2f} N)")
+PASS += 1
+
+# ★ Kt 는 R/d 하나로 정해지지 않는다 — 단차비 D/d 가 같이 지배한다
+chk("D/d=2.00, R/d=0.5 → Kt", calc.kt_fillet(20, 10, 5.0, "tension")["kt"], 1.519, 5e-3, "", "Noda")
+chk("D/d=1.11, R/d=0.5 → Kt", calc.kt_fillet(20, 18, 9.0, "tension")["kt"], 1.310, 5e-3, "", "Noda")
+chk("D/d=2.00, R/d=0.2 → Kt", calc.kt_fillet(20, 10, 2.0, "tension")["kt"], 1.983, 5e-3, "", "Noda")
+chk("D/d=1.11, R/d=0.8 → Kt", calc.kt_fillet(20, 18, 14.4, "tension")["kt"], 1.216, 5e-3, "", "Noda")
+
+# 구조적 단조성 두 방향
+for d in (18, 16, 14, 12, 10):
+    seq = [calc.kt_fillet(20, d, rd * d, "tension")["kt"] for rd in (0.1, 0.2, 0.3, 0.5, 0.8)]
+    assert all(a > b for a, b in zip(seq, seq[1:])), (d, seq)
+print("  [PASS] 단차비 5종 전부에서 R/d↑ → Kt 단조감소")
+PASS += 1
+for rd in (0.1, 0.2, 0.3, 0.5, 0.8):
+    seq = [calc.kt_fillet(20, d, rd * d, "tension")["kt"] for d in (18, 16, 14, 12, 10)]
+    assert all(a < b for a, b in zip(seq, seq[1:])), (rd, seq)
+print("  [PASS] R/d 5종 전부에서 단차비 D/d↑ → Kt 단조증가")
+PASS += 1
+
+# ★ 통념 반증: "R ≥ 0.5t → Kt ≈ 1.2" 는 단차가 깊으면 성립하지 않는다
+kt_deep = calc.kt_fillet(20, 10, 5.0, "tension")["kt"]
+assert kt_deep > 1.4, kt_deep
+print(f"  [PASS] ★ 'R/T=0.5 → Kt≈1.2' 통념 반증 — D/d=2 에선 R/d=0.5 여도 Kt={kt_deep:.3f}")
+PASS += 1
+
+# ★ '필렛이 항상 챔퍼보다 낫다'도 거짓 — 필렛이 작으면 챔퍼 낙관값보다 나쁘다
+cha_best = calc.CORNER_KT["chamfer"]["kt"][0]      # 1.5
+assert calc.kt_fillet(20, 10, 2.0, "tension")["kt"] > cha_best
+assert calc.kt_fillet(20, 18, 9.0, "tension")["kt"] < cha_best
+print(f"  [PASS] ★ 작은 필렛(D/d=2, R/d=0.2, Kt=1.98)은 챔퍼 낙관값 {cha_best} 보다 나쁘다")
+PASS += 1
+
+head("15. 최적 조합 탐색")
+op = calc.optimize("rect", [10, 5], 0.42, "ss_center", 100.0, 100.0)
+chk("격자 크기 = 인필수 × 벽수", len(op["rows"]), len(op["infills"]) * len(op["walls"]), 0, "개", "")
+assert op["best_strength"]["wall"] == 3 and op["best_strength"]["infill"] == 100
+print("  [PASS] 최대 강도 = 벽 3겹 · 인필 100 % (데이터상 당연한 결과)")
+PASS += 1
+assert all(r["frac"] <= 1.0 + 1e-9 for r in op["rows"])
+print("  [PASS] 모든 조합의 체적비 ≤ 1.0")
+PASS += 1
+# 같은 벽에서 인필이 늘면 강도는 단조증가
+for w in op["walls"]:
+    seq = [r["ts"] for r in sorted((r for r in op["rows"] if r["wall"] == w), key=lambda r: r["infill"])]
+    assert all(a <= b + 1e-9 for a, b in zip(seq, seq[1:])), (w, seq)
+print("  [PASS] 벽 고정 시 인필↑ → 강도 단조증가")
+PASS += 1
+
+head("16. 재료 상수 정정 확인 (2026-08-10)")
+chk("E 인장 (원문 재확인)", data.E_TENSILE, 2388.8, 1e-9, "MPa", "PMC6981541 Table 3")
+chk("E 압축 장주 각주 (보수적 기본값)", data.E_COMPRESSIVE, 1370.2, 1e-9, "MPa", "Table 6")
+chk("압축 E 범위 하한 (단주 각주)", data.E_COMPRESSIVE_RANGE[0], 811.1, 1e-9, "MPa", "Table 4")
+chk("압축 E 범위 상한 (장주 원주)", data.E_COMPRESSIVE_RANGE[1], 1521.5, 1e-9, "MPa", "Table 6")
+chk("압축/인장 E 비", data.E_COMPRESSIVE / data.E_TENSILE, 1370.2 / 2388.8, 1e-12, "", "= 0.574")
+assert abs(data.E_COMPRESSIVE - 1445.0) > 1, "옛 오기값 1445 가 남아있음"
+print("  [PASS] 옛 오기값(인장 2515 / 압축 1445) 제거됨")
+PASS += 1
+same = [t for t in data.TCF if t["test"] == "인장"][0]
+chk("TCF 표의 인장 E = E_TENSILE", same["E"], data.E_TENSILE, 1e-9, "MPa", "일관성")
+
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
     print("\n※ 실패 항목이 있습니다. 수정 전까지 이 도구의 결과를 신뢰하지 마십시오.")

@@ -115,8 +115,25 @@ MATERIAL = [
     {"k": "선팽창계수 α",         "v": "68 × 10⁻⁶",   "u": "/°C", "cond": "—",                          "src": 11, "hi": False},
 ]
 
-E_TENSILE = 2515.0
-E_COMPRESSIVE = 1445.0
+# ── 7-b. 인장 vs 압축 vs 굴곡 — 같은 논문 내 측정 [7] ────────────────
+# Pastor-Artigues et al. 2020, Materials 13(1):15, PMC6981541 · OA 전문 확인
+# BCN3D Sigma v17 · 인필 90 % · 래스터 45° · 레이어 0.1 mm · 노즐 205 °C · n=6
+# ⚠️ 저자 명시: 장주(L=4a/4D)는 global buckling, 단주(L=2a/2D)는 barrel shape 파괴
+TCF = [
+    {"test": "인장",            "std": "ASTM D638", "rate": "5 mm/min",   "strength": 30.77, "s_sd": 0.59, "E": 2388.8, "E_sd": 252.8},
+    {"test": "압축 단주 각주 L=2a", "std": "ASTM D695", "rate": "1.3 mm/min", "strength": 26.87, "s_sd": 1.92, "E":  811.1, "E_sd":  63.2},
+    {"test": "압축 단주 원주 L=2D", "std": "ASTM D695", "rate": "1.3 mm/min", "strength": 41.86, "s_sd": 0.83, "E": 1097.9, "E_sd":  18.9},
+    {"test": "압축 장주 각주 L=4a", "std": "ASTM D695", "rate": "2.6 mm/min", "strength": 34.02, "s_sd": 4.76, "E": 1370.2, "E_sd":  82.4},
+    {"test": "압축 장주 원주 L=4D", "std": "ASTM D695", "rate": "2.6 mm/min", "strength": 43.77, "s_sd": 1.53, "E": 1521.5, "E_sd":  45.0},
+    {"test": "굴곡 3점",         "std": "ASTM D790", "rate": "1.4 mm/min", "strength": 61.80, "s_sd": 4.57, "E": 2642.8, "E_sd": 229.0},
+]
+
+# ⚠️ 2026-08-10 정정: 이전 버전의 E_TENSILE=2515 / E_COMPRESSIVE=1445 는 오기였다.
+#    원문 재확인 결과 인장 2388.8, 압축은 시편 형상·길이에 따라 811.1~1521.5 로 1.9배 차이.
+#    1445 는 장주 각주·원주의 평균((1370.2+1521.5)/2=1445.85)을 잘못 옮긴 것으로 보인다.
+E_TENSILE = 2388.8
+E_COMPRESSIVE = 1370.2      # 장주 각주 — 좌굴 검토에 가장 보수적
+E_COMPRESSIVE_RANGE = (811.1, 1521.5)
 POISSON = 0.33
 
 # ── 8. 설계 한계 ────────────────────────────────────────────────────────
@@ -214,7 +231,13 @@ def as_dict() -> dict:
         "mass_eff": MASS_EFF,
         "specific_ts": SPECIFIC_TS,
         "material": MATERIAL,
-        "constants": {"e_tensile": E_TENSILE, "e_compressive": E_COMPRESSIVE, "poisson": POISSON},
+        "tcf": TCF,
+        "constants": {
+            "e_tensile": E_TENSILE,
+            "e_compressive": E_COMPRESSIVE,
+            "e_compressive_range": list(E_COMPRESSIVE_RANGE),
+            "poisson": POISSON,
+        },
         "creep": CREEP,
         "fatigue": FATIGUE,
         "fillet": FILLET,

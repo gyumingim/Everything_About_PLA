@@ -102,7 +102,23 @@ def compute(inp: CalcIn) -> dict:
     th = calc.thermal_contraction(inp.warp_len, inp.warp_dT, 68e-6,
                                   data.E_TENSILE, sec["A"])
 
+    sig_allow = data.CREEP["limit"]
+    corners = calc.corner_compare(inp.fillet_D, inp.fillet_d, inp.fillet_r,
+                                  inp.fillet_mode, sig_allow, sec["S"],
+                                  inp.beam_case, inp.span)
+    opt = calc.optimize(inp.shape, inp.dims, inp.line_w,
+                        inp.beam_case, inp.load, inp.span)
+    frac = calc.solid_fraction(inp.shape, inp.dims, inp.wall, inp.line_w, inp.infill)
+
     return {
+        "corners": corners,
+        "corner_sigma_allow": sig_allow,
+        "optimize": opt,
+        "solid_fraction": frac,
+        "stress_field": calc.stress_field(inp.beam_case, inp.load, inp.span,
+                                          sec["I"], sec["c"]),
+        "stress_profile": calc.stress_profile(inp.beam_case, inp.load, inp.span,
+                                              sec["I"], sec["c"]),
         "section": sec,
         "material": mat,
         "beam": bm,

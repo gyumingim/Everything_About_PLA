@@ -380,6 +380,36 @@ def limits(sigma_local: float, ts: float) -> list[dict]:
     return out
 
 
+def stress_field(case: str, load: float, L: float, I: float, c: float,
+                 nx: int = 140, ny: int = 49) -> dict:
+    """보 전 길이에 걸친 굽힘응력 분포 σ(x, y) = M(x)·y / I.
+
+    Euler-Bernoulli 보 이론의 정확해다 (FEA 근사가 아니다).
+    y 는 중립축 기준 (-c ~ +c). 대칭 단면이면 단면 형상과 무관하게 성립한다.
+    부호: + 인장, − 압축.
+    """
+    dg = beam_diagram(case, load, L, 1.0, 1.0, nx)   # E, I 는 M 계산에 무관
+    xs = dg["x"]
+    Ms = dg["M"]
+    ys = [-c + 2 * c * j / (ny - 1) for j in range(ny)]
+    grid = [[(M * y / I) if I else 0.0 for M in Ms] for y in ys]
+    flat = [v for row in grid for v in row]
+    return {
+        "x": xs, "y": ys, "sigma": grid,
+        "max": max(flat), "min": min(flat),
+        "max_abs": max(abs(min(flat)), abs(max(flat))),
+        "note": "σ = M(x)·y/I — 보 이론 정확해. FEA 아님. 응력집중(필렛·구멍)은 미포함.",
+    }
+
+
+def stress_profile(case: str, load: float, L: float, I: float, c: float, ny: int = 41) -> dict:
+    """최대 모멘트 단면에서의 σ vs y 프로파일."""
+    cs = BEAM_CASES[case]
+    M = cs["M"] * load * (L ** 2 if cs["dist"] else L)
+    ys = [-c + 2 * c * j / (ny - 1) for j in range(ny)]
+    return {"y": ys, "sigma": [M * y / I if I else 0.0 for y in ys], "M": M}
+
+
 def thermal_contraction(L: float, dT: float, alpha: float = 68e-6,
                         E: float = None, A: float = None) -> dict:
     """냉각 수축량과 완전구속 시 응력·힘. 워핑 검토용."""
@@ -391,6 +421,158 @@ def thermal_contraction(L: float, dT: float, alpha: float = 68e-6,
         "dL": dL, "strain": strain, "sigma": sigma,
         "force": sigma * A if A else None,
         "note": "완전구속 상한값. 실제로는 접착 양보와 응력이완으로 더 작다.",
+    }
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 모서리 처리 — 필렛 vs 챔퍼 vs 각진 모서리
+# ══════════════════════════════════════════════════════════════════════
+# ⚠️ 필렛만 검증된 공식(Noda 1997)이 있다. 챔퍼·각진 모서리의 Kt 는
+#    피어리뷰 출처를 확보하지 못했고, 아래 값은 CNC 설계 블로그에서 온
+#    [커뮤니티-검증안됨] 등급이다. 범위로만 쓰고 단일값으로 신뢰하지 말 것.
+
+CORNER_KT = {
+    "sharp":   {"label": "각진 모서리", "kt": (3.0, 4.0), "grade": "커뮤니티-검증안됨"},
+    "chamfer": {"label": "챔퍼 45°",   "kt": (1.5, 2.0), "grade": "커뮤니티-검증안됨"},
+}
+
+
+def allowable_load(sigma_allow: float, S: float, kt: float, case: str, L: float) -> dict:
+    """이 형상이 견딜 수 있는 하중.
+
+    허용 국부응력 = sigma_allow  →  허용 공칭응력 = sigma_allow / kt
+    M_allow = 허용 공칭응력 × S,  하중은 보 케이스의 M 계수로 역산.
+    """
+    cs = BEAM_CASES[case]
+    sig_nom = sigma_allow / kt if kt else 0.0
+    M_allow = sig_nom * S
+    denom = cs["M"] * (L ** 2 if cs["dist"] else L)
+    return {
+        "sigma_nominal_allow": sig_nom,
+        "M_allow": M_allow,
+        "load_allow": M_allow / denom if denom else float("inf"),
+        "unit": "N/mm" if cs["dist"] else "N",
+    }
+
+
+def corner_compare(D: float, d: float, rho: float, mode: str,
+                   sigma_allow: float, S: float, case: str, L: float) -> list[dict]:
+    """각진 모서리 / 챔퍼 / 필렛의 허용하중 비교.
+
+    필렛만 Noda 공식으로 정확히 계산한다. 나머지는 범위 추정이며 등급을 낮춰 표시.
+    """
+    out = []
+    try:
+        kt_f = kt_fillet(D, d, rho, mode)["kt"]
+    except ValueError:
+        kt_f = None
+
+    for key in ("sharp", "chamfer"):
+        c = CORNER_KT[key]
+        lo, hi = c["kt"]
+        a_lo = allowable_load(sigma_allow, S, hi, case, L)   # Kt 큰 쪽 = 하중 작은 쪽
+        a_hi = allowable_load(sigma_allow, S, lo, case, L)
+        out.append({
+            "key": key, "label": c["label"], "grade": c["grade"], "verified": False,
+            "kt_lo": lo, "kt_hi": hi,
+            "load_lo": a_lo["load_allow"], "load_hi": a_hi["load_allow"],
+            "unit": a_lo["unit"],
+        })
+
+    if kt_f is not None:
+        a = allowable_load(sigma_allow, S, kt_f, case, L)
+        out.append({
+            "key": "fillet", "label": f"필렛 R={rho:g}", "grade": "논문-검증됨 (Noda 1997)",
+            "verified": True, "kt_lo": kt_f, "kt_hi": kt_f,
+            "load_lo": a["load_allow"], "load_hi": a["load_allow"], "unit": a["unit"],
+        })
+
+    # Kt=1 (응력집중 없음) 이론 상한
+    a1 = allowable_load(sigma_allow, S, 1.0, case, L)
+    out.append({
+        "key": "ideal", "label": "응력집중 없음 (Kt=1)", "grade": "이론 상한",
+        "verified": True, "kt_lo": 1.0, "kt_hi": 1.0,
+        "load_lo": a1["load_allow"], "load_hi": a1["load_allow"], "unit": a1["unit"],
+    })
+    return out
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 질량 · 최적 조합 탐색
+# ══════════════════════════════════════════════════════════════════════
+
+def solid_fraction(shape: str, dims: list[float], wall: float,
+                   line_w: float, infill: float) -> dict:
+    """단면에서 실제로 재료가 차지하는 비율.
+
+    벽 = 둘레 × (벽개수 × 선폭), 코너 중복분 보정.
+    나머지 코어에 인필 비율만큼 재료가 있다고 본다.
+    ⚠️ 상하 솔리드 레이어는 단면 계산이라 반영되지 않는다.
+    """
+    sec = section_props(shape, dims)
+    A = sec["A"]
+    t = wall * line_w
+
+    if shape == "rect":
+        b, h = dims[0], dims[1]
+        peri = 2 * (b + h)
+    elif shape == "circle":
+        peri = math.pi * dims[0]
+    elif shape == "tube":
+        peri = math.pi * (dims[0] + dims[1])
+    elif shape == "box":
+        peri = 2 * (dims[0] + dims[1])
+    else:  # ibeam — 둘레 근사
+        B, H, tw, tf = dims[0], dims[1], dims[2], dims[3]
+        peri = 2 * (2 * B + H + 2 * (B - tw))
+
+    wall_area = min(peri * t - 4 * t ** 2, A)      # 코너 중복 보정, A 초과 방지
+    wall_area = max(wall_area, 0.0)
+    core_area = max(A - wall_area, 0.0)
+    mat_area = wall_area + core_area * infill / 100.0
+    return {
+        "A": A, "wall_area": wall_area, "core_area": core_area,
+        "material_area": mat_area,
+        "fraction": mat_area / A if A else 0.0,
+        "wall_t": t,
+    }
+
+
+def optimize(shape: str, dims: list[float], line_w: float,
+             case: str, load: float, span: float,
+             infills: list[float] = None, walls: list[int] = None) -> dict:
+    """인필 × 벽 조합을 훑어 강도·질량·안전율 격자를 만든다.
+
+    ⚠️ 강도는 material() 을 쓰므로 '벽배율 × 인필값' 가정이 그대로 들어간다.
+    """
+    infills = infills or [i for i in range(10, 101, 5)]
+    walls = walls or [1, 2, 3]
+    sec = section_props(shape, dims)
+    rows = []
+    for w in walls:
+        for inf in infills:
+            m = material(inf, w)
+            sf_geom = solid_fraction(shape, dims, w, line_w, inf)
+            b = beam(case, load, span, m["E"], sec["I"], sec["c"])
+            rows.append({
+                "wall": w, "infill": inf,
+                "ts": m["ts"], "E": m["E"],
+                "frac": sf_geom["fraction"],
+                "sigma": b["sigma"], "delta": b["delta"],
+                "sf": m["ts"] / b["sigma"] if b["sigma"] else float("inf"),
+                "ts_per_mass": m["ts"] / sf_geom["fraction"] if sf_geom["fraction"] else 0.0,
+                "clamped": m["clamped_wall"] or m["clamped_infill"],
+            })
+    best_ts = max(rows, key=lambda r: r["ts"])
+    best_eff = max(rows, key=lambda r: r["ts_per_mass"])
+    ok = [r for r in rows if r["sf"] >= 2.0]
+    lightest_ok = min(ok, key=lambda r: r["frac"]) if ok else None
+    return {
+        "rows": rows, "infills": infills, "walls": walls,
+        "best_strength": best_ts, "best_efficiency": best_eff,
+        "lightest_safe": lightest_ok,
+        "note": "강도는 '인필값 × 벽배율' 가정에 기반한다. 질량은 단면 기하로 계산했고 "
+                "상하 솔리드 레이어는 미반영이다.",
     }
 
 

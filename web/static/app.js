@@ -68,6 +68,8 @@ function renderStatic() {
   $("i-end_cond").innerHTML = opt(D.options.end_cond);
   buildDims($("i-shape").value);
 
+  const ec = D.constants.e_compressive, ecr = D.constants.e_compressive_range;
+  $("tag-ec").textContent = `E 압축 = ${ec} MPa (범위 ${ecr[0]}–${ecr[1]})`;
   $("eq-reg").textContent = D.regression.formula;
   $("eq-kt").textContent =
     "Kt = KtN · (보정계수)     KtN = (Kts−1)(Ktd−1) / [(Kts−1)^m + (Ktd−1)^m]^(1/m) + 1\n" +
@@ -196,6 +198,71 @@ function renderResult(R) {
     series: [{ x: R.charts.beam.x, y: R.charts.beam.y, type: "area", color: C("--violet") }],
     xLabel: "x mm", yLabel: "δ mm", yZero: true,
   });
+
+  /* 응력 분포 히트맵 */
+  const sfld = R.stress_field, prof = R.stress_profile;
+  const signed = $("i-hm-mode").value === "signed";
+  const climit = R.limits[0].limit;
+  heatmap("hm-stress", {
+    x: sfld.x, y: sfld.y, z: sfld.sigma, signed, limit: climit,
+    xLabel: "x mm", yLabel: "y (중립축 기준) mm", unit: "MPa",
+  });
+  chart("ch-profile", {
+    series: [{ x: prof.sigma, y: prof.y, color: C("--accent"), label: "σ" }],
+    vlines: [{ x: 0, label: "", color: C("--ink-3"), dash: [2, 3] },
+             { x: climit, label: `크리프 ${climit}`, color: C("--crit") },
+             { x: -climit, label: "", color: C("--crit") }],
+    xLabel: "σ MPa", yLabel: "y mm",
+  });
+  const over = sfld.sigma.flat().filter(v => Math.abs(v) > climit).length;
+  const total = sfld.sigma.length * sfld.sigma[0].length;
+  $("c-stress").innerHTML =
+    card("최대 인장", f(sfld.max), "MPa", "하부 최외단(부호 +)", sfld.max > climit ? "bad" : "ok") +
+    card("최대 압축", f(sfld.min), "MPa", "상부 최외단(부호 −)") +
+    card("한계 초과 면적", f(100 * over / total, 1), "%", `|σ| > ${climit} MPa`, over ? "bad" : "ok") +
+    card("중립축 응력", "0.00", "MPa", "y = 0");
+
+  /* 모서리 처리 */
+  const ideal = R.corners.find(c => c.key === "ideal");
+  rows("t-corner", R.corners.map(c => {
+    const same = c.load_lo === c.load_hi;
+    const rel = ideal && ideal.load_lo ? c.load_lo / ideal.load_lo : 0;
+    return `<tr class="${c.key === "fillet" ? "act" : c.verified ? "" : "conflict"}">` +
+      `<td>${esc(c.label)}</td>` +
+      `<td>${same ? f(c.kt_lo, 3) : f(c.kt_lo, 2) + " – " + f(c.kt_hi, 2)}</td>` +
+      `<td>${same ? f(c.load_lo, 1) : f(c.load_lo, 1) + " – " + f(c.load_hi, 1)} ${esc(c.unit)}</td>` +
+      `<td>${same ? f(rel * 100, 1) + " %" : f(rel * 100, 0) + " – " + f((ideal.load_lo ? c.load_hi / ideal.load_lo : 0) * 100, 0) + " %"}</td>` +
+      `<td>${esc(c.grade)}</td></tr>`;
+  }).join(""));
+  $("fn-corner").innerHTML =
+    `<strong style="color:var(--crit)">필렛만 검증된 값입니다.</strong> 각진 모서리(Kt 3–4)와 챔퍼(Kt 1.5–2.0)는 ` +
+    `CNC 설계 블로그에서 온 <strong>[커뮤니티-검증안됨]</strong> 등급이고, 형상 정의(D/d 비, 공칭응력 기준)가 명시돼 있지 않습니다. ` +
+    `<strong>범위로만 읽으시고 단일값으로 신뢰하지 마십시오.</strong> ` +
+    `확실한 것은 <strong>필렛 &gt; 챔퍼 &gt; 각진 모서리</strong> 순서와, 하중이 필렛은 매끄러운 곡선을 따라 흐르지만 ` +
+    `챔퍼는 베벨 양끝에서 방향이 급변한다는 물리적 이유뿐입니다.`;
+
+  /* 최적 조합 */
+  const O = R.optimize;
+  const g2 = (key) => O.walls.map(w => O.infills.map(i => {
+    const r = O.rows.find(r => r.wall === w && r.infill === i);
+    return r ? r[key] : 0;
+  }));
+  heatmap("hm-eff", {
+    x: O.infills, y: O.walls, z: g2("ts_per_mass"),
+    xLabel: "인필 %", yLabel: "벽 개수", unit: "MPa/체적비",
+  });
+  heatmap("hm-sf", {
+    x: O.infills, y: O.walls, z: g2("sf"), limit: 2.0,
+    xLabel: "인필 %", yLabel: "벽 개수", unit: "안전율",
+  });
+  const bs2 = O.best_strength, be = O.best_efficiency, ls = O.lightest_safe;
+  $("c-opt").innerHTML =
+    card("최대 강도", `벽${bs2.wall} · ${bs2.infill}%`, "", `${f(bs2.ts, 1)} MPa`, "hi") +
+    card("최고 질량효율", `벽${be.wall} · ${be.infill}%`, "", `${f(be.ts_per_mass, 1)} MPa/체적비`, "ok") +
+    (ls ? card("SF≥2 최경량", `벽${ls.wall} · ${ls.infill}%`, "", `체적비 ${f(ls.frac * 100, 1)} %`, "ok")
+        : card("SF≥2 최경량", "없음", "", "어떤 조합도 안전율 2를 못 넘음", "bad")) +
+    card("현재 체적비", f(R.solid_fraction.fraction * 100, 1), "%", `벽 두께 ${f(R.solid_fraction.wall_t)} mm`);
+  $("fn-opt").innerHTML = `<strong>${esc(O.note)}</strong> 벽 4겹 이상은 문헌이 없어 탐색 범위에서 제외했습니다.`;
 
   /* 좌굴 */
   const bk = R.buckling;

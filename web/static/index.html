@@ -92,7 +92,31 @@
         <div class="chartbox"><h4>처짐 선도 (아래가 +)</h4><canvas id="ch-defl"></canvas></div>
       </div></section>
 
-    <section><div class="sec-h"><h2>좌굴</h2><span class="tag t-calc">Euler</span><span class="tag t-meas">E 압축 = 1445 MPa</span></div>
+    <section><div class="sec-h"><h2>응력 분포</h2><span class="tag t-calc">σ = M(x)·y/I</span><span class="tag t-meas">보 이론 정확해</span></div>
+      <p class="note">보 전체에서 <strong>어디에 응력이 몰리는지</strong>를 색으로 봅니다. 흰 점선이 <strong>크리프 한계 10 MPa 등고선</strong>입니다. FEA가 아니라 보 이론 정확해라 <strong>필렛·구멍 같은 응력집중은 포함되지 않습니다</strong>.</p>
+      <div class="fld" style="max-width:280px;margin-bottom:10px"><label for="i-hm-mode" style="font-size:12.5px">색 방식</label>
+        <select id="i-hm-mode"><option value="mag">무지개 (크기)</option><option value="signed">부호 (압축↔인장)</option></select></div>
+      <div class="chartbox"><h4>보 측면 응력 분포 — 가로 = 위치, 세로 = 단면 높이</h4><canvas id="hm-stress" style="height:220px"></canvas></div>
+      <div class="split" style="margin-top:14px">
+        <div class="chartbox"><h4>최대 모멘트 단면의 σ vs y</h4><canvas id="ch-profile"></canvas></div>
+        <div><div class="cards" id="c-stress"></div></div>
+      </div></section>
+
+    <section><div class="sec-h"><h2>모서리 처리 — 얼마나 버티나</h2><span class="tag t-meas">필렛만 검증</span></div>
+      <p class="note">허용 국부응력을 <strong>크리프 한계 10 MPa</strong>로 두고, 각 모서리 처리가 <strong>얼마나 큰 하중을 견디는지</strong> 역산합니다. <span class="mono">허용하중 = σ_allow · S / Kt ÷ 보계수</span></p>
+      <div class="tw"><table id="t-corner"><thead><tr><th>모서리 처리</th><th>Kt</th><th>허용 하중</th><th>Kt=1 대비</th><th>근거 등급</th></tr></thead><tbody></tbody></table></div>
+      <p class="fn" id="fn-corner"></p></section>
+
+    <section><div class="sec-h"><h2>최적 조합 탐색</h2><span class="tag t-model">인필 × 벽</span></div>
+      <p class="note">인필 10–100 % × 벽 1–3겹을 전부 훑어 <strong>강도 · 질량 · 안전율</strong>을 계산합니다. 질량은 단면 기하로 구합니다(벽 = 둘레 × 벽개수 × 선폭, 코너 중복 보정).</p>
+      <div class="cards" id="c-opt"></div>
+      <div class="split" style="margin-top:14px">
+        <div class="chartbox"><h4>강도 / 질량 (무지개 = 효율 높음)</h4><canvas id="hm-eff" style="height:200px"></canvas></div>
+        <div class="chartbox"><h4>안전율 (흰 점선 = SF 2.0 등고선)</h4><canvas id="hm-sf" style="height:200px"></canvas></div>
+      </div>
+      <p class="fn" id="fn-opt"></p></section>
+
+    <section><div class="sec-h"><h2>좌굴</h2><span class="tag t-calc">Euler</span><span class="tag t-meas" id="tag-ec"></span></div>
       <p class="note">좌굴은 압축 현상이므로 <strong>압축탄성계수</strong>를 씁니다. 인장값(2515 MPa)을 쓰면 좌굴하중을 <strong>74 % 과대평가</strong>합니다. 약축 <span class="mono">I_min</span> 기준입니다.</p>
       <div class="cards" id="c-buck"></div>
       <div class="chartbox" style="margin-top:14px"><h4>기둥 길이 → 좌굴하중 (현재 하중 기준선 표시)</h4><canvas id="ch-buck" class="tall"></canvas></div></section>
