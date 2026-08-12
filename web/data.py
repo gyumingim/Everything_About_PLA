@@ -20,7 +20,21 @@ SOURCES = {
     13: {"id": "Dogan 2022, SV-JME", "title": "단기 크리프", "cond": "Ultimaker 2+, 압출 200°C, 인필 200%, CNC 후가공, ASTM D2990-17, 3h", "grade": "논문-전문확인"},
     14: {"id": "PMC12787623", "title": "노치 PLA 저주기 피로", "cond": "Yousu PLA, 노즐 215°C, 인필 100%, ASTM D638 Type I, R=0.05, 5Hz", "grade": "논문-전문확인"},
     18: {"id": "PMC11595828", "title": "래스터각별 정적강도", "cond": "UltiMaker S5, 노즐 200°C, 레이어 0.2mm, 인필 100%, 핀 하중", "grade": "논문-전문확인"},
-    19: {"id": "플라스틱 설계 가이드", "title": "필렛 R/T 0.5 규칙", "cond": "R/T=0.5에서 Kt≈1.2", "grade": "제조사·업계"},
+    19: {"id": "⚠️ Protolabs 사출성형 페이지", "title": "필렛 R/T 0.5 규칙",
+         "cond": "R/T=0.5에서 Kt≈1.2. ⚠️ 2026-08-10 확인: 이 규칙의 FDM 출처는 존재하지 않으며 "
+                 "근거가 용융수지 유동이라 FDM 에 해당하지 않는다", "grade": "⚠️사출성형-FDM무관"},
+    20: {"id": "PMC12788003", "title": "인필 패턴별 인장강도",
+         "cond": "Creality K1, 벽 3겹·인필 60 % 고정, ASTM D638, n=3", "grade": "논문-전문확인"},
+    21: {"id": "Khmissi et al. 2026, IJAMT", "title": "ANOVA 기여율 (상하솔리드층 78 %)",
+         "cond": "Taguchi L9, ISO 527-1, n=5, 벽 2/4/6, 인필 40 % 고정", "grade": "논문-전문확인"},
+    22: {"id": "Reverte et al. 2020, Materials 13(8):1924", "title": "빌드 방향별 인장·굴곡·ILSS",
+         "cond": "Ultimaker 2+, 인필 100 %, 레이어 0.16 mm, n=5", "grade": "논문-전문확인"},
+    23: {"id": "Gao et al. 2022, Materials 15(19):7039", "title": "색상 8종 인장·압축·굴곡",
+         "cond": "eSUN PLA, 인필 100 %, 레이어 0.15 mm, n=3, SD 미기재", "grade": "논문-전문확인"},
+    24: {"id": "Deniz et al. 2026, IJAMT", "title": "벽×인필 교호작용 계수",
+         "cond": "D-optimal 40런, 셸 1–5 × 인필 20–100 %. ⚠️ p값 페이월", "grade": "논문-부분확인"},
+    25: {"id": "Ultimaker PLA TDS v2.00", "title": "Charpy 충격·Shore D",
+         "cond": "ISO 179-1/1eB 인쇄 노치, ISO 7619-1", "grade": "제조사"},
 }
 
 # ── 1. 인필 → 인장물성 [1] ──────────────────────────────────────────────
@@ -104,8 +118,11 @@ SPECIFIC_TS = [
 
 # ── 7. 재료 상수 ────────────────────────────────────────────────────────
 MATERIAL = [
-    {"k": "인장 탄성계수",        "v": "2515",        "u": "MPa", "cond": "인필 90 %, ASTM D638",        "src": 7,  "hi": False},
-    {"k": "압축 탄성계수",        "v": "1445",        "u": "MPa", "cond": "ASTM D695 — 인장의 57.5 %",   "src": 7,  "hi": True},
+    {"k": "인장 탄성계수",        "v": "2388.8 ± 252.8", "u": "MPa", "cond": "인필 90 %, 래스터 45°, ASTM D638, n=6", "src": 7, "hi": False},
+    {"k": "압축 탄성계수 (장주 각주)", "v": "1370.2 ± 82.4", "u": "MPa", "cond": "ASTM D695 L=4a — 인장의 57.4 %. 계산기 채택값", "src": 7, "hi": True},
+    {"k": "압축 탄성계수 (범위)",  "v": "811.1 – 1521.5", "u": "MPa", "cond": "시편 형상·길이에 따라 1.9배 차이", "src": 7, "hi": True},
+    {"k": "굴곡 탄성계수",        "v": "2642.8 ± 229.0", "u": "MPa", "cond": "ASTM D790 3점, 스팬 52 mm, n=6", "src": 7, "hi": False},
+    {"k": "굴곡 강도",           "v": "61.80 ± 4.57",   "u": "MPa", "cond": "인장(30.77)의 2.01배",        "src": 7, "hi": False},
     {"k": "포아송비 (on-edge)",   "v": "0.35",        "u": "",    "cond": "DIC",                        "src": 8,  "hi": False},
     {"k": "포아송비 (flat)",      "v": "0.32",        "u": "",    "cond": "DIC",                        "src": 8,  "hi": False},
     {"k": "포아송비 (upright)",   "v": "0.20",        "u": "",    "cond": "DIC",                        "src": 8,  "hi": False},
@@ -186,13 +203,129 @@ FILLET = {
     "note": "PLA는 취성이라 노치 민감도 q ≈ 1 → Kf ≈ Kt. 연성 금속과 달리 정적하중에서도 Kt를 그대로 적용해야 합니다.",
 }
 
+# ── 9-b. ANOVA 기여율 — Khmissi et al. 2026, IJAMT ─────────────────
+# Taguchi L9, ISO 527-1, 시편 150×20×4 mm, 1 mm/min, n=5
+# 레이어 0.1 mm, 노즐 200 °C, 속도 60 mm/s, 인필 40 % 고정
+# 변수: 인필패턴 3종 × 벽 라인 2/4/6 × 상하 솔리드층 2/4/6
+# ⚠️ 기여율(%)만 주고 수준별 강도값은 주지 않았다 → 계산에 반영 불가
+ANOVA = {
+    "source": "Khmissi et al. 2026, Int J Adv Manuf Technol",
+    "url": "https://link.springer.com/article/10.1007/s00170-026-17534-7",
+    "cond": "Taguchi L9, ISO 527-1, n=5, 인필 40 % 고정, 레이어 0.1 mm, 200 °C",
+    "factors": [
+        {"factor": "상하 솔리드 층 수", "levels": "2 / 4 / 6", "ts_pct": 78.0, "e_pct": 34.4},
+        {"factor": "벽 라인 수",       "levels": "2 / 4 / 6", "ts_pct": 16.5, "e_pct": 27.2},
+        {"factor": "인필 패턴",        "levels": "3종",       "ts_pct":  4.8, "e_pct": 33.1},
+    ],
+    "range_ts": [27.22, 49.5],
+    "optimum_ts": 53.26,
+    "optimum_cond": "삼각형 패턴 + 벽 6 + 상하 6 (검증시험값, L9 범위 밖)",
+    "range_e": [2241.56, 3998.3],
+    "warning": "상하 솔리드 층이 인장강도 기여율 78 %로 최대 인자이지만, "
+               "논문이 수준별 강도값을 주지 않아 계산기가 이 인자를 반영하지 못한다.",
+}
+
+# ── 9-c. 인필 패턴별 인장강도 ──────────────────────────────────────
+# PMC12788003 · Creality K1 · 노즐 0.4 mm · 레이어 0.2 mm · 외벽 200 mm/s
+# ASTM D638 dog-bone · n=3 · **벽 3겹 고정 · 인필 60 % 고정**
+INFILL_PATTERN = {
+    "source": "PMC12788003",
+    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12788003/",
+    "cond": "벽 3겹·인필 60 % 고정, ASTM D638, n=3, Creality K1, 레이어 0.2 mm",
+    "rows": [
+        {"pattern": "Grid",           "ts": 21.91, "sd": 0.61},
+        {"pattern": "Honeycomb",      "ts": 18.42, "sd": 0.77},
+        {"pattern": "Rectilinear",    "ts": 16.65, "sd": 0.20},
+        {"pattern": "Adaptive cubic", "ts": 13.05, "sd": 0.58},
+    ],
+    "note": "Grid 가 Adaptive cubic 보다 68 % 강하다. 같은 인필 밀도에서 패턴만 바꾼 결과.",
+}
+
+# ── 9-d. 빌드 방향별 — Reverte et al. 2020, Materials 13(8):1924 ────
+# PMC7215744 · SMARFIL PLA natural · Ultimaker 2+ · 인필 100 % · 레이어 0.16 mm
+DIRECTION = {
+    "source": "Reverte et al. 2020, Materials 13(8):1924",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7215744/",
+    "cond": "인필 100 %, 레이어 0.16 mm, 인장 ASTM D638 2 mm/min n=5, 굴곡 D790, ILSS D2344",
+    "rows": [
+        {"dir": "Flat",    "ts": 47.8, "ts_sd": 1.1, "te": 3350, "te_sd": 90,
+         "fs": 55.6, "fs_sd": 1.5, "fe": 2090, "fe_sd": 300},
+        {"dir": "On-edge", "ts": 55.7, "ts_sd": 0.3, "te": 3290, "te_sd": 90,
+         "fs": 42.5, "fs_sd": 0.9, "fe": 1710, "fe_sd": 620},
+        {"dir": "Upright", "ts": 11.5, "ts_sd": 1.6, "te": 3050, "te_sd": 600,
+         "fs": 21.3, "fs_sd": 1.1, "fe": 1910, "fe_sd": 60},
+    ],
+    "ilss": {"value": 11.4, "sd": 2.5, "cond": "Flat only, ASTM D2344, 1 mm/min"},
+    "note": "⚠️ Upright 인장 11.5 MPa 는 Flat 의 24 % 에 불과하다. "
+            "Allum 2020 의 'Z ≈ 벌크 강도' 주장과 정면 배치된다 — "
+            "Allum 은 단일 필라멘트 폭 커스텀 시편, 이쪽은 통상 슬라이서 시편이다. "
+            "일반 부품에는 이쪽이 가깝다고 봐야 한다.",
+}
+
+# ── 9-e. ⚠️ 필라멘트 색상 — 두 논문이 정반대 ────────────────────────
+COLOR_CONFLICT = {
+    "warning": "색상 효과에 대해 두 논문이 정반대 결론을 낸다. 어느 쪽도 채택하지 않는다.",
+    "sources": [
+        {"source": "Kuznetsov et al. 2018, Polymers 10:313",
+         "url": "https://d-nb.info/1189583909/34",
+         "test": "3점굽힘, REC PLA, 인필 100 %, 관형 시편",
+         "natural": 78.2, "black": 48.8,
+         "conclusion": "natural 이 black 보다 1.60배 강함"},
+        {"source": "Gao et al. 2022, Materials 15(19):7039",
+         "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9572023/",
+         "test": "인장 ASTM D638 Type I, eSUN PLA 8색, 인필 100 %, 레이어 0.15 mm, n=3",
+         "natural": 39.9, "black": 43.8,
+         "conclusion": "natural 이 8색 중 최약 (인장 39.9 / 압축 48.2 / 굴곡 52.5)"},
+    ],
+    "gao_all": [
+        {"color": "Purple", "ts": 52.5, "cs": 62.0, "fs": 65.9},
+        {"color": "Yellow", "ts": 51.7, "cs": 61.1, "fs": 65.6},
+        {"color": "Orange", "ts": 50.6, "cs": 56.6, "fs": 63.0},
+        {"color": "Blue",   "ts": 50.3, "cs": 59.5, "fs": 60.9},
+        {"color": "Red",    "ts": 47.8, "cs": 61.0, "fs": 63.3},
+        {"color": "Green",  "ts": 46.5, "cs": 50.9, "fs": 60.4},
+        {"color": "Black",  "ts": 43.8, "cs": 52.5, "fs": 58.7},
+        {"color": "Natural","ts": 39.9, "cs": 48.2, "fs": 52.5},
+    ],
+    "gao_mean": {"ts": 47.89, "cs": 56.48, "fs": 61.29},
+    "note": "브랜드(REC vs eSUN)와 시험법(굽힘 vs 인장)이 달라 단정 불가. "
+            "'구조 부재는 무착색' 권고는 근거가 흔들린다.",
+}
+
+# ── 9-f. 벽 × 인필 교호작용 ────────────────────────────────────────
+INTERACTION = {
+    "source": "Deniz et al. 2026, Int J Adv Manuf Technol",
+    "url": "https://link.springer.com/article/10.1007/s00170-026-17869-1",
+    "cond": "D-optimal 40런, 셸 1–5 × 인필 20–100 %, Creality Ender 3 V2, ASTM D638 Type I, 5 mm/min",
+    "term": "인필밀도 × 셸수",
+    "coefficient": 0.6705,
+    "p_value": None,
+    "anova_main": {"인필밀도": {"F": 39.65, "p": 1e-6}, "셸수": {"F": 31.69, "p": 6e-6}},
+    "note": "⚠️ 회귀모델에 교호항 계수 +0.6705 가 실제로 존재한다 — 즉 벽과 인필은 "
+            "독립이 아니다. 다만 그 항의 p값을 페이월로 확보하지 못해 "
+            "'상호작용이 있다'까지만 말할 수 있고 유의성은 미확인이다. "
+            "계산기의 '인필값 × 벽배율' 곱셈 가정이 틀렸을 가능성을 시사한다.",
+}
+
+# ── 9-g. 충격·경도 ────────────────────────────────────────────────
+IMPACT_HARDNESS = [
+    {"k": "Charpy 충격강도 (노치)", "v": "3.9 ± 0.4", "u": "kJ/m²",
+     "cond": "ISO 179-1/1eB, 인쇄된 노치, XY, 23 °C, 시편 80×10×4 mm",
+     "src": "Ultimaker PLA TDS v2.00"},
+    {"k": "Shore D 경도", "v": "84", "u": "HD",
+     "cond": "ISO 7619-1, XY", "src": "Ultimaker PLA TDS v2.00"},
+]
+
 # ── 10. 최대 강도 조합 ─────────────────────────────────────────────────
 OPTIMUM = [
     {"factor": "출력 방향", "dir": "주응력을 XY 층 평면에", "evidence": "비강도 XY 31,785 vs XZ 13,284 N·m/kg (2.39배)", "src": 6},
     {"factor": "인필",     "dir": "100 %",              "evidence": "45.00 MPa — 40 %의 2.00배",                  "src": 1},
     {"factor": "벽 개수",   "dir": "3겹 이상",            "evidence": "1→3겹 +51 %",                              "src": 2},
     {"factor": "레이어 높이", "dir": "낮게 (r ≥ 2, 이상적 4)", "evidence": "r=1이면 굽힘강도가 최대의 1/4",          "src": 4},
-    {"factor": "필라멘트 색", "dir": "무착색",             "evidence": "natural 78.2 vs black 48.8 MPa (1.60배)",   "src": 4},
+    {"factor": "⚠️ 필라멘트 색", "dir": "판단 보류 — 두 논문 정반대",
+     "evidence": "Kuznetsov: natural 78.2 vs black 48.8 (1.60배 강함) ↔ Gao: natural 39.9 로 8색 중 최약", "src": 4},
+    {"factor": "인필 패턴", "dir": "Grid",  "evidence": "Grid 21.91 vs Adaptive cubic 13.05 MPa (1.68배). 벽3·인필60 % 고정", "src": 20},
+    {"factor": "상하 솔리드 층", "dir": "많게 (수준별 값 없음)", "evidence": "ANOVA 인장 기여율 78.0 % — 최대 인자", "src": 21},
     {"factor": "선폭",     "dir": "좁게",                "evidence": "회귀계수 −10.3 MPa/mm",                     "src": 3},
     {"factor": "노즐 온도", "dir": "높게",                "evidence": "비강도 180 °C 20,522 → 220 °C 28,317",      "src": 6},
     {"factor": "속도",     "dir": "회귀상 양의 계수",      "evidence": "+0.009 MPa/(mm/s) — 반직관적, 200–600 범위만", "src": 3},
@@ -200,8 +333,10 @@ OPTIMUM = [
 
 # ── 11. 미수록 항목 ────────────────────────────────────────────────────
 GAPS = [
-    "벽 4겹 이상 — 미확보. 계산기는 3겹 값으로 고정하고 경고합니다",
-    "벽 × 인필 상호작용 — 미확보. 두 데이터셋을 곱하는 것은 가정입니다",
+    "⚠️ 상하 솔리드 레이어 — ANOVA 인장 기여율 78 % 로 최대 인자인데 수준별 강도값이 없어 계산에 반영 못 함",
+    "⚠️ 벽 × 인필 교호작용 — 계수 +0.6705 가 존재함이 확인됐으나 p값 미확보. 계산기의 곱셈 가정이 틀렸을 수 있음",
+    "⚠️ 필라멘트 색상 효과 — 두 논문이 정반대. Kuznetsov(natural 1.60배 강함) ↔ Gao(natural 최약)",
+    "벽 4겹 이상 강도값 — 미확보. Khmissi 가 벽 2/4/6 을 시험했으나 기여율만 주고 수준별 값 없음",
     "압축강도(ASTM D695) 인필/벽별 — 미확보 (PMC7215744 후보 식별, 본문 미검증)",
     "굴곡강도(ASTM D790) 인필/벽별 — 미확보",
     "충격강도(Charpy/Izod) — 미확보 (Taguchi L16 논문 식별, 수치 미확보)",
@@ -232,6 +367,12 @@ def as_dict() -> dict:
         "specific_ts": SPECIFIC_TS,
         "material": MATERIAL,
         "tcf": TCF,
+        "anova": ANOVA,
+        "infill_pattern": INFILL_PATTERN,
+        "direction": DIRECTION,
+        "color_conflict": COLOR_CONFLICT,
+        "interaction": INTERACTION,
+        "impact_hardness": IMPACT_HARDNESS,
         "constants": {
             "e_tensile": E_TENSILE,
             "e_compressive": E_COMPRESSIVE,

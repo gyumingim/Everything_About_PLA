@@ -163,6 +163,27 @@
       <div class="tw" style="margin-top:14px"><table id="t-opt"><thead><tr><th>최대 강도 인자</th><th>방향</th><th>근거</th><th>출처</th></tr></thead><tbody></tbody></table></div>
     </section>
 
+    <section><div class="sec-h"><h2>계산에 못 넣은 인자</h2><span class="tag t-meas">실측</span><span class="tag t-rule">⚠️ 반영 불가</span></div>
+      <p class="note" id="note-anova"></p>
+      <div class="tw"><table id="t-anova"><thead><tr><th>인자</th><th>수준</th><th>인장강도 기여율</th><th>탄성계수 기여율</th></tr></thead><tbody></tbody></table></div>
+      <p class="fn" id="fn-anova"></p></section>
+
+    <section><div class="sec-h"><h2>인필 패턴 · 빌드 방향</h2><span class="tag t-meas">실측</span></div>
+      <div class="split">
+        <div><h4 style="font-size:12px;margin:0 0 6px;color:var(--ink-3);font-family:var(--f-mono);letter-spacing:.1em;text-transform:uppercase">인필 패턴 (벽3·인필60 % 고정)</h4>
+          <div class="tw"><table id="t-pattern"><thead><tr><th>패턴</th><th>인장 MPa</th><th>Grid 대비</th></tr></thead><tbody></tbody></table></div></div>
+        <div><h4 style="font-size:12px;margin:0 0 6px;color:var(--ink-3);font-family:var(--f-mono);letter-spacing:.1em;text-transform:uppercase">빌드 방향 (인필 100 %)</h4>
+          <div class="tw"><table id="t-dir"><thead><tr><th>방향</th><th>인장 MPa</th><th>굴곡 MPa</th><th>Flat 대비</th></tr></thead><tbody></tbody></table></div></div>
+      </div>
+      <div class="split" style="margin-top:14px">
+        <div class="chartbox"><h4>인필 패턴별 인장강도</h4><canvas id="ch-pattern"></canvas></div>
+        <div class="chartbox"><h4>빌드 방향별 인장 vs 굴곡</h4><canvas id="ch-dir"></canvas></div>
+      </div>
+      <p class="fn" id="fn-dir"></p></section>
+
+    <section><div class="sec-h"><h2>⚠️ 출처 간 충돌</h2><span class="tag t-rule">판단 보류</span></div>
+      <div class="checks" id="c-conflict"></div></section>
+
     <section><div class="sec-h"><h2>미수록 — 확보 실패</h2><span class="tag t-rule">공백</span></div>
       <ul class="gaps" id="l-gaps"></ul></section>
   </main>

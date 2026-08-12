@@ -178,7 +178,7 @@
 | 8 | TPU 인열강도의 FDM 이방성 | 🔴 **미해소** | 사출/캐스팅 데이터만 존재 |
 | 9 | TPU 굴곡피로 경도별 비교 | 🔴 **미해소** | 논문 1–2건뿐 |
 | — | 어닐링의 크리프 개선 효과 | 🔴 **판정 불가** | 원문 접근 실패. Unpaywall은 OA라는데 실제로 차단 — [06 §6] |
-| **신규** | **PLA 압축탄성계수 ≠ 인장** | ⚠️ **발견** | 1445 vs 2515 MPa. **좌굴 손계산 수정 필요** — [06 §1-4, §7] |
+| **신규** | **PLA 압축탄성계수 ≠ 인장** | ⚠️ **발견 후 2회 정정** | 최종 **인장 2388.8 / 압축 1370.2** (범위 811.1–1521.5). 옛 2515·1445 는 오기 — [07 §7] |
 
 ### 2차 조사에서 새로 확보한 핵심 출처 (등급 A)
 
@@ -187,7 +187,7 @@
 | Gonabadi, Yadav & Bull (IJAMT 2020) **CC BY, PDF 전문** | 방향별 항복강도(45→9 MPa), **DIC 포아송비**(0.20–0.35), 전단계수, 방향별 항복 후 거동 | https://doi.org/10.1007/s00170-020-06138-4 |
 | Polymers 2026, 18(2), 158 | **0 % vs 0.2 % offset 항복강도**(6.8 vs 29 MPa) | https://pmc.ncbi.nlm.nih.gov/articles/PMC12845415/ |
 | TEM Journal 2020 **CC BY-NC-ND, PDF 전문** | **제조사 5종 항복강도 편차 33 %** | https://www.temjournal.com/content/93/TEMJournalAugust_966_970.pdf |
-| PMC6981541 | **압축탄성계수 1445 vs 인장 2515 MPa** | https://pmc.ncbi.nlm.nih.gov/articles/PMC6981541/ |
+| PMC6981541 | **인장 2388.8 / 압축 811.1–1521.5 MPa + 굴곡 61.80 (3자 비교, n=6)** | https://pmc.ncbi.nlm.nih.gov/articles/PMC6981541/ |
 | PMC12300561 | **인필 질량효율**(100→75 %가 최악) | https://pmc.ncbi.nlm.nih.gov/articles/PMC12300561/ |
 | **Sci Rep 2024 (휠체어 NPT)** | **306 N→2.20 mm, 139 N/mm, TPU 스포크 좌굴 220 N, 벽 1.5→2 mm에 파손 405→920 N** | https://pmc.ncbi.nlm.nih.gov/articles/PMC11585612/ |
 | **Tomé MSc (IST Lisboa) — 페이월 우회 성공** | **자전거 NPT FFF 실측 강성 63.7–402.9 N/mm**, Tannus Airless 164.89, **FEA 오차 45 %** | https://fenix.tecnico.ulisboa.pt/downloadFile/1407770020547864/Resumo%20%20Alargado_%2096469_Pedro%20Tome%20.pdf |

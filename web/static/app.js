@@ -98,6 +98,59 @@ function renderStatic() {
     `<tr><td>[${k}]</td><td>${esc(s.id)} — ${esc(s.title)}</td><td>${esc(s.cond)}</td><td>${esc(s.grade)}</td></tr>`).join(""));
   $("l-gaps").innerHTML = D.gaps.map(g => `<li>${esc(g)}</li>`).join("");
 
+  /* ANOVA 기여율 */
+  const A = D.anova;
+  $("note-anova").innerHTML =
+    `<strong style="color:var(--crit)">${esc(A.warning)}</strong><br>` +
+    `${esc(A.cond)} · 인장 실측 범위 ${A.range_ts[0]}–${A.range_ts[1]} MPa, 최적조합 검증치 ${A.optimum_ts} MPa(${esc(A.optimum_cond)})`;
+  rows("t-anova", A.factors.map(f =>
+    `<tr class="${f.ts_pct > 50 ? "flag" : ""}"><td>${esc(f.factor)}</td><td>${esc(f.levels)}</td>` +
+    `<td><strong>${f.ts_pct.toFixed(1)} %</strong></td><td>${f.e_pct.toFixed(1)} %</td></tr>`).join(""));
+  $("fn-anova").innerHTML =
+    `상하 솔리드 층이 벽보다 <strong>${(A.factors[0].ts_pct / A.factors[1].ts_pct).toFixed(1)}배</strong> 큰 기여를 합니다. ` +
+    `그런데 <strong>이 계산기에는 그 입력이 없습니다</strong> — 논문이 기여율만 주고 수준별 강도값을 주지 않았기 때문입니다. ` +
+    `<a href="${A.url}">${esc(A.source)}</a>`;
+
+  /* 인필 패턴 */
+  const P = D.infill_pattern;
+  const pmax = P.rows[0].ts;
+  rows("t-pattern", P.rows.map(r =>
+    `<tr class="${r.pattern === "Grid" ? "act" : ""}"><td>${esc(r.pattern)}</td>` +
+    `<td>${f(r.ts)} ± ${f(r.sd)}</td><td>${(r.ts / pmax * 100).toFixed(0)} %</td></tr>`).join(""));
+
+  /* 빌드 방향 */
+  const DIR = D.direction;
+  const fbase = DIR.rows[0].ts;
+  rows("t-dir", DIR.rows.map(r =>
+    `<tr class="${r.dir === "Upright" ? "flag" : ""}"><td>${esc(r.dir)}</td>` +
+    `<td>${f(r.ts)} ± ${f(r.ts_sd)}</td><td>${f(r.fs)} ± ${f(r.fs_sd)}</td>` +
+    `<td>${(r.ts / fbase * 100).toFixed(0)} %</td></tr>`).join(""));
+  $("fn-dir").innerHTML =
+    `${esc(DIR.note)} ILSS ${DIR.ilss.value} ± ${DIR.ilss.sd} MPa (${esc(DIR.ilss.cond)}). ` +
+    `패턴 출처 <a href="${P.url}">${esc(P.source)}</a> · 방향 출처 <a href="${DIR.url}">${esc(DIR.source)}</a>`;
+
+  /* 충돌 */
+  const CC = D.color_conflict, IT = D.interaction;
+  $("c-conflict").innerHTML =
+    `<div class="chk bad-s"><div class="stripe"></div><div class="body">` +
+    `<div class="t">필라멘트 색상 — 두 논문이 정반대</div><div class="d">` +
+    CC.sources.map(s => `<a href="${s.url}">${esc(s.source)}</a>: ${esc(s.test)} → <strong>${esc(s.conclusion)}</strong>`).join("<br>") +
+    `<br>${esc(CC.note)}</div></div><span class="pill">판단 보류</span></div>` +
+
+    `<div class="chk warn-s"><div class="stripe"></div><div class="body">` +
+    `<div class="t">벽 × 인필 교호작용 — 곱셈 가정이 틀렸을 수 있음</div><div class="d">` +
+    `<a href="${IT.url}">${esc(IT.source)}</a> 회귀모델에 <strong>${esc(IT.term)} 계수 +${IT.coefficient}</strong> 가 실제로 존재합니다. ` +
+    `주효과는 인필 F=${IT.anova_main["인필밀도"].F}, 셸 F=${IT.anova_main["셸수"].F} 로 둘 다 유의하지만 ` +
+    `<strong>교호항 p값은 페이월로 확보 실패</strong>했습니다. ${esc(IT.note.split("계산기의")[1] ? "계산기의" + IT.note.split("계산기의")[1] : "")}` +
+    `</div></div><span class="pill">유의성 미확인</span></div>` +
+
+    `<div class="chk warn-s"><div class="stripe"></div><div class="body">` +
+    `<div class="t">Upright 방향 강도 — Allum 2020 과 정면 배치</div><div class="d">` +
+    `Allum: Z 59.1 vs F 63.9 MPa (거의 같음) ↔ Reverte: <strong>Upright 11.5 vs Flat 47.8 MPa (1/4)</strong>. ` +
+    `Allum 은 단일 필라멘트 폭 커스텀 시편, Reverte 는 통상 슬라이서 시편입니다. ` +
+    `<strong>일반 부품에는 Reverte 쪽이 가깝습니다.</strong>` +
+    `</div></div><span class="pill">Reverte 채택</span></div>`;
+
   drawStaticCharts();
 }
 
@@ -126,6 +179,23 @@ function drawStaticCharts() {
   chart("ch-sn", {
     series: Object.entries(sn).map(([k, v]) => ({ x: v.n, y: v.amp, type: "scatter", color: cols[k], label: k, r: 3.5 })),
     xLabel: "사이클 N_f", yLabel: "응력진폭 MPa", xLog: true,
+  });
+
+  const P2 = D.infill_pattern.rows;
+  chart("ch-pattern", {
+    series: [{ x: P2.map((_, i) => i), y: P2.map(r => r.ts), type: "area", color: C("--accent"), label: "인장 MPa" }],
+    markers: P2.map((r, i) => ({ x: i, y: r.ts, label: r.pattern })),
+    xLabel: "Grid → Honeycomb → Rectilinear → Adaptive cubic", yLabel: "인장강도 MPa", yZero: true,
+  });
+
+  const DR = D.direction.rows;
+  chart("ch-dir", {
+    series: [
+      { x: DR.map((_, i) => i), y: DR.map(r => r.ts), color: C("--accent"), label: "인장" },
+      { x: DR.map((_, i) => i), y: DR.map(r => r.fs), color: C("--cool"), label: "굴곡" },
+    ],
+    markers: DR.map((r, i) => ({ x: i, y: r.ts, label: r.dir })),
+    xLabel: "Flat → On-edge → Upright", yLabel: "강도 MPa", yZero: true,
   });
 
   const nl = D.series.nl;

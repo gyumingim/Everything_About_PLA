@@ -105,7 +105,8 @@ print("  [PASS] 불가능한 단면 3종 모두 ValueError")
 
 # ══════════════════════════════════════════════════════════════════════
 head("3. 보 — 표준 재료역학 계수")
-E, I, cc, L, F = 2515.0, 104.1666667, 2.5, 100.0, 490.5
+# E 는 보 공식 검증용이라 값 자체는 임의여도 되지만, 혼동을 막으려 실제 상수를 쓴다
+E, I, cc, L, F = data.E_TENSILE, 104.1666667, 2.5, 100.0, 490.5
 
 b1 = calc.beam("ss_center", F, L, E, I, cc)
 chk("단순지지 중앙  M = FL/4", b1["M"], F * L / 4, 1e-9, "N·mm", "= 12262.5")
@@ -255,7 +256,7 @@ PASS += 1
 # ══════════════════════════════════════════════════════════════════════
 head("11. 그래프 시리즈 무결성")
 for name, s in (("infill", calc.series_infill()), ("nl", calc.series_nl()),
-                ("buckling", calc.series_buckling(1445, 104.17, 50, "pinned")),
+                ("buckling", calc.series_buckling(data.E_COMPRESSIVE, 104.17, 50, "pinned")),
                 ("kt_curve", calc.kt_curve(20, 0.5))):
     if name == "nl":
         n = len(s["curve_x"]); ok = n == len(s["curve_y"]) and n > 0
