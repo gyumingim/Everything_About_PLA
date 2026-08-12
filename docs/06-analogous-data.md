@@ -494,7 +494,11 @@
 
 **"Enhancing the creep resistance of 3D-printed PLA at varied operating temperatures by heat treatment"**
 - 실제 출처 판명: ***European Journal of Mechanics – A/Solids***, DOI `10.1016/j.euromechsol.2025.105813`. 저자 Kumar, Maheshwari, Sinha, Alam, Singh (IIT ISM Dhanbad)
-- ⚠️ **Unpaywall 조회 결과 `is_oa: true`, CC-BY, publishedVersion인데도 실제 접근은 전부 차단**(ScienceDirect Cloudflare CAPTCHA, linkinghub 빈 응답, jina 프록시도 봇 검증)
+- ⚠️ **2026-08-10 원인 규명: 이 논문은 애초에 OA가 아니다.**
+  Unpaywall·Semantic Scholar·OpenAlex 는 `is_oa: true`, CC-BY 로 표시하지만,
+  **Elsevier 공식 API 가 `"openaccess":"0", "openaccessArticle":false` 로 응답**한다.
+  애그리게이터가 *저널이 hybrid OA 를 지원한다*는 사실과 *이 논문이 OA 로 결제됐다*는 사실을 혼동한 것이다.
+  → **접근이 막힌 게 아니라 구독 전용 논문이다.** 재시도해도 안 열린다.
 
 **미검증 스니펫 정보** (원문 미열람):
 - HT90(2h) = 90 °C 2시간 + 오븐 서냉

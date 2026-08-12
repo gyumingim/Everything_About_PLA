@@ -54,6 +54,7 @@
 | D1 | **Multi-Response Optimization of Tensile Creep Behavior of PLA 3D Printed Parts** (Waseem et al., Polymers 2020, 12, 2962) | https://pmc.ncbi.nlm.nih.gov/articles/PMC7764475/ | ✅ | **A** | ★★ **25 °C / 15 MPa에서 파단시간 1.18–2.25 h.** ASTM D2990. 회귀식 R²=91/98 % |
 | D2 | Short-term Creep Behaviour of Different Polymers Used in AM (Dogan, SV-JME 2022) | https://www.sv-jme.eu/?ns_articles_pdf=%2Fns_articles%2Ffiles%2Fojs30%2F191%2F63073da9a438a.pdf&id=6869 | ✅ CC BY 4.0 | **A** | ★★ **25 °C / 10·20 MPa / 3 h 무파단. 60 °C에서는 10 MPa로도 파단.** ASTM D2990-17. ⚠️ 신장량은 그래프 판독 근사값 |
 | D3 | Thermo-Mechanical and Creep Behaviour of PLA/TPU Blends (Polymers 2022, 14, 5276) | https://pmc.ncbi.nlm.nih.gov/articles/PMC9738534/ | ✅ | **A** | ⚠️ **FDM 아님(사출/압축성형).** 시험 40분. Burgers E1=2.53±0.06 GPa, E2=23.4±0.7 GPa |
+| **D4** | **Fischbach & Weinberg (2023) — Effect of physical aging on the flexural creep in 3D printed thermoplastic** | https://arxiv.org/abs/2302.11240 | ✅ | **A** | ★★ **상온(20 °C) FDM PLA 굴곡 크리프 컴플라이언스 J(t).** Ultrafuse PLA(BASF). **크리프 계수가 정적 굴곡탄성계수 1860 MPa 의 56 %(1040 MPa)까지 저하.** 170 h 하중 후에도 평형 미도달. Struik 시프트율 μ≈0.72. ⚠️ 의도적 어닐링이 아니라 **물리적 노화(physical aging)** 연구 |
 | — | Enhancing the creep resistance of 3D-printed PLA by heat treatment (ScienceDirect 2025, pii S0997753825002475) | — | — | **X** | **403 구독 필요.** 스니펫에 "HT90(2h) → 47 °C에서 크리프율 1.85배 개선"이 보였으나 **미검증, 채택 안 함**. ← **어닐링 효과 검증이 이 프로젝트의 남은 공백** |
 | — | Creep and failure of 3D-printed polymers: infill patterns and densities (pii S1350630725003097) | — | — | **X** | 403. 스니펫상 Tough PLA, UTS 50–90 % |
 | — | Tezel/Kovan/Topal (2019, Wiley) / Ye·Yao·Deng PLA-max Burgers (2020, Wiley) | — | — | **X** | 구독 기반 |
@@ -201,7 +202,7 @@
 
 | 논문 | DOI | 비고 |
 |---|---|---|
-| 어닐링→크리프 (Eur. J. Mech. A/Solids) | 10.1016/j.euromechsol.2025.105813 | ⚠️ **Unpaywall은 `is_oa: true`, CC-BY라는데 실제 접근 전부 차단.** 최우선 재시도 대상 |
+| 어닐링→크리프 (Eur. J. Mech. A/Solids) | 10.1016/j.euromechsol.2025.105813 | ❌ **비-OA 확정 (2026-08-10).** **Elsevier 공식 API 가 `openaccess:false` 응답.** Unpaywall·Semantic Scholar·OpenAlex 의 `is_oa:true` 는 애그리게이터 오류(저널의 hybrid OA 지원 ≠ 이 논문이 OA). **재시도 무의미 — 목록에서 제외** |
 | PLA 직교이방성 포아송비 (Prog. Addit. Manuf.) | 10.1007/s40964-024-00753-3 | Unpaywall `is_oa: false` (완전 유료) |
 | 인필 SEA/SMR (J. Mater. Eng. Perform.) | 10.1007/s11665-025-12913-9 | Unpaywall `is_oa: false` |
 | Sardinha 자전거 NPT (IMechE Part L) | 10.1177/14644207251320835 | SAGE 봇 차단. **단 Tomé 학위논문이 같은 그룹 원시 데이터를 담아 사실상 대체됨** |
