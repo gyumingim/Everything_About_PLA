@@ -132,6 +132,7 @@ function render(j) {
   }
   h += box("ok", "메시 검증", `4개 솔리드 전부 워터타이트. ${j.total.note}`);
   h += box("warn", "하중 분배 가정", j.load.assumption);
+  if (ck.material && ck.material.E_note) h += box("warn", "탄성계수 선택", ck.material.E_note);
   h += box("warn", "편심 가정", ck.caveat);
   $("c-checks").innerHTML = h;
 

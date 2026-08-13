@@ -302,6 +302,18 @@ def material(infill: float, wall: float) -> dict:
     """인필·벽 조합의 추정 물성.
 
     ⚠️ 벽 배율과 인필값은 서로 다른 논문에서 왔다. 곱셈은 가정이다.
+
+    E 값이 두 계통으로 갈린다 — 버그가 아니라 문헌 산포다
+    ------------------------------------------------------
+    여기서 내는 E 는 인필 데이터셋 [1](PMC11315003, Bambu X1C, 허니콤,
+    ISO 527-2) 보간값이라 인필 100 % 에서 1051.2 MPa 다. 그런데 재료상수
+    표의 `E_TENSILE` 은 [7](PMC6981541, 인필 90 %, ASTM D638) 의
+    2388.8 MPa 로 **2.27배** 차이가 난다. 둘 다 원문 확인된 값이다.
+    원인은 `docs/01` 이 규명했다 — 인필·측정법·재료등급.
+
+    **낮은 쪽을 쓴다.** 처짐은 E 에 반비례하므로 낮은 E 가 처짐을 크게
+    내고, 그쪽이 보수적이기 때문이다. 좌굴은 별도로 `E_COMPRESSIVE`
+    (1370.2, 압축시험 실측)를 쓴다 — 압축 부재에 인장계수를 쓰면 안 된다.
     """
     ts_i, cl_i = _lerp(data.INFILL, infill, "infill", "ts")
     e_i, _ = _lerp([r for r in data.INFILL if not r["e_excluded"]], infill, "infill", "e")
@@ -314,6 +326,14 @@ def material(infill: float, wall: float) -> dict:
         "ts": ts_i * factor,
         "clamped_infill": cl_i, "clamped_wall": cl_w,
         "max_wall": max_wall,
+        "E_alt": data.E_TENSILE,
+        "E_ratio": data.E_TENSILE / e_i if e_i else None,
+        "E_note": f"E {e_i:.0f} MPa 는 인필 데이터셋[1] 보간값이다. 재료상수표의 "
+                  f"인장 E {data.E_TENSILE:.1f} MPa[7] 와 "
+                  f"{data.E_TENSILE / e_i:.2f}배 차이가 나는데 둘 다 원문 확인값이다 "
+                  f"(원인: 인필·측정법·재료등급, docs/01). "
+                  f"**낮은 쪽을 쓴다 — 처짐이 크게 나와 보수적이기 때문이다.** "
+                  f"좌굴에는 압축 실측 {data.E_COMPRESSIVE:.1f} MPa 를 따로 쓴다.",
         "assumption": "강도 = 인필값 × 벽배율. 두 독립 실험의 곱이며 상호작용은 미측정.",
     }
 

@@ -241,7 +241,7 @@ function renderResult(R) {
   /* 재료·단면 */
   $("c-mat").innerHTML =
     card("인장강도 (추정)", f(m.ts, 1), "MPa", `인필 ${$("i-infill").value} % · 벽 ${Math.min(num("i-wall"), m.max_wall)}겹`, "hi") +
-    card("영률 E", f(m.E, 0), "MPa", "80 % 이상치 제외") +
+    card("영률 E", f(m.E, 0), "MPa", `인필 데이터셋[1] · 재료표[7]는 ${f(m.E_alt, 0)} (×${f(m.E_ratio)})`) +
     card("벽 배율", "×" + f(m.wall_factor), "", "2겹 기준") +
     card("단면적 A", f(sec.A, 1), "mm²", "") +
     card("I (강축)", fx(sec.I), "mm⁴", "") +
@@ -251,6 +251,7 @@ function renderResult(R) {
   let mn = [`<strong>${esc(m.assumption)}</strong>`];
   if (m.clamped_wall) mn.push(`<span style="color:var(--warn)">벽 개수가 문헌 범위(최대 ${m.max_wall}겹) 밖이라 ${m.max_wall}겹 값으로 고정했습니다.</span>`);
   if (m.clamped_infill) mn.push(`<span style="color:var(--warn)">인필이 문헌 범위(40–100 %) 밖이라 끝값으로 고정했습니다.</span>`);
+  if (m.E_note) mn.push(`<span style="color:var(--warn)">${esc(m.E_note)}</span>`);
   $("fn-mat").innerHTML = mn.join(" ");
 
   /* 보 */

@@ -462,6 +462,25 @@ yes("data.CREEP_J 와 calc.CREEP_AGING 일치",
    [(r["te"], r["m"], r["tau"]) for r in data.CREEP_J["rows"]] == list(calc.CREEP_AGING),
    "일관성")
 
+
+# ── 18. E 두 계통 — 버그가 아니라 산포다 ───────────────────────────────
+head("18. E 계통 불일치 고지 (2026-08-13)")
+
+m18 = calc.material(100, 3)
+chk("material() E = 인필 100 % 보간값", m18["E"], 1051.2, 1e-9, "MPa", "PMC11315003")
+chk("재료상수표 인장 E", m18["E_alt"], 2388.8, 1e-9, "MPa", "PMC6981541")
+chk("두 계통의 비", m18["E_ratio"], 2388.8 / 1051.2, 1e-9, "배", "2.27")
+yes("보수적인(낮은) 쪽을 계산에 쓴다", m18["E"] < m18["E_alt"],
+    "처짐 ∝ 1/E 이므로 낮은 E 가 처짐을 크게 낸다")
+yes("그 사실을 문자열로 고지한다",
+    "보수적" in m18["E_note"] and "docs/01" in m18["E_note"], "숨기지 않는다")
+yes("좌굴용 압축 E 는 이 둘과 또 다르다",
+    data.E_COMPRESSIVE not in (m18["E"], m18["E_alt"]),
+    f"압축 실측 {data.E_COMPRESSIVE} MPa — 압축부재에 인장계수를 쓰면 안 된다")
+# 인필이 낮아지면 E 도 낮아져야 한다 (80 % 이상치는 보간에서 제외됨)
+yes("인필↓ → E↓ 단조", calc.material(40, 3)["E"] < calc.material(100, 3)["E"], "보간")
+
+
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
     print("\n※ 실패 항목이 있습니다. 수정 전까지 이 도구의 결과를 신뢰하지 마십시오.")
