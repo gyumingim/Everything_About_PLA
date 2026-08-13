@@ -826,3 +826,311 @@ def creep_curve(delta_elastic: float, hours_max: float = 24.0,
         xs.append(h)
         ys.append(delta_elastic * creep_factor(h, aging_h)["factor"])
     return {"x": xs, "y": ys, "aging_h": aging_h}
+
+
+# ═════════════════════════════════════════════════════════════════════════
+# 볼트 체결부 — 관통볼트 + 너트 + 와셔
+# ═════════════════════════════════════════════════════════════════════════
+#
+# ⚠️ 이 절의 허용응력은 **전부 10.0 MPa**(data.CREEP["limit"]) 다.
+#    문헌의 FDM PLA 지압강도 60–184 MPa 는 반대심문에서 전부 기각됐다:
+#      · 극한값이고 ASTM D5961 의 2 % offset 지압강도(Fbro)가 미보고
+#      · 무클램프 핀 · 이중전단이라 볼트+너트+와셔와 하중경로가 다르다
+#      · 정적 단조 2 mm/min 뿐 — 크리프·피로 데이터 0
+#      · W/D 를 바꾼다면서 W·e·t 를 고정하고 D 만 바꿔 형상비와 절대 지름이 교락
+#    참고 상한(BEARING_REF)으로만 남기고 설계에는 쓰지 않는다.
+#
+# 가장 중요한 결론 — **마찰형 조인트는 불가능하다**
+#    PLA 좌면이 10 MPa 를 못 넘으므로 M6 축력 상한이 788.9 N 이다.
+#    μ = 0.4 로 봐도 마찰력 315 N < 휠하중 490.5 N.
+#    → **모든 조인트를 지압형으로 설계하라.** 볼트 생크가 하중을 받는다.
+
+# ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트)
+BOLT = {
+    "M3": {"d": 3.0, "hole": 3.4, "w_od":  7.0, "w_t": 0.5, "nut_s":  5.5, "nut_m": 2.4},
+    "M4": {"d": 4.0, "hole": 4.5, "w_od":  9.0, "w_t": 0.8, "nut_s":  7.0, "nut_m": 3.2},
+    "M5": {"d": 5.0, "hole": 5.5, "w_od": 10.0, "w_t": 1.0, "nut_s":  8.0, "nut_m": 4.7},
+    "M6": {"d": 6.0, "hole": 6.6, "w_od": 12.0, "w_t": 1.6, "nut_s": 10.0, "nut_m": 5.2},
+}
+
+K_TORQUE = 0.20       # 토크계수. VDI 2230 역산 0.186–0.192 를 올림. 강-강 좌면
+K_DIR_PARA = 0.241    # 볼트축 ∥ 층일 때 감쇄. Reverte 2020 Upright/Flat **인장**비
+                      # 11.5/47.8 이다. 지압 실측이 아니라 빌려온 값이다
+DYN_FACTOR = 2.0      # 사람 탑승 동하중 배수. ⚠️ 근거없음
+HOLE_A, HOLE_B = 0.1067, 1.2000          # Δ(h) = a + b·h [mm], R²=0.9908
+NUT_POCKET_S, NUT_POCKET_M = 0.25, 0.20  # ⚠️ 근거없음 (출처 2곳이 4배 차이)
+ILSS = 11.4           # 층간전단강도 [MPa]. Reverte 2020 Flat, ASTM D2344
+
+# 배치 최소비. 항목마다 근거 강도가 다르다 — grade 를 반드시 같이 보여줄 것
+LAYOUT_MIN = {
+    "e1_D": {"min": 3.0, "rec": 5.0, "label": "하중방향 끝면거리 e1/D",
+             "src": "ASTM D5961-13 §2.1 규격 요구값 · 권장 5.0 은 Hertel 2024 포화점",
+             "grade": "규격-원문확인"},
+    "e2_D": {"min": 3.0, "rec": 3.0, "label": "직각 가장자리거리 e2/D",
+             "src": "W/D ≥ 6 의 절반에서 유도", "grade": "⚠️유도값 — 직접 근거 없음"},
+    "W_D":  {"min": 6.0, "rec": 6.0, "label": "부재 폭 W/D",
+             "src": "ASTM D5961-13 §2.1", "grade": "규격-원문확인"},
+    "p1_D": {"min": 4.0, "rec": 4.0, "label": "하중방향 볼트간격 p1/D",
+             "src": "ASCE Pre-Standard LRFD Pultruded FRP 2010 s_min = 4d",
+             "grade": "⚠️비-PLA 대용 — FDM PLA 근거 0건"},
+}
+
+# 참고 상한 — **설계에 쓰지 말 것.** 여유가 얼마나 되는지 보여주는 용도
+BEARING_REF = {
+    "value": 107.0, "sd": 1.0,
+    "cond": "ASTM D5961-13 이중전단 무클램프 핀, D=6·t=5·W=36·e=18, "
+            "인필 100 %·벽 2·±45°·레이어 0.25, 정적 2 mm/min, n=4, **극한값**",
+    "src": "Khosravani 2023, doi:10.3390/polym15071660",
+    "grade": "논문-전문확인 · 설계부적합",
+}
+NET_TENSION_REF = {
+    "value": 29.96,
+    "cond": "Khosravani D=12: 3595 N / ((36−12)×5). PLA 유일의 net-tension 파괴점",
+    "src": "doi:10.3390/polym15071660 Table 2 에서 재계산",
+    "grade": "파생-검증필요",
+}
+
+
+def hole_size(bolt: str, layer_h: float = 0.2) -> dict:
+    """모델에 뚫어야 할 구멍 지름.
+
+    FDM 구멍은 수축·엘리펀트풋으로 **작게** 나온다. 레이어 두께가 지배 인자다.
+        Δ(h) = 0.1067 + 1.2000·h   [mm]   R² = 0.9908 (Zhu 2017 3점 회귀)
+
+    ⚠️ 원 데이터는 **⌀10 mm 단일 지름**이고 인필·벽 개수가 미기재다.
+       M3–M6 로의 외삽은 검증되지 않았다. 첫 출력에서 실측하고 보정하라.
+    """
+    if bolt not in BOLT:
+        raise ValueError(f"모르는 볼트: {bolt}. 가능: {', '.join(BOLT)}")
+    target = BOLT[bolt]["hole"]
+    delta = HOLE_A + HOLE_B * layer_h
+    warn = []
+    if not (0.1 - 1e-9 <= layer_h <= 0.3 + 1e-9):
+        warn.append(f"구멍 보정식 유효범위 0.1–0.3 mm 밖이다(레이어 {layer_h}) — 외삽")
+    return {"target": target, "delta": delta, "model": target + delta,
+            "layer_h": layer_h, "bolt_d": BOLT[bolt]["d"], "warn": warn,
+            "src": "Zhu et al. 2017 ICMIA pp.547-551 — ⌀10 실측 3점 회귀. "
+                   "지름 의존성·인필·벽 미검증"}
+
+
+def nut_pocket(bolt: str) -> dict:
+    """육각 너트 포켓 치수. 대변거리(across-flats) 기준.
+
+    ⚠️ **근거 등급 없음.** 확보 출처가 블로그·온라인계산기뿐이고 여유값이
+       +0.10 과 +0.4 mm 로 4배 차이난다. 중앙값을 골랐다. 테스트 출력 필수.
+
+    포켓은 **바닥면에 두어라.** PETG 실측이지만 바닥 포켓 M3 풀아웃 1628 N vs
+    측면 슬라이드인 843 N 로 1.93배다(CNC Kitchen). 측면은 너트가 시편을 전단한다.
+    """
+    if bolt not in BOLT:
+        raise ValueError(f"모르는 볼트: {bolt}")
+    b = BOLT[bolt]
+    return {"across_flats": b["nut_s"] + NUT_POCKET_S,
+            "depth": b["nut_m"] + NUT_POCKET_M, "chamfer": 0.5,
+            "nut_s": b["nut_s"], "nut_m": b["nut_m"],
+            "note": "⚠️ 여유값 근거없음 — 테스트 출력으로 확정할 것. 포켓은 바닥면에 둘 것"}
+
+
+def washer_bearing(bolt: str, preload: float,
+                   hole_d: float = None, washer_od: float = None) -> dict:
+    """와셔 좌면 압축응력.  A_P = (π/4)(d_w² − d_h²),  p = F/A_P.  VDI 2230"""
+    if bolt not in BOLT:
+        raise ValueError(f"모르는 볼트: {bolt}")
+    b = BOLT[bolt]
+    dh = b["hole"] if hole_d is None else hole_d
+    dw = b["w_od"] if washer_od is None else washer_od
+    if dw <= dh:
+        raise ValueError(f"와셔 외경({dw})이 구멍({dh}) 이하다")
+    A = math.pi / 4 * (dw * dw - dh * dh)
+    return {"A_P": A, "pressure": preload / A if A else float("inf"),
+            "washer_od": dw, "hole_d": dh, "preload": preload}
+
+
+def torque_limit(bolt: str, p_allow: float = None, K: float = K_TORQUE,
+                 hole_d: float = None, washer_od: float = None) -> dict:
+    """PLA 좌면이 견디는 최대 축력과 그때의 조임 토크.
+
+        F_max = p_allow · A_P
+        T_max = K · (d/1000) · F_max      [N·m]
+
+    K = 0.20 은 강-강 회전 좌면이다. 관통볼트+너트+와셔 구성에서 PLA 는
+    회전면이 아니므로 금속 K 를 그대로 쓴다.
+    """
+    p_allow = data.CREEP["limit"] if p_allow is None else p_allow
+    wb = washer_bearing(bolt, 0.0, hole_d, washer_od)
+    F = p_allow * wb["A_P"]
+    d = BOLT[bolt]["d"]
+    T = K * (d / 1000.0) * F
+    mu = 0.3
+    return {"A_P": wb["A_P"], "F_max": F, "T_max": T, "p_allow": p_allow, "K": K,
+            "friction_capacity": F * mu, "mu": mu,
+            "note": f"T_max {T:.3f} N·m 는 일반 클릭식 토크렌치 하한(1–2 N·m)보다 작다. "
+                    f"소형 토크 드라이버가 필요하다 — 손감각으로 조이면 반드시 초과한다. "
+                    f"이 축력의 마찰 전달력은 μ {mu} 에서 {F * mu:.0f} N 뿐이다"}
+
+
+def preload_relaxation(preload0: float, hours: float, aging_h: float = 5.0) -> dict:
+    """시간에 따른 볼트 축력 손실.  F(t) = F0 · J₀/J(t)
+
+    ⚠️ **역수 근사는 가정이다.** 선형점탄성에서도 J(t)·E(t) ≠ 1 이고,
+       J(t) 는 굽힘 크리프이며 볼트 이완은 압축 응력이완이라 물리량이 다르다.
+       다만 **보수 방향으로 틀린다** — 600 s 에서 모델 11.6 % vs 압축 실측
+       2.0–6.4 %(평균 3.8 %)로 3.05배 과대예측한다. 재조임을 더 자주 하게 만든다.
+    """
+    cf = creep_factor(hours, aging_h)
+    ret = 1.0 / cf["factor"] if cf["factor"] else 1.0
+    return {"F0": preload0, "F_t": preload0 * ret, "retention": ret,
+            "loss_pct": 100.0 * (1.0 - ret), "hours": hours, "aging_h": aging_h,
+            "J": cf["factor"], "warn": list(cf["warn"]),
+            "measured_600s": (2.0, 6.4),
+            "note": "압축 실측(ISO 3384-1, 600 s, n=270)은 2.0–6.4 %. 이 모델은 "
+                    "3.05배 과대예측하는 상한이다. 실제는 그 사이 어딘가다 — "
+                    "1 h 이후 FDM PLA 압축 이완 실측은 존재하지 않는다"}
+
+
+def layout_check(bolt: str, hole_d: float, e1: float, e2: float,
+                 pitch: float, width: float, n_bolts: int = 1) -> dict:
+    """볼트 배치가 최소비를 만족하는가."""
+    D = hole_d
+    got = {"e1_D": e1 / D, "e2_D": e2 / D, "W_D": width / D}
+    if pitch:
+        got["p1_D"] = pitch / D
+    rows, bad = [], False
+    for k, v in got.items():
+        m = LAYOUT_MIN[k]
+        ok = v >= m["min"]
+        bad = bad or (not ok)
+        rows.append({"key": k, "label": m["label"], "value": v,
+                     "min": m["min"], "rec": m["rec"], "pass": ok,
+                     "state": "ok" if v >= m["rec"] else ("warn" if ok else "bad"),
+                     "src": m["src"], "grade": m["grade"], "need_mm": m["min"] * D})
+    return {"pass": not bad, "rows": rows, "hole_d": D,
+            "warn": [f"{r['label']} = {r['value']:.2f} 가 최소 {r['min']:.1f} 미만이다 "
+                     f"(치수로는 {r['need_mm']:.1f} mm 이상 필요)"
+                     for r in rows if not r["pass"]]}
+
+
+def _fchk(key, formula, value, lim, src, grade, desc, higher_better=False):
+    """체결 검사 항목 하나. 안전율과 상태를 붙인다."""
+    if higher_better:
+        sf = value / lim if lim else float("inf")
+        ok = value >= lim
+    else:
+        sf = lim / value if value else float("inf")
+        ok = value <= lim
+    state = "ok" if ok else "bad"
+    if state == "ok" and sf < 1.2:
+        state = "warn"
+    return {"key": key, "formula": formula, "value": value, "allow": lim,
+            "sf": sf, "state": state,
+            "pill": {"ok": "안전", "warn": "경계", "bad": "초과"}[state],
+            "src": src, "grade": grade, "desc": desc}
+
+
+def fastener(bolt: str, plate_t: float, load: float,
+             edge_dist: float, width: float,
+             edge_side: float = None, pitch: float = None,
+             n_bolts: int = 1, bolt_axis: str = "perp",
+             hole_d: float = None, washer_od: float = None,
+             preload: float = None, layer_h: float = 0.2,
+             dynamic: bool = True, hours: float = 3.0,
+             aging_h: float = 5.0) -> dict:
+    """PLA 볼트 체결부 종합 검사.
+
+    ★ `load` 는 **이 PLA 부재 한 장이 받는 하중**이다. 총 하중이 아니다.
+      이중겹침의 바깥 판 1장이면 총하중의 절반을 넣어라. 안 그러면 2배 틀린다.
+
+    검사 7종 — 허용은 전부 10 MPa (근거는 이 절 상단 주석)
+      1 지압(볼트 기준)  σ = P/(k·d·t)          ← 구멍 기준보다 크다. 주 판정
+      2 지압(구멍 기준)  σ = P/(k·D·t)          ASTM D5961 §13.3 Eq 4
+      3 순단면 인장      σ = P/((W − D)·t)
+      4 전단아웃         τ = P/(k·2·(e1 − D/2)·t)
+      5 와셔 좌면 압축   p = F/A_P               VDI 2230
+      6 크리프 이완      잔류율 ≥ 0.50
+      7 쪼개짐           max(3, 4)               ⚠️ PLA 실측 0건. 보수 처리
+    """
+    if bolt not in BOLT:
+        raise ValueError(f"모르는 볼트: {bolt}. 가능: {', '.join(BOLT)}")
+    if plate_t <= 0 or width <= 0 or edge_dist <= 0:
+        raise ValueError("두께·폭·가장자리 거리는 양수여야 한다")
+    if n_bolts < 1:
+        raise ValueError("볼트는 1개 이상이어야 한다")
+    if bolt_axis not in ("perp", "para"):
+        raise ValueError("bolt_axis 는 perp(볼트축 ⊥ 층) 또는 para(∥ 층)")
+
+    b = BOLT[bolt]
+    D = b["hole"] if hole_d is None else hole_d
+    d = b["d"]
+    e2 = width / 2 if edge_side is None else edge_side
+    k_dir = 1.0 if bolt_axis == "perp" else K_DIR_PARA
+    allow = data.CREEP["limit"] * k_dir
+    P = load * (DYN_FACTOR if dynamic else 1.0)
+
+    tl = torque_limit(bolt, hole_d=hole_d, washer_od=washer_od)
+    F0 = tl["F_max"] if preload is None else preload
+    wb = washer_bearing(bolt, F0, hole_d, washer_od)
+    rel = preload_relaxation(F0, hours, aging_h)
+
+    net_w = width - D
+    shear_len = edge_dist - D / 2
+
+    checks = [
+        _fchk("지압 (볼트 기준)", "σ = P/(k·d·t)", P / (n_bolts * d * plate_t), allow,
+              "식 ASTM D5961 Eq4 · 허용 Dogan 2022", "규격+논문",
+              f"볼트 생크 {d} mm 기준. 구멍 기준보다 응력이 크게 나와 보수적이다. "
+              f"참고: 문헌 극한 지압강도 {BEARING_REF['value']:.0f} MPa 지만 "
+              f"극한값·무클램프 핀이라 설계엔 못 쓴다"),
+        _fchk("지압 (구멍 기준)", "σ = P/(k·D·t)", P / (n_bolts * D * plate_t), allow,
+              "ASTM D5961 §13.3 Eq 4", "규격-원문확인",
+              f"규격 정의. 구멍 {D:.2f} mm 기준"),
+        _fchk("순단면 인장", "σ = P/((W−D)·t)",
+              P / (net_w * plate_t) if net_w > 0 else float("inf"), allow,
+              "표준 순단면 정의 · 허용 Dogan 2022", "정의+논문",
+              f"구멍이 빠진 폭 {net_w:.1f} mm. 참고 극한 {NET_TENSION_REF['value']:.1f} MPa"),
+        _fchk("전단아웃", "τ = P/(k·2·(e1−D/2)·t)",
+              P / (n_bolts * 2 * shear_len * plate_t) if shear_len > 0 else float("inf"),
+              allow, "표준 2면 전단아웃 · ⚠️허용 근거없음", "⚠️허용 임의",
+              f"전단 길이 {shear_len:.1f} mm. PLA 전단 크리프 데이터가 없어 인장 한계를 "
+              f"그대로 썼다. 층간전단강도 {ILSS} MPa 보다는 낮게 잡은 것이다"),
+        _fchk("와셔 좌면 압축", "p = F/A_P", wb["pressure"], data.CREEP["limit"],
+              "VDI 2230 · doi:10.3390/polym17030268", "논문-전문확인",
+              f"축력 {F0:.0f} N ÷ 좌면적 {wb['A_P']:.1f} mm². 이게 조임 토크 상한을 정한다"),
+        _fchk("크리프 이완 잔류율", "F(t)/F0 = J₀/J(t)", rel["retention"], 0.50,
+              "역수 근사 · J(t)는 arXiv:2302.11240", "⚠️근사",
+              f"{hours:g} h 후 축력 {rel['F_t']:.0f} N (손실 {rel['loss_pct']:.1f} %). "
+              f"압축 실측 600 s 는 2.0–6.4 % 라 이 모델이 3배 보수적이다",
+              higher_better=True),
+    ]
+    checks.append(_fchk("쪼개짐 (복합)", "max(순단면, 전단아웃)",
+                        max(checks[2]["value"], checks[3]["value"]), allow,
+                        "⚠️PLA 쪼개짐 실측 0건", "⚠️보수 처리",
+                        "Khosravani 시편은 W = 2e 라 순단면과 전단아웃이 항등적으로 같아서 "
+                        "두 모드를 분리할 수 없다. 큰 쪽으로 잡았다"))
+
+    lay = layout_check(bolt, D, edge_dist, e2, pitch, width, n_bolts)
+    hs = hole_size(bolt, layer_h)
+
+    warn = list(lay["warn"]) + list(hs["warn"]) + list(rel["warn"])
+    if bolt_axis == "para":
+        warn.append("볼트축이 층에 평행하다. FDM PLA 지압 실측이 **0건**인 배치다. "
+                    "계수 0.241 은 인장 데이터에서 빌린 값이라 지압 검증이 없다. "
+                    "부품을 90° 돌려 출력하라")
+    if tl["friction_capacity"] < load:
+        warn.append(f"마찰 전달 불가 — 축력 {F0:.0f} N × μ {tl['mu']} = "
+                    f"{tl['friction_capacity']:.0f} N 이 하중 {load:.0f} N 에 못 미친다. "
+                    f"**지압형으로 설계하라.** 볼트 생크가 하중을 받아야 한다")
+
+    worst = min(checks, key=lambda c: c["sf"])
+    return {
+        "pass": all(c["state"] != "bad" for c in checks) and lay["pass"],
+        "checks": checks, "layout": lay, "hole": hs, "nut": nut_pocket(bolt),
+        "washer": wb, "torque": tl, "relaxation": rel,
+        "worst": worst["key"], "P_eff": P, "dynamic": dynamic,
+        "k_dir": k_dir, "allow": allow, "bolt": bolt, "warn": warn,
+        "assumptions": [
+            f"동하중 배수 {DYN_FACTOR}배 — ⚠️근거없음",
+            "허용 10 MPa 는 **인장** 크리프 한계(Dogan 2022)를 지압에 전용한 것이다",
+            "문헌 지압강도 60–184 MPa 는 극한값·무클램프 핀·정적 단조라 설계에 못 쓴다",
+            "load 는 이 부재 한 장이 받는 하중이다. 총하중을 넣으면 2배 틀린다",
+        ],
+    }

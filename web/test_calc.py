@@ -481,6 +481,129 @@ yes("좌굴용 압축 E 는 이 둘과 또 다르다",
 yes("인필↓ → E↓ 단조", calc.material(40, 3)["E"] < calc.material(100, 3)["E"], "보간")
 
 
+
+# ── 19. 볼트 체결부 (2026-08-13) ───────────────────────────────────────
+head("19. 볼트 체결부 — 관통볼트 + 너트 + 와셔")
+
+# 규격 치수 — ISO 273 medium / ISO 7089 / ISO 4032
+chk("M6 관통홀 (ISO 273 medium)", calc.BOLT["M6"]["hole"], 6.6, 1e-12, "mm", "규격")
+chk("M6 와셔 외경 (ISO 7089)", calc.BOLT["M6"]["w_od"], 12.0, 1e-12, "mm", "규격")
+chk("M6 너트 대변 (ISO 4032)", calc.BOLT["M6"]["nut_s"], 10.0, 1e-12, "mm", "규격")
+
+# 좌면적 A_P = (π/4)(d_w² − d_h²) — 손계산
+for b, ap in (("M3", 29.4053), ("M4", 47.7129), ("M5", 54.7815), ("M6", 78.8854)):
+    w = calc.washer_bearing(b, 0.0)
+    exact = math.pi / 4 * (calc.BOLT[b]["w_od"] ** 2 - calc.BOLT[b]["hole"] ** 2)
+    chk(f"{b} 좌면적 A_P", w["A_P"], exact, 1e-9, "mm²", "(π/4)(dw²−dh²) 손계산")
+    chk(f"  {b} 표기값 대조", w["A_P"], ap, 5e-4, "mm²", "스펙 E-2 표(반올림)")
+
+# 토크 상한 — F = p·A_P,  T = K·d·F
+for b, F, T in (("M3", 294.05, 0.1764), ("M4", 477.13, 0.3817),
+                ("M5", 547.82, 0.5478), ("M6", 788.85, 0.9466)):
+    t = calc.torque_limit(b)
+    chk(f"{b} 최대 축력 = 10 MPa · A_P", t["F_max"], F, 0.02, "N", "손계산")
+    chk(f"  {b} 최대 토크 = K·d·F (K=0.20)", t["T_max"], T, 2e-4, "N·m", "Bickford")
+    chk(f"  {b} 토크 항등식 재확인", t["T_max"],
+        0.20 * calc.BOLT[b]["d"] / 1000 * t["F_max"], 1e-12, "N·m", "정의")
+
+# ★ 가장 중요한 결론 — 마찰 전달이 불가능하다
+t6 = calc.torque_limit("M6")
+yes(f"M6 축력으로 마찰 전달 불가 ({t6['friction_capacity']:.0f} N < 490.5 N)",
+    t6["friction_capacity"] < 490.5,
+    "PLA 좌면 10 MPa 제약 → 모든 조인트를 지압형으로 설계해야 한다")
+yes("M6 토크가 토크렌치 하한(1 N·m)보다 작다", t6["T_max"] < 1.0,
+    "소형 토크 드라이버 필수 — 손감각이면 반드시 초과한다")
+
+# 구멍 보정 Δ(h) = 0.1067 + 1.2h
+for h, dl in ((0.1, 0.2267), (0.2, 0.3467), (0.3, 0.4667)):
+    hs = calc.hole_size("M6", h)
+    chk(f"레이어 {h} 구멍 보정량", hs["delta"], dl, 1e-9, "mm", "Zhu 2017 회귀")
+    chk(f"  모델 구멍경 = 목표 + Δ", hs["model"], 6.6 + dl, 1e-9, "mm", "정의")
+yes("보정식 범위 밖은 경고한다", len(calc.hole_size("M6", 0.5)["warn"]) > 0, "외삽 금지")
+yes("보정은 항상 구멍을 키운다 (FDM 은 작게 나온다)",
+    calc.hole_size("M3", 0.2)["model"] > calc.hole_size("M3", 0.2)["target"], "물리")
+
+# 너트 포켓
+np6 = calc.nut_pocket("M6")
+chk("M6 포켓 대변 = 너트 + 0.25", np6["across_flats"], 10.25, 1e-12, "mm", "⚠️근거없음")
+chk("M6 포켓 깊이 = 너트 + 0.20", np6["depth"], 5.40, 1e-12, "mm", "⚠️근거없음")
+yes("포켓 여유가 근거없음이라고 적혀 있다", "근거없음" in np6["note"], "정직성")
+
+# 크리프 이완 — 잔류율 = 1/J(t)
+for hr, ret in ((1.0, 0.79404), (3.0, 0.71265), (24.0, 0.49588)):
+    r = calc.preload_relaxation(1000.0, hr, 5.0)
+    chk(f"{hr:g} h 후 축력 잔류율", r["retention"], ret, 5e-5, "", "1/J(t) 손계산")
+    chk(f"  {hr:g} h 잔류 축력 = F0·잔류율", r["F_t"], 1000.0 * ret, 0.05, "N", "정의")
+r24 = calc.preload_relaxation(1000.0, 24.0, 5.0)
+yes(f"24 h 에 절반 가까이 빠진다 ({r24['loss_pct']:.0f} %)", r24["loss_pct"] > 45,
+    "재조임이 필요하다는 근거")
+yes("모델이 압축 실측(600 s, 2.0–6.4 %)보다 보수적임을 밝힌다",
+    "3.05배" in r24["note"] or "3배" in r24["note"], "정직성")
+r600 = calc.preload_relaxation(1000.0, 600 / 3600, 5.0)
+yes(f"600 s 모델 {r600['loss_pct']:.1f} % > 실측 상한 6.4 %", r600["loss_pct"] > 6.4,
+    "과대예측 = 안전측")
+
+# 종합 검사
+f1 = calc.fastener("M6", plate_t=8.0, load=245.0, edge_dist=20.0, width=45.0, n_bolts=2)
+chk("유효하중 = 하중 × 동하중배수 2.0", f1["P_eff"], 490.0, 1e-9, "N", "DYN_FACTOR")
+br = [c for c in f1["checks"] if c["key"] == "지압 (볼트 기준)"][0]
+chk("지압(볼트) = P/(k·d·t)", br["value"], 490.0 / (2 * 6.0 * 8.0), 1e-9, "MPa",
+    "ASTM D5961 Eq4")
+bh = [c for c in f1["checks"] if c["key"] == "지압 (구멍 기준)"][0]
+yes("볼트 기준이 구멍 기준보다 응력이 크다 (보수적)", br["value"] > bh["value"],
+    f"{br['value']:.2f} vs {bh['value']:.2f} — d {6.0} < D {6.6}")
+nt = [c for c in f1["checks"] if c["key"] == "순단면 인장"][0]
+chk("순단면 = P/((W−D)·t)", nt["value"], 490.0 / ((45.0 - 6.6) * 8.0), 1e-9, "MPa", "정의")
+so = [c for c in f1["checks"] if c["key"] == "전단아웃"][0]
+chk("전단아웃 = P/(k·2·(e1−D/2)·t)", so["value"],
+    490.0 / (2 * 2 * (20.0 - 3.3) * 8.0), 1e-9, "MPa", "2면 전단")
+chk("검사 항목 수", float(len(f1["checks"])), 7.0, 0, "종",
+    "지압2·순단면·전단아웃·좌면·이완·쪼개짐")
+
+# 적층 방향 — 볼트축이 층에 평행하면 허용치가 24.1 % 로 떨어진다
+fp = calc.fastener("M6", 8.0, 245.0, 20.0, 45.0, n_bolts=2, bolt_axis="para")
+chk("볼트축 ∥ 층이면 허용 = 10 × 0.241", fp["allow"], 10.0 * 0.241, 1e-9, "MPa",
+    "Reverte 2020 Upright/Flat 인장비")
+yes("그 배치를 강하게 경고한다",
+    any("지압 실측이 **0건**" in w or "90° 돌려" in w for w in fp["warn"]),
+    "지압 실측이 없는 배치다")
+yes("평행 배치는 같은 하중에서 불합격한다", not fp["pass"], "허용이 2.41 MPa 로 떨어진다")
+
+# 배치 규칙
+lay = calc.layout_check("M6", 6.6, e1=10.0, e2=10.0, pitch=None, width=20.0)
+yes("e1/D 1.52 < 3 이면 불합격", not lay["pass"], "ASTM D5961 §2.1")
+yes("  필요 치수를 mm 로 알려준다",
+    any("mm 이상 필요" in w for w in lay["warn"]), "실행 가능한 경고")
+lay2 = calc.layout_check("M6", 6.6, e1=25.0, e2=25.0, pitch=30.0, width=50.0)
+yes("여유 있는 배치는 통과", lay2["pass"], "e1/D 3.79 · W/D 7.58 · p1/D 4.55")
+yes("p1/D 근거가 비-PLA 대용임을 밝힌다",
+    any("비-PLA 대용" in r["grade"] for r in lay2["rows"] if r["key"] == "p1_D"),
+    "ASCE FRP 기준을 빌렸다")
+
+# 문헌 지압강도를 설계에 쓰지 않는다
+yes("문헌 극한 지압강도를 참고 상한으로만 보관한다",
+    "설계부적합" in calc.BEARING_REF["grade"], "반대심문에서 기각됨")
+yes("  그 값이 설계 허용(10 MPa)보다 훨씬 크다",
+    calc.BEARING_REF["value"] > 10 * 5,
+    f"{calc.BEARING_REF['value']:.0f} MPa — 쓰면 10배 비보수적이 된다")
+yes("가정 목록을 반환한다", len(f1["assumptions"]) >= 4, "정직성")
+yes("  동하중 배수가 근거없음이라고 적혀 있다",
+    any("근거없음" in a for a in f1["assumptions"]), "정직성")
+
+# 입력 방어
+for kwargs, why in ((dict(bolt="M8", plate_t=8, load=100, edge_dist=20, width=45), "모르는 볼트"),
+                    (dict(bolt="M6", plate_t=0, load=100, edge_dist=20, width=45), "두께 0"),
+                    (dict(bolt="M6", plate_t=8, load=100, edge_dist=20, width=45,
+                          bolt_axis="diag"), "모르는 적층방향"),
+                    (dict(bolt="M6", plate_t=8, load=100, edge_dist=20, width=45,
+                          n_bolts=0), "볼트 0개")):
+    try:
+        calc.fastener(**kwargs)
+        yes(f"거부해야 함: {why}", False, "입력 방어")
+    except ValueError:
+        yes(f"거부함: {why}", True, "입력 방어")
+
+
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
     print("\n※ 실패 항목이 있습니다. 수정 전까지 이 도구의 결과를 신뢰하지 마십시오.")
