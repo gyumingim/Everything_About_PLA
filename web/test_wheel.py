@@ -838,6 +838,58 @@ chk("판 STL 법선 불일치", float(stl_normals_ok(t13)), 0.0, 0, "개", "오�
 chk("판 STL 재파싱 부피", stl_volume(t13), v4, abs(v4) * 1e-5, "mm³", "왕복")
 
 
+
+# ══════════════════════════════════════════════════════════════════════
+head("14. 좌표 변환 — 판을 가져다 붙이려면 필요하다")
+
+src = M.Mesh()
+M.plate(src, [(0, 0), (30, 0), (30, 20), (0, 20)],
+        [M.circle_poly(15, 10, 4, 32, ccw=False)], 0, 5)
+v0 = src.check()["volume"]
+
+# 강체변환은 부피를 정확히 보존해야 한다
+for name, t in (("이동", src.moved(100, 50, -20)),
+                ("X 90°", src.rotated("x", 90)),
+                ("Z 45°", src.rotated("z", 45)),
+                ("Y −90° (중심 지정)", src.rotated("y", -90, (15, 10, 2.5)))):
+    c = t.check()
+    chk(f"{name} 후 부피 보존", c["volume"], v0, abs(v0) * 1e-9, "mm³", "강체변환")
+    yes(f"  {name} 후 워터타이트", c["watertight"], " / ".join(c["problems"]) or "매니폴드")
+
+# 회전은 bbox 를 예측대로 바꾼다
+bb = src.rotated("x", 90).bbox()["size"]
+chk("X 90° bbox Y = 원래 두께", bb[1], 5.0, 1e-9, "mm", "회전 기하")
+chk("X 90° bbox Z = 원래 Y", bb[2], 20.0, 1e-9, "mm", "회전 기하")
+
+# 거울변환 — 행렬식이 음수면 감김을 뒤집어야 부피가 양수로 남는다
+mir = src.transformed((-1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0))
+cm = mir.check()
+chk("거울 후 부피 (부호 유지)", cm["volume"], v0, abs(v0) * 1e-9, "mm³",
+    "det<0 이면 삼각형 순서를 뒤집는다")
+yes("  거울 후 워터타이트", cm["watertight"], "감김 자동 교정")
+
+# 회전 중심 지정이 실제로 동작하는가
+r_origin = src.rotated("z", 90).bbox()
+r_center = src.rotated("z", 90, (15, 10, 0)).bbox()
+yes("회전 중심을 주면 결과 위치가 다르다",
+    r_origin["min"] != r_center["min"], "about 인자")
+
+# 판 2장으로 L 브래킷 — 2.5D 부품을 3D 로 조합하는 기본 수법
+pa = M.Mesh(); M.plate(pa, [(0, 0), (40, 0), (40, 30), (0, 30)], [], 0, 5)
+pb = M.Mesh(); M.plate(pb, [(0, 0), (40, 0), (40, 25), (0, 25)], [], 0, 5)
+Lb = M.Mesh(); Lb.concat(pa); Lb.concat(pb.rotated("x", 90).moved(0, 0, 5))
+cL = Lb.check()
+chk("L 브래킷 부피 = 두 판의 합", cL["volume"], 40 * 30 * 5 + 40 * 25 * 5,
+    1e-6, "mm³", "concat 은 병합하지 않는다")
+yes("  L 브래킷 워터타이트", cL["watertight"], "별개 솔리드 2개")
+
+try:
+    src.rotated("w", 30)
+    yes("모르는 축은 거부한다", False, "입력 방어")
+except ValueError:
+    yes("모르는 축은 거부한다", True, "입력 방어")
+
+
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
     print("\n※ 실패가 있습니다. 이 STL 을 출력하지 마십시오.")

@@ -114,6 +114,49 @@ class Mesh:
         # 재사용하면 다시 붙어버린다
         self._idx.clear()
 
+    # ── 변환 ────────────────────────────────────────────────────────────
+    def transformed(self, m: tuple) -> "Mesh":
+        """4×3 아핀 행렬을 적용한 **새 메시**. 원본은 안 건드린다.
+
+        m = (r00,r01,r02, r10,r11,r12, r20,r21,r22, tx,ty,tz)
+        행렬식이 음수면(거울) 감김이 뒤집히므로 삼각형 순서를 바꾼다.
+        """
+        (a, b, c, d, e, f, g, h, i, tx, ty, tz) = m
+        out = Mesh(self._weld)
+        det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)
+        remap = [out.vertex(a * x + b * y + c * z + tx,
+                            d * x + e * y + f * z + ty,
+                            g * x + h * y + i * z + tz) for x, y, z in self.v]
+        for p, q, r in self.f:
+            if det < 0:
+                out.tri(remap[p], remap[r], remap[q])
+            else:
+                out.tri(remap[p], remap[q], remap[r])
+        return out
+
+    def moved(self, dx: float = 0, dy: float = 0, dz: float = 0) -> "Mesh":
+        return self.transformed((1, 0, 0, 0, 1, 0, 0, 0, 1, dx, dy, dz))
+
+    def rotated(self, axis: str, deg: float,
+                about: tuple = (0.0, 0.0, 0.0)) -> "Mesh":
+        """axis 축으로 deg 만큼 회전. about 을 중심으로 돈다."""
+        t = math.radians(deg)
+        ca, sa = math.cos(t), math.sin(t)
+        if axis == "x":
+            R = (1, 0, 0, 0, ca, -sa, 0, sa, ca)
+        elif axis == "y":
+            R = (ca, 0, sa, 0, 1, 0, -sa, 0, ca)
+        elif axis == "z":
+            R = (ca, -sa, 0, sa, ca, 0, 0, 0, 1)
+        else:
+            raise ValueError("axis 는 x / y / z")
+        ox, oy, oz = about
+        # p' = R·(p − o) + o   →   평행이동 = o − R·o
+        tx = ox - (R[0] * ox + R[1] * oy + R[2] * oz)
+        ty = oy - (R[3] * ox + R[4] * oy + R[5] * oz)
+        tz = oz - (R[6] * ox + R[7] * oy + R[8] * oz)
+        return self.transformed(R + (tx, ty, tz))
+
     # ── 기하 ────────────────────────────────────────────────────────────
     def normal(self, t: tuple[int, int, int]) -> tuple[float, float, float]:
         ax, ay, az = self.v[t[0]]
