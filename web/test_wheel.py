@@ -747,6 +747,97 @@ yes("링 살이 벽 2겹(0.84 mm)보다 얇으면 불가 판정",
     not wheel.printability(s12d, 0.4, 0.42, 0.2)["pass"], "트레드 0.6 mm")
 
 
+
+# ══════════════════════════════════════════════════════════════════════
+head("13. 구멍 뚫린 판 — 모든 브래킷의 기본 형상")
+
+PLATE = [(0, 0), (100, 0), (100, 60), (0, 60)]
+ah = lambda r, n: (n / 2) * r * r * math.sin(2 * math.pi / n)   # 정n각형 넓이
+
+def plate_mesh(outer, holes, t=5.0):
+    mm = M.Mesh()
+    M.plate(mm, outer, holes, 0, t)
+    return mm, mm.check()
+
+# 구멍 0개 — 기본
+m13, c13 = plate_mesh(PLATE, [])
+chk("구멍 없는 판 부피", c13["volume"], 100 * 60 * 5, 1e-9, "mm³", "손계산")
+chk("  삼각형 수 (사다리꼴 1개 = 위아래 2×2)", float(len(m13.f)), 12.0, 0, "개", "옆 8 + 뚜껑 4")
+yes("  워터타이트", c13["watertight"], " / ".join(c13["problems"]) or "매니폴드")
+chk("  genus", float(c13["genus"]), 0.0, 0, "", "구멍 0개")
+
+# 구멍 1개 — 부피가 해석해와 정확히 같아야 한다
+v1 = (6000 - ah(2.5, 32)) * 5
+m13, c13 = plate_mesh(PLATE, [M.circle_poly(15, 15, 2.5, 32, ccw=False)])
+chk("1구멍 판 부피", c13["volume"], v1, abs(v1) * 1e-9, "mm³", "정32각형 해석해")
+yes("  워터타이트", c13["watertight"], " / ".join(c13["problems"]) or "매니폴드")
+chk("  genus = 구멍 수", float(c13["genus"]), 1.0, 0, "", "위상")
+
+# 구멍 4개
+v4 = (6000 - 4 * ah(2.5, 32)) * 5
+H4 = [M.circle_poly(x, y, 2.5, 32, ccw=False)
+      for x, y in ((15, 15), (85, 15), (85, 45), (15, 45))]
+m13, c13 = plate_mesh(PLATE, H4)
+chk("4구멍 판 부피", c13["volume"], v4, abs(v4) * 1e-9, "mm³", "해석해")
+yes("  워터타이트", c13["watertight"], " / ".join(c13["problems"]) or "매니폴드")
+chk("  genus = 4", float(c13["genus"]), 4.0, 0, "", "위상")
+
+# 육각 포켓 — **수직변이 있는 구멍.** 여기서 Y 방향 T-접합이 실제로 터졌다
+hex_a = 6 * (8 / math.sqrt(3)) ** 2 * math.sin(math.pi / 3) / 2
+m13, c13 = plate_mesh(PLATE, [M.hex_poly(50, 30, 8.0, ccw=False)])
+chk("육각 포켓 부피", c13["volume"], (6000 - hex_a) * 5, (6000 - hex_a) * 5e-9, "mm³",
+    "정육각형 넓이 = 6·R²·sin60/2")
+yes("  워터타이트 (수직변 회귀)", c13["watertight"],
+    " / ".join(c13["problems"]) or "세로 분기점 처리 확인")
+
+# 육각 대변거리 검산 — 너트 규격이 대변거리로 표기된다
+# hex_poly(ang=0) 은 정점을 30°·90°·… 에 둔다 →
+#   X 폭 = √3·R = 대변거리(across-flats, 너트 규격 표기)
+#   Y 폭 = 2·R  = 대각거리(across-corners)
+hx = M.hex_poly(0, 0, 10.0)
+chk("육각 X폭 = 대변거리(규격값)", max(p[0] for p in hx) - min(p[0] for p in hx),
+    10.0, 1e-9, "mm", "across-flats")
+chk("육각 Y폭 = 대각거리 = 2·af/√3", max(p[1] for p in hx) - min(p[1] for p in hx),
+    2 * 10.0 / math.sqrt(3), 1e-9, "mm", "across-corners")
+
+# 슬롯
+m13, c13 = plate_mesh(PLATE, [M.slot_poly(50, 30, 30, 6, ccw=False)])
+yes("슬롯 구멍 워터타이트", c13["watertight"], " / ".join(c13["problems"]) or "매니폴드")
+slot = M.slot_poly(0, 0, 30, 6)
+chk("슬롯 전체 길이", max(p[0] for p in slot) - min(p[0] for p in slot),
+    30.0, 1e-9, "mm", "극점이 정확히 샘플링돼야 한다 — 분할 수를 짝수로")
+chk("슬롯 폭", max(p[1] for p in slot) - min(p[1] for p in slot), 6.0, 1e-9, "mm", "정의")
+# 원도 마찬가지 — 홀수 분할이면 −x 극점을 놓쳐 지름이 짧게 나온다
+cr = M.circle_poly(0, 0, 5.0)
+chk("원 X 지름", max(p[0] for p in cr) - min(p[0] for p in cr), 10.0, 1e-9, "mm", "짝수 분할")
+chk("원 Y 지름", max(p[1] for p in cr) - min(p[1] for p in cr), 10.0, 1e-9, "mm", "짝수 분할")
+
+# 오목 외곽 + 구멍 — 귀 자르기로는 어려운 조합
+LSH = [(0, 0), (100, 0), (100, 20), (40, 20), (40, 60), (0, 60)]
+vL = (100 * 20 + 40 * 40 - ah(4, 32)) * 6
+m13, c13 = plate_mesh(LSH, [M.circle_poly(20, 40, 4, 32, ccw=False)], 6.0)
+chk("L자 외곽 + 구멍 부피", c13["volume"], vL, abs(vL) * 1e-9, "mm³", "손계산 2000+1600−원")
+yes("  워터타이트", c13["watertight"], " / ".join(c13["problems"]) or "오목 외곽")
+
+# 혼합 6구멍
+m13, c13 = plate_mesh(PLATE, H4 + [M.hex_poly(50, 30, 10, ccw=False),
+                                   M.slot_poly(50, 50, 20, 5, ccw=False)])
+yes("원4 + 육각1 + 슬롯1 워터타이트", c13["watertight"],
+    " / ".join(c13["problems"]) or "매니폴드")
+chk("  genus = 6", float(c13["genus"]), 6.0, 0, "", "구멍 6개")
+
+# 구멍 방향을 반시계로 줘도 알아서 뒤집는가
+m13, c13 = plate_mesh(PLATE, [M.circle_poly(15, 15, 2.5, 32, ccw=True)])
+chk("구멍을 CCW 로 줘도 같은 부피", c13["volume"], v1, abs(v1) * 1e-9, "mm³", "자동 교정")
+
+# STL 왕복 — 독립 파서로 재검증
+m13, _ = plate_mesh(PLATE, H4)
+t13, _ = parse_stl(m13.to_stl_binary("plate"))
+yes("판 STL 재파싱 열린 에지 0", stl_manifold(t13)["boundary"] == 0, "독립 검사")
+chk("판 STL 법선 불일치", float(stl_normals_ok(t13)), 0.0, 0, "개", "오른손 법칙")
+chk("판 STL 재파싱 부피", stl_volume(t13), v4, abs(v4) * 1e-5, "mm³", "왕복")
+
+
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
     print("\n※ 실패가 있습니다. 이 STL 을 출력하지 마십시오.")

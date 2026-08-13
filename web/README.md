@@ -19,7 +19,7 @@ uvicorn main:app --reload --port 8000
 ```bash
 cd web
 python test_calc.py    # 계산 엔진 142건
-python test_wheel.py   # 메시·휠 생성기 192건
+python test_wheel.py   # 메시·휠 생성기 219건
 ```
 
 전부 **손계산 · 문헌 표값 · 해석해 · 독립 STL 파서**와 대조합니다.
@@ -30,10 +30,10 @@ python test_wheel.py   # 메시·휠 생성기 192건
 ```
 web/
   calc.py            계산 엔진 (순수 함수). 모든 수식이 여기 있다
-  mesh.py            삼각형 메시 · 바이너리 STL. 외부 의존 없음
+  mesh.py            삼각형 메시 · 바이너리 STL · 구멍 뚫린 판. 외부 의존 없음
   wheel.py           파라메트릭 NPT 휠 — 치수 유도 + 구조검사 + 메시
   test_calc.py       계산 검증 142건
-  test_wheel.py      메시·휠 검증 192건 (docs/05 §4 손계산 동기화 포함)
+  test_wheel.py      메시·휠 검증 219건 (docs/05 §4 손계산 동기화 포함)
   data.py            문헌 데이터셋 (docs/07-dataset.md 를 옮긴 것)
   main.py            FastAPI — POST /api/calc, GET /api/dataset
   static/
@@ -70,6 +70,7 @@ web/
 | 출력 가능성 | 벽폭 = 2·n·선폭 vs 스포크 두께 | 슬라이서 동작 |
 | 메시 검사 | 에지 2-매니폴드 · 부호부피 · 오일러 표수 | 위상 정의 |
 | 링 부피 | (n/2)(R²−r²)sin(2π/n)·h | 정n각형 기둥 해석해 |
+| 구멍 뚫린 판 | 슬랩 분해 + 짝수-홀수 규칙 | 다리(bridge) 방식은 정점 중복으로 비매니폴드 |
 | 피로 한계 | UTS의 60 % | PMC12787623 (약 10만 사이클) |
 
 ### Kt 검산 (test_calc.py §1)

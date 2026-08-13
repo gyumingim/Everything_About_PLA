@@ -410,6 +410,200 @@ def simplify_poly(poly: list[tuple[float, float]],
     return pts
 
 
+def plate(mesh: Mesh, outer: list[tuple[float, float]],
+          holes: list[list[tuple[float, float]]],
+          z0: float, z1: float) -> None:
+    """구멍 뚫린 판을 Z 로 압출한다. **모든 브래킷의 기본 형상.**
+
+    왜 다리(bridge)를 안 쓰는가
+    ---------------------------
+    구멍을 바깥 경계에 다리로 이어 단순 다각형을 만드는 방식(earcut 계열)은
+    다리 양끝 정점이 **중복**된다. 정점을 병합하면 대각선 하나가 4번 쓰여
+    비매니폴드가 된다. 렌더링용으로는 괜찮지만 **솔리드로는 못 쓴다.**
+
+    슬랩 분해 (여기서 쓰는 방식)
+    ----------------------------
+    1. 모든 정점의 x 를 모아 정렬 → 세로 띠(슬랩)로 자른다
+    2. 각 변을 슬랩 경계에서 분할한다 → 모든 변이 슬랩 하나만 걸친다
+    3. 슬랩마다 그 슬랩을 걸치는 변들을 y 로 정렬하고 **짝수-홀수 규칙**으로
+       (0,1) (2,3) … 쌍이 내부다
+    4. 쌍마다 사다리꼴 하나 → 삼각형 2개
+
+    정점이 중복되지 않고, 벽과 뚜껑이 **같은 분할점**을 쓰므로 T-접합이 없다.
+    구멍 개수·볼록/오목 무관하게 성립한다.
+    """
+    if z1 < z0:
+        z0, z1 = z1, z0
+
+    outer = simplify_poly(list(outer))
+    if len(outer) < 3:
+        raise ValueError("바깥 경계가 다각형이 아니다")
+    if signed_area(outer) < 0:
+        outer.reverse()
+
+    loops = [outer]
+    for h in holes or []:
+        h = simplify_poly(list(h))
+        if len(h) < 3:
+            continue
+        if signed_area(h) > 0:
+            h.reverse()                       # 구멍은 시계방향
+        loops.append(h)
+
+    # ── 1. 슬랩 경계 ────────────────────────────────────────────────────
+    Q = 1e-6                                  # x 양자화 — 부동소수 비교용
+    xs = sorted({round(p[0] / Q) for lp in loops for p in lp})
+    xs = [x * Q for x in xs]
+
+    # ── 2. 변을 슬랩 경계에서 분할 → 강화 루프 ──────────────────────────
+    rich = []
+    for lp in loops:
+        out = []
+        n = len(lp)
+        for i in range(n):
+            a, b = lp[i], lp[(i + 1) % n]
+            out.append(a)
+            if a[0] == b[0]:
+                continue                      # 수직변은 슬랩을 안 걸친다
+            lo, hi = (a[0], b[0]) if a[0] < b[0] else (b[0], a[0])
+            cuts = [x for x in xs if lo + Q < x < hi - Q]
+            if a[0] > b[0]:
+                cuts.reverse()
+            for x in cuts:
+                t = (x - a[0]) / (b[0] - a[0])
+                out.append((x, a[1] + t * (b[1] - a[1])))
+        # ⚠️ 여기서 simplify_poly 를 부르면 안 된다. 방금 넣은 분할점은
+        # 직선 위에 있어서 동일선상 제거에 지워지고, 그러면 벽과 뚜껑이
+        # 어긋나 T-접합이 생긴다(열린 에지). 실제로 그렇게 깨졌었다.
+        rich.append(out)
+
+    # ── 3. 슬랩별 사다리꼴 ──────────────────────────────────────────────
+    segs = []                                 # ((x_l, y_l), (x_r, y_r))
+    for lp in rich:
+        n = len(lp)
+        for i in range(n):
+            a, b = lp[i], lp[(i + 1) % n]
+            if abs(a[0] - b[0]) <= Q:
+                continue                      # 수직변은 슬랩을 안 걸친다
+            segs.append((a, b) if a[0] < b[0] else (b, a))
+
+    def y_at(sg, x):
+        a, b = sg
+        d = b[0] - a[0]
+        return a[1] if abs(d) < 1e-15 else a[1] + (b[1] - a[1]) * (x - a[0]) / d
+
+    # 슬랩 경계마다 **모든 y 분기점**을 모은다.
+    # 이게 없으면 이웃 슬랩의 세로변이 서로 안 맞아 Y 방향 T-접합이 생긴다.
+    # (육각 포켓처럼 수직변이 있는 구멍에서 실제로 터졌다)
+    breaks = {x: set() for x in xs}
+    for lp in rich:
+        for px, py in lp:
+            k = round(px / Q) * Q
+            if k in breaks:
+                breaks[k].add(py)
+    for sg in segs:
+        for x in (sg[0][0], sg[1][0]):
+            k = round(x / Q) * Q
+            if k in breaks:
+                breaks[k].add(y_at(sg, k))
+
+    def side(x, y_lo, y_hi):
+        """세로변 위의 점들 (오름차순). 분기점을 끼워 넣는다."""
+        ys = [y for y in breaks.get(x, ()) if y_lo + 1e-9 < y < y_hi - 1e-9]
+        return [(x, y) for y in [y_lo] + sorted(ys) + [y_hi]]
+
+    def ribbon(mesh, L, R, z, flip):
+        """두 세로변(둘 다 오름차순) 사이를 삼각형 띠로 채운다.
+
+        점 개수가 달라도 된다. 진행률이 뒤처진 쪽을 전진시킨다.
+        사다리꼴은 항상 볼록이라 이 방식이 항상 유효한 삼각분할을 낸다.
+        """
+        vi = [mesh.vertex(x, y, z) for x, y in L]
+        vj = [mesh.vertex(x, y, z) for x, y in R]
+        i = j = 0
+        yl0, yl1 = L[0][1], L[-1][1]
+        yr0, yr1 = R[0][1], R[-1][1]
+        while i < len(L) - 1 or j < len(R) - 1:
+            ti = (L[i][1] - yl0) / (yl1 - yl0) if yl1 > yl0 else 1.0
+            tj = (R[j][1] - yr0) / (yr1 - yr0) if yr1 > yr0 else 1.0
+            if j < len(R) - 1 and (i >= len(L) - 1 or tj <= ti):
+                a, b, c = vi[i], vj[j], vj[j + 1]
+                j += 1
+            else:
+                a, b, c = vi[i], vj[j], vi[i + 1]
+                i += 1
+            mesh.tri(a, c, b) if flip else mesh.tri(a, b, c)
+
+    for k in range(len(xs) - 1):
+        xl, xr = xs[k], xs[k + 1]
+        span = [sg for sg in segs
+                if sg[0][0] <= xl + Q and sg[1][0] >= xr - Q]
+        if len(span) < 2:
+            continue
+        xm = (xl + xr) / 2
+        span.sort(key=lambda sg: y_at(sg, xm))
+        for t in range(0, len(span) - 1, 2):
+            lo, hi = span[t], span[t + 1]
+            L = side(xl, y_at(lo, xl), y_at(hi, xl))
+            R = side(xr, y_at(lo, xr), y_at(hi, xr))
+            ribbon(mesh, L, R, z1, False)     # 윗면 +Z
+            ribbon(mesh, L, R, z0, True)      # 아랫면 −Z
+
+    # ── 4. 옆면 — 강화 루프로 만든다 (뚜껑과 같은 분할점을 쓴다) ─────────
+    for lp in rich:
+        vb = [mesh.vertex(x, y, z0) for x, y in lp]
+        vt = [mesh.vertex(x, y, z1) for x, y in lp]
+        mesh.strip(vb, vt)
+
+
+def circle_poly(cx: float, cy: float, r: float, n: int = 0,
+                ccw: bool = True) -> list[tuple[float, float]]:
+    """원 다각형. n=0 이면 현 오차 0.05 mm 기준으로 자동."""
+    if n <= 0:
+        n = max(12, int(math.ceil(math.pi * math.sqrt(r / 0.1))))
+    n += n % 2          # 짝수라야 ±x 극점이 정확히 샘플링된다
+    pts = [(cx + r * math.cos(2 * math.pi * i / n),
+            cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+    return pts if ccw else pts[::-1]
+
+
+def hex_poly(cx: float, cy: float, across_flats: float,
+             ang: float = 0.0, ccw: bool = True) -> list[tuple[float, float]]:
+    """육각형. across_flats 는 **대변거리**(너트 규격 표기).
+
+    외접원 반지름 = 대변거리 / √3.  (대변거리 = √3 × R)
+    """
+    R = across_flats / math.sqrt(3.0)
+    pts = [(cx + R * math.cos(ang + math.pi / 6 + 2 * math.pi * i / 6),
+            cy + R * math.sin(ang + math.pi / 6 + 2 * math.pi * i / 6))
+           for i in range(6)]
+    return pts if ccw else pts[::-1]
+
+
+def slot_poly(cx: float, cy: float, length: float, width: float,
+              ang: float = 0.0, ccw: bool = True) -> list[tuple[float, float]]:
+    """장공(슬롯). 중심간 거리 length, 폭 width 의 스타디움 형상.
+
+    조정 여유가 필요한 볼트 구멍에 쓴다.
+    """
+    r = width / 2
+    half = max(0.0, length / 2 - r)
+    # 반원을 n 등분. **짝수여야** 각도 0(=최대 x)이 정확히 샘플링돼
+    # 슬롯 전체 길이가 length 와 정확히 일치한다.
+    n = max(8, int(math.ceil(math.pi * math.sqrt(r / 0.1)) / 2))
+    n += n % 2
+    pts = []
+    for i in range(n + 1):                      # 오른쪽 반원
+        a = -math.pi / 2 + math.pi * i / n
+        pts.append((half + r * math.cos(a), r * math.sin(a)))
+    for i in range(n + 1):                      # 왼쪽 반원
+        a = math.pi / 2 + math.pi * i / n
+        pts.append((-half + r * math.cos(a), r * math.sin(a)))
+    ca, sa = math.cos(ang), math.sin(ang)
+    out = [(cx + x * ca - y * sa, cy + x * sa + y * ca) for x, y in pts]
+    return out if ccw else out[::-1]
+
+
 def ring_xy(r: float, n: int, z: float, phase: float = 0.0) -> list[tuple[float, float, float]]:
     """반지름 r 의 원 위 점 n개. 반시계."""
     return [(r * math.cos(phase + 2 * math.pi * i / n),
