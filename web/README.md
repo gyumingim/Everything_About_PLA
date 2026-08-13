@@ -19,7 +19,7 @@ uvicorn main:app --reload --port 8000
 ```bash
 cd web
 python test_calc.py    # 계산 엔진 135건
-python test_wheel.py   # 메시·휠 생성기 89건
+python test_wheel.py   # 메시·휠 생성기 99건
 ```
 
 전부 **손계산 · 문헌 표값 · 해석해 · 독립 STL 파서**와 대조합니다.
@@ -33,7 +33,7 @@ web/
   mesh.py            삼각형 메시 · 바이너리 STL. 외부 의존 없음
   wheel.py           파라메트릭 NPT 휠 — 치수 유도 + 구조검사 + 메시
   test_calc.py       계산 검증 135건
-  test_wheel.py      메시·휠 검증 89건
+  test_wheel.py      메시·휠 검증 99건
   data.py            문헌 데이터셋 (docs/07-dataset.md 를 옮긴 것)
   main.py            FastAPI — POST /api/calc, GET /api/dataset
   static/
@@ -93,5 +93,6 @@ web/
    접지각 안의 스포크만 균등 분담한다고 봤고, 편심 e = 두께/2 도 가정입니다.
 9. **크리프 처짐은 σ 4.8 MPa 측정을 10 MPa 로 외삽**한 것이라 **하한값**입니다. 24 h 초과 금지.
 10. 휠 STL 은 **겹친 별개 솔리드 4개**입니다. 각각은 워터타이트지만 합집합 부피는 겹침만큼 과대계산됩니다.
+    부품끼리는 정점을 **병합하지 않습니다**(`Mesh.concat`). 병합하면 닿는 지점에서 비매니폴드가 됩니다.
 
 **사람이 타는 구조물에는 자체 시험이 필수입니다.**

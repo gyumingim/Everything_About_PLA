@@ -89,10 +89,30 @@ class Mesh:
                 self.tri(center, ring[i], ring[j])
 
     def add(self, other: "Mesh") -> None:
-        """다른 메시를 흡수한다. 정점은 병합된다."""
+        """다른 메시를 흡수하고 **정점을 병합**한다.
+
+        ⚠️ 서로 닿는 별개 솔리드에 쓰면 안 된다. 접점에서 정점이 합쳐지면
+        그 에지를 4개 면이 공유해 **비매니폴드**가 된다. 그런 경우엔
+        `concat()` 을 써라.
+        """
         remap = [self.vertex(*p) for p in other.v]
         for a, b, c in other.f:
             self.tri(remap[a], remap[b], remap[c])
+
+    def concat(self, other: "Mesh") -> None:
+        """다른 메시를 **병합 없이** 이어붙인다. 인덱스만 밀어준다.
+
+        겹치거나 닿는 별개 솔리드를 한 파일에 담을 때 쓴다. STL 은 솔리드
+        구분이 없지만, 슬라이서는 닫힌 볼륨끼리의 겹침을 합집합으로 정확히
+        처리한다. 정점을 안 합치므로 각 솔리드의 매니폴드성이 보존된다.
+        """
+        off = len(self.v)
+        self.v.extend(other.v)
+        for a, b, c in other.f:
+            self.f.append((a + off, b + off, c + off))
+        # 병합 인덱스는 무효화한다 — 이후 vertex() 호출이 concat 된 정점을
+        # 재사용하면 다시 붙어버린다
+        self._idx.clear()
 
     # ── 기하 ────────────────────────────────────────────────────────────
     def normal(self, t: tuple[int, int, int]) -> tuple[float, float, float]:

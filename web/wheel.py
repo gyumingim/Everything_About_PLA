@@ -380,7 +380,9 @@ def build(spec: dict) -> dict:
     tread = M.Mesh()
     M.annulus(tread, d["r_tread"] - OVERLAP * 0.5, d["r_out"], 0, w, n_out)
 
-    # 스포크 — 겹침만큼 양쪽으로 파고들게
+    # 스포크 — 겹침만큼 양쪽으로 파고들게.
+    # **스포크마다 별개 메시로 만들어 concat 한다.** 하나의 메시에 다 넣으면
+    # 뿌리에서 이웃 스포크와 닿을 때 정점이 병합돼 비매니폴드가 된다.
     spokes = M.Mesh()
     N = int(d["spokes"])
     for i in range(N):
@@ -388,7 +390,9 @@ def build(spec: dict) -> dict:
         poly = spoke_polygon(
             d["r_hub"] - OVERLAP, d["r_band"] + OVERLAP,
             d["spoke_t"], theta, d["spoke_curve"], d["fillet"])
-        M.prism(spokes, poly, 0, w)
+        one = M.Mesh()
+        M.prism(one, poly, 0, w)
+        spokes.concat(one)
 
     parts = {"hub": hub, "band": band, "tread": tread, "spokes": spokes}
     report = {}
@@ -422,16 +426,13 @@ def build(spec: dict) -> dict:
 
 def to_stl(built: dict, which: str = "all", header: str = "NPT wheel") -> bytes:
     """STL 바이트. which='all' 이면 PLA 3종을 한 파일에, 아니면 부품 하나."""
-    if which == "all":
+    if which in ("all", "everything"):
+        keys = ("hub", "spokes", "band") if which == "all"             else ("hub", "spokes", "band", "tread")
         m = M.Mesh()
-        for k in ("hub", "spokes", "band"):
-            m.add(built["parts"][k])
-        return m.to_stl_binary(header + " (PLA: hub+spokes+band)")
-    if which == "everything":
-        m = M.Mesh()
-        for k in ("hub", "spokes", "band", "tread"):
-            m.add(built["parts"][k])
-        return m.to_stl_binary(header + " (all)")
+        for k in keys:
+            m.concat(built["parts"][k])       # 병합하지 않는다 — 별개 솔리드다
+        tag = "PLA: hub+spokes+band" if which == "all" else "all"
+        return m.to_stl_binary(f"{header} ({tag})")
     if which not in built["parts"]:
         raise ValueError(f"모르는 부품: {which}")
     return built["parts"][which].to_stl_binary(f"{header} — {which}")

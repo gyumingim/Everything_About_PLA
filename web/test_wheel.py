@@ -389,6 +389,46 @@ yes("필렛 0 도 메시가 만들어진다", wheel.build(z)["total"]["watertigh
 yes("필렛 0 이면 Kt 3.0 을 가정한다", abs(z["check"]["kt"] - 3.0) < 1e-9, "직각 모서리")
 
 
+
+# ══════════════════════════════════════════════════════════════════════
+head("7. 별개 솔리드 이어붙이기 — 정점 병합 금지")
+
+# add() 는 병합한다. 닿는 두 솔리드에 쓰면 비매니폴드가 된다.
+A = M.Mesh(); M.prism(A, [(0, 0), (10, 0), (10, 10), (0, 10)], 0, 10)
+B = M.Mesh(); M.prism(B, [(10, 0), (20, 0), (20, 10), (10, 10)], 0, 10)
+merged = M.Mesh(); merged.add(A); merged.add(B)
+yes("닿는 솔리드를 add() 로 합치면 비매니폴드가 된다 (그래서 안 쓴다)",
+    not merged.check()["watertight"], "정점 병합의 함정")
+
+cat = M.Mesh(); cat.concat(A); cat.concat(B)
+cc = cat.check()
+yes("concat() 은 매니폴드를 보존한다", cc["watertight"], " / ".join(cc["problems"]))
+chk("concat 부피 = 두 솔리드 합", cc["volume"], 2000.0, 1e-6, "mm³", "1000 + 1000")
+chk("concat 정점 수 = 8 + 8 (병합 안 함)", float(len(cat.v)), 16.0, 0, "개", "무병합")
+chk("add 정점 수 = 12 (4개 병합됨)", float(len(merged.v)), 12.0, 0, "개", "병합 증거")
+
+# concat 뒤에 vertex() 를 부르면 concat 된 정점에 다시 붙으면 안 된다
+cat2 = M.Mesh(); cat2.concat(A)
+i_new = cat2.vertex(0, 0, 0)
+yes("concat 후 vertex() 가 기존 정점을 재사용하지 않는다",
+    i_new == len(cat2.v) - 1, "인덱스 무효화")
+
+# 스포크가 서로 닿는 구성 — 675개 쓸기에서 실제로 걸렸던 두 케이스
+for od, wd, bo, sp in ((300, 40, 20, 32), (400, 80, 20, 32)):
+    bb = wheel.build(wheel.derive(od=od, width=wd, bore=bo, spokes=sp, load=490.5))
+    yes(f"스포크 닿는 구성 od{od} n{sp} 워터타이트",
+        bb["total"]["watertight"],
+        " / ".join(p for r in bb["report"].values() for p in r["problems"]) or "회귀 방지")
+
+# 그런 구성은 형상 경고를 반드시 낸다
+sw = wheel.derive(od=300, width=40, bore=20, spokes=32, load=490.5)
+yes("스포크가 겹치면 경고로 알린다", any("겹친다" in w for w in sw["geometry_warn"]),
+    "메시는 유효해도 설계는 의도와 다르다")
+
+t7, _ = parse_stl(wheel.to_stl(wheel.build(sw), "all"))
+yes("겹치는 구성의 STL 도 법선 일관", stl_normals_ok(t7) == 0, "출력 가능")
+
+
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
     print("\n※ 실패가 있습니다. 이 STL 을 출력하지 마십시오.")
