@@ -698,6 +698,55 @@ yes(f"생성기 휠처짐 {d_gen:.3f} mm ≈ 문서 강성비 추정 {d_doc:.3f}
     abs(d_gen - d_doc) / d_doc < 0.30, "독립 두 경로가 같은 자릿수 — docs/05 §4-4")
 
 
+
+# ══════════════════════════════════════════════════════════════════════
+head("12. 출력 가능성")
+
+# 벽 n겹은 양쪽에 2·n·line_w 를 먹는다. 스포크가 그보다 얇으면 슬라이서가 벽을 뭉갠다
+s12 = wheel.derive(od=200, width=40, bore=20, spokes=16, wall=3, load=490.5)
+pr = wheel.printability(s12, 0.4, 0.42, 0.2)
+chk("벽이 먹는 폭 = 2·n·line_w", pr["wall_width"], 2 * 3 * 0.42, 1e-12, "mm", "정의")
+chk("남는 심부 = t − 벽폭", pr["core"], s12["dims"]["spoke_t"] - 2 * 3 * 0.42, 1e-12,
+    "mm", "정의")
+chk("층 수 = 폭 / 레이어", float(pr["layers"]), 200.0, 0, "층", "40 / 0.2")
+yes("두께 3.80 · 벽 3겹은 통과", pr["pass"], f"심부 {pr['core']:.2f} mm ≥ 선폭 0.42")
+
+# 벽이 안 들어가는 경우를 잡아내는가
+s12b = wheel.derive(od=200, width=40, bore=20, spokes=16, wall=6, load=490.5)
+pr_b = wheel.printability(s12b, 0.4, 0.42, 0.2)
+yes("벽 6겹(5.04 mm)이 두께 3.8 mm 에 안 들어가는 것을 잡는다", not pr_b["pass"],
+    "슬라이서가 벽을 지우면 실제 두께가 설계와 달라진다")
+yes("그 항목이 bad 상태다",
+    any(i["state"] == "bad" for i in pr_b["items"]), "판정")
+
+# 제안값이 현재값보다 커야 쓸모가 있다 (내림하면 같은 값이 나온다)
+s12c = wheel.derive(od=200, width=40, bore=20, spokes=24, wall=3, load=490.5)
+pr_c = wheel.printability(s12c, 0.4, 0.42, 0.2)
+warn_c = [i for i in pr_c["items"] if i["state"] == "warn"]
+yes("틈이 선폭보다 좁으면 경고한다", len(warn_c) > 0,
+    f"두께 {s12c['dims']['spoke_t']:.2f} − 벽 2.52 = {pr_c['core']:.2f} mm")
+sug = math.ceil((2 * 3 * 0.42 + 0.42) * 10) / 10
+yes(f"제안 두께 {sug:.1f} mm 가 현재 {s12c['dims']['spoke_t']:.1f} mm 보다 크다",
+    f"{sug:.1f} mm" in warn_c[0]["desc"] and sug > s12c["dims"]["spoke_t"],
+    "올림해야 제안이 의미 있다")
+
+# 오버행 — Z 압출이라 항상 0 이어야 한다
+ov = [i for i in pr["items"] if "오버행" in i["key"]]
+yes("오버행 0 · 서포트 불필요를 명시한다",
+    len(ov) == 1 and ov[0]["state"] == "ok" and "오버행 0" in ov[0]["desc"],
+    "모든 층이 동일한 단순 압출")
+
+# 노즐/레이어 비가 calc 와 같은 값이어야 한다 (계산이 2벌이면 안 된다)
+nl = [i for i in wheel.printability(s12, 0.4, 0.42, 0.4)["items"] if "노즐" in i["key"]][0]
+yes("노즐/레이어 비 판정은 calc.nozzle_layer 를 그대로 쓴다",
+    calc.nozzle_layer(0.4, 0.4)["zone"]["state"] == nl["state"], "계산 경로가 하나다")
+
+# 링 살이 벽 2겹보다 얇으면 못 뽑는다
+s12d = wheel.derive(od=200, width=40, bore=20, spokes=12, tread_t=0.6, load=490.5)
+yes("링 살이 벽 2겹(0.84 mm)보다 얇으면 불가 판정",
+    not wheel.printability(s12d, 0.4, 0.42, 0.2)["pass"], "트레드 0.6 mm")
+
+
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
     print("\n※ 실패가 있습니다. 이 STL 을 출력하지 마십시오.")

@@ -197,6 +197,9 @@ class WheelIn(BaseModel):
     aging: float = Field(20, gt=0, le=10000)
     infill: float = Field(100, ge=0, le=100)
     wall: float = Field(3, ge=1, le=12)
+    nozzle: float = Field(0.4, gt=0, le=2, description="노즐 지름 [mm]")
+    line_w: float = Field(0.42, gt=0, le=2, description="선폭 [mm]")
+    layer: float = Field(0.2, gt=0, le=1, description="레이어 두께 [mm]")
     build_x: float = Field(256, gt=0, description="프린터 빌드 사이즈 X [mm]")
     build_y: float = Field(256, gt=0)
     build_z: float = Field(256, gt=0)
@@ -247,6 +250,7 @@ def wheel_calc(inp: WheelIn) -> dict:
         "bbox": built["bbox"],
         "fits_printer": fits,
         "outline": wheelmod.outline(spec),
+        "printability": wheelmod.printability(spec, inp.nozzle, inp.line_w, inp.layer),
         "sweep_params": {k: v["label"] for k, v in wheelmod.SWEEP_PARAMS.items()},
     }
 

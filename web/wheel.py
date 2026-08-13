@@ -586,6 +586,74 @@ def to_stl(built: dict, which: str = "all", header: str = "NPT wheel") -> bytes:
     return built["parts"][which].to_stl_binary(f"{header} — {which}")
 
 
+def printability(spec: dict, nozzle: float = 0.4, line_w: float = 0.42,
+                 layer: float = 0.2) -> dict:
+    """출력 가능성 검사.
+
+    이 형상은 Z 방향 단순 압출이라 **오버행이 0** 이고 서포트가 필요 없다.
+    문제가 되는 것은 **벽이 두께 안에 들어가는가** 다.
+
+    벽 n 겹을 양쪽에 두면 2·n·line_w 를 먹는다. 스포크가 그보다 얇으면
+    슬라이서가 벽을 겹치거나 지워서 실제 두께가 설계와 달라진다.
+    남는 폭이 line_w 보다 작으면 그 틈은 채워지지 않거나 과압출된다.
+    """
+    d = spec["dims"]
+    wall = spec["input"]["wall"]
+    t = d["spoke_t"]
+    wall_w = 2 * wall * line_w
+    core = t - wall_w
+    layers = int(round(d["width"] / layer))
+
+    def up(v):
+        """0.1 mm 단위 올림. 내림하면 제안값이 현재값과 같아져 쓸모없어진다."""
+        return math.ceil(v * 10) / 10
+
+    items, bad = [], False
+    if core < 0:
+        bad = True
+        items.append({
+            "key": "스포크에 벽이 안 들어간다", "state": "bad",
+            "desc": f"두께 {t:.2f} mm < 벽 {wall:.0f}겹 양쪽 {wall_w:.2f} mm. "
+                    f"슬라이서가 벽을 지우거나 겹쳐서 **실제 두께가 설계와 달라진다.** "
+                    f"벽을 {int(t / (2 * line_w))}겹 이하로 줄이거나 두께를 "
+                    f"{up(wall_w):.1f} mm 이상으로"})
+    elif core < line_w:
+        items.append({
+            "key": "벽 사이 틈이 선폭보다 좁다", "state": "warn",
+            "desc": f"두께 {t:.2f} − 벽 {wall_w:.2f} = {core:.2f} mm 남는다 "
+                    f"(선폭 {line_w} mm). 그 틈은 안 채워지거나 과압출된다. "
+                    f"두께를 {up(wall_w + line_w):.1f} mm 로 올리면 깔끔하다"})
+    else:
+        items.append({
+            "key": "스포크 벽 배치", "state": "ok",
+            "desc": f"두께 {t:.2f} = 벽 {wall_w:.2f} + 내부 {core:.2f} mm. "
+                    f"인필 {spec['input']['infill']:.0f} % 가 들어갈 자리가 있다"})
+
+    # 가장 얇은 살 — 트레드
+    thin = min(d["tread_t"], d["band_t"], d["hub_t"])
+    min_wall = 2 * line_w
+    if thin < min_wall:
+        bad = True
+        items.append({"key": "링 살이 벽 2겹보다 얇다", "state": "bad",
+                      "desc": f"최소 살 {thin:.2f} mm < {min_wall:.2f} mm. 출력이 안 된다"})
+
+    items.append({
+        "key": "오버행 · 서포트", "state": "ok",
+        "desc": f"Z 축이 휠 축이라 **모든 층이 동일**하다. 오버행 0°, 서포트 불필요. "
+                f"{layers}층 × {layer} mm. 스포크가 flat 방향이라 "
+                f"Reverte 2020 기준 Upright 대비 인장강도 4.2배"})
+
+    r = calc.nozzle_layer(nozzle, layer)
+    items.append({
+        "key": "노즐 / 레이어 비", "state": r["zone"]["state"],
+        "desc": f"r = {r['r']:.1f} — {r['zone']['desc']}. 강도 페널티 "
+                f"−{r['penalty']:.1f} MPa (Kuznetsov 2018, R²=0.958)"})
+
+    return {"pass": not bad, "items": items,
+            "wall_width": wall_w, "core": core, "layers": layers,
+            "nozzle": nozzle, "line_w": line_w, "layer": layer}
+
+
 # 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다.
 # 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르다.
 SWEEP_PARAMS = {

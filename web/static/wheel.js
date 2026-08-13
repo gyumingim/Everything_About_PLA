@@ -7,7 +7,8 @@ const f = (x, n = 2) => (x === null || x === undefined || !isFinite(x)) ? "—" 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 const NUM = ["od", "width", "bore", "spokes", "spoke_curve", "hub_ratio", "load",
-  "contact_deg", "infill", "wall", "hours", "aging", "build_x", "build_y", "build_z"];
+  "contact_deg", "infill", "wall", "hours", "aging",
+  "nozzle", "line_w", "layer", "build_x", "build_y", "build_z"];
 const OPT = ["spoke_t", "fillet", "hub_t", "band_t", "tread_t"];   // 비면 null → 자동
 
 function payload() {
@@ -88,6 +89,8 @@ function render(j) {
       `유효 ${f(j.load.n_eff, 2)}개 분담 · 최악 ${f(j.load.per_spoke_worst, 0)} N`) +
     card(`${f(Number($("i-hours").value), 1)} h 후 처짐`, f(ck.creep.delta_t, 2), "mm",
       `탄성 ${f(ck.creep.delta_elastic, 2)} → ×${f(ck.creep.factor, 2)}`) +
+    card("출력 가능성", j.printability.pass ? "가능" : "문제", "",
+      `${j.printability.layers}층 · 오버행 0`, j.printability.pass ? "" : "hi") +
     card("프린터", j.fits_printer ? "들어감" : "안 들어감", "",
       `${f(d.r_out * 2, 0)}×${f(d.r_out * 2, 0)}×${f(d.width, 0)} mm`, j.fits_printer ? "" : "hi");
 
@@ -156,6 +159,14 @@ function render(j) {
     `<tr><td>${names[k] || k} <span class="mono" style="opacity:.6">${m.tri}tri</span></td>` +
     `<td>${f(m.volume_mm3 / 1000, 1)} cm³ · ${f(m.mass_g, 1)} g ${m.watertight ? "✓" : "✗"}</td></tr>`).join("")
     + `<tr><td><strong>합계</strong></td><td><strong>${f(j.total.mass_g, 0)} g</strong></td></tr>`;
+
+  const pr = j.printability;
+  const st2 = { ok: "ok-s", warn: "warn-s", bad: "bad-s" };
+  $("c-print").innerHTML = pr.items.map(it =>
+    `<div class="chk ${st2[it.state]}"><div class="stripe"></div><div class="body">` +
+    `<div class="t">${esc(it.key)}</div><div class="d">${esc(it.desc)}</div></div>` +
+    `<span class="pill">${it.state === "ok" ? "좋음" : it.state === "warn" ? "주의" : "불가"}</span></div>`
+  ).join("");
 
   $("c-basis").innerHTML = j.basis.map(b => {
     const shaky = b.src.includes("근거 없음") || b.src.includes("⚠️");
