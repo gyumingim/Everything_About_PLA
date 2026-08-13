@@ -12,12 +12,13 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 import calc
 import data
+import wheel as wheelmod
 
 BASE = Path(__file__).parent
 STATIC = BASE / "static"
@@ -171,6 +172,98 @@ def dataset() -> dict:
         "bevel_min_teeth": calc.BEVEL_MIN_TEETH,
     }
     return d
+
+
+# ── 파라메트릭 휠 ────────────────────────────────────────────────────────
+
+class WheelIn(BaseModel):
+    """비워 두면(=None) 자동 유도한다. 어떤 규칙으로 유도했는지 응답의 basis 에 남는다."""
+    od: float = Field(200, gt=10, le=2000, description="휠 외경 [mm]")
+    width: float = Field(40, gt=2, le=500, description="휠 폭 [mm]")
+    bore: float = Field(20, gt=1, le=500, description="축 구멍 지름 [mm]")
+    spokes: int = Field(8, ge=3, le=120)
+    spoke_t: float | None = Field(None, gt=0, le=100, description="비우면 하중에서 자동 산출")
+    hub_t: float | None = Field(None, gt=0, le=200)
+    band_t: float | None = Field(None, gt=0, le=200)
+    tread_t: float | None = Field(None, gt=0, le=200)
+    spoke_curve: float = Field(0, ge=-120, le=120, description="스포크 곡률 [deg]")
+    fillet: float | None = Field(None, ge=0, le=100)
+    load: float = Field(490.5, ge=0, le=1e5, description="휠 1개가 받는 하중 [N]")
+    mode: Literal["bottom", "top"] = "bottom"
+    contact_deg: float = Field(40, gt=0, le=180)
+    hours: float = Field(3, ge=0, le=1000)
+    aging: float = Field(20, gt=0, le=10000)
+    infill: float = Field(100, ge=0, le=100)
+    wall: float = Field(3, ge=1, le=12)
+    build_x: float = Field(256, gt=0, description="프린터 빌드 사이즈 X [mm]")
+    build_y: float = Field(256, gt=0)
+    build_z: float = Field(256, gt=0)
+
+
+def _spec(inp: WheelIn) -> dict:
+    try:
+        return wheelmod.derive(
+            od=inp.od, width=inp.width, bore=inp.bore, spokes=inp.spokes,
+            spoke_t=inp.spoke_t, hub_t=inp.hub_t, band_t=inp.band_t,
+            tread_t=inp.tread_t, spoke_curve=inp.spoke_curve, fillet=inp.fillet,
+            load=inp.load, mode=inp.mode, contact_deg=inp.contact_deg,
+            hours=inp.hours, aging=inp.aging, infill=inp.infill, wall=inp.wall)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+@app.post("/api/wheel", tags=["wheel"])
+def wheel_calc(inp: WheelIn) -> dict:
+    """치수 유도 + 구조 검사 + 메시 통계 + 미리보기 윤곽선. STL 바이트는 안 준다."""
+    spec = _spec(inp)
+    built = wheelmod.build(spec)
+    d = spec["dims"]
+
+    fits = (inp.od <= inp.build_x and inp.od <= inp.build_y
+            and inp.width <= inp.build_z)
+    if not fits:
+        # 눕혀 출력하면 od×od 바닥, 높이 width
+        alt = inp.od <= max(inp.build_x, inp.build_y) and inp.width <= inp.build_z
+        spec["geometry_warn"] = list(spec["geometry_warn"]) + [
+            f"프린터에 안 들어간다. 필요 {inp.od:.0f}×{inp.od:.0f}×{inp.width:.0f} mm vs "
+            f"빌드 {inp.build_x:.0f}×{inp.build_y:.0f}×{inp.build_z:.0f} mm."
+            + ("" if alt else " 분할 출력이 필요하다")]
+
+    return {
+        "dims": d,
+        "load": spec["load"],
+        "check": spec["check"],
+        "basis": spec["basis"],
+        "geometry_warn": spec["geometry_warn"],
+        "auto_thickness": spec["auto_thickness"],
+        "mesh": built["report"],
+        "total": built["total"],
+        "bbox": built["bbox"],
+        "fits_printer": fits,
+        "outline": wheelmod.outline(spec),
+    }
+
+
+@app.post("/api/wheel/stl", tags=["wheel"])
+def wheel_stl(inp: WheelIn, part: str = "all") -> Response:
+    """STL 다운로드. part = all(PLA 3종) | everything | hub | spokes | band | tread"""
+    spec = _spec(inp)
+    built = wheelmod.build(spec)
+    if not built["total"]["watertight"]:
+        bad = {k: v["problems"] for k, v in built["report"].items() if v["problems"]}
+        raise HTTPException(500, f"메시가 워터타이트가 아니라 내보내지 않습니다: {bad}")
+    try:
+        blob = wheelmod.to_stl(built, part, f"NPT od{inp.od:.0f} n{inp.spokes}")
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    name = f"npt_od{inp.od:.0f}_w{inp.width:.0f}_n{inp.spokes}_{part}.stl"
+    return Response(blob, media_type="model/stl",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+@app.get("/wheel", include_in_schema=False)
+def wheel_page() -> FileResponse:
+    return FileResponse(STATIC / "wheel.html")
 
 
 @app.get("/api/health", tags=["data"])

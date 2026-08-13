@@ -1,0 +1,396 @@
+"""메시 엔진과 휠 생성기 검증.
+
+    PYTHONIOENCODING=utf-8 python test_wheel.py
+
+기대값은 전부 **해석해(손계산)** 또는 **독립 재파싱**과 대조한다.
+생성한 코드로 생성물을 검사하면 같은 버그를 못 잡으므로,
+STL 은 바이트에서 다시 읽어 별도로 검사한다.
+"""
+import math
+import struct
+import sys
+from collections import defaultdict
+
+sys.stdout.reconfigure(encoding="utf-8")
+
+import calc
+import mesh as M
+import wheel
+
+PASS, FAIL = 0, 0
+
+
+def chk(name, got, want, tol, unit="", src=""):
+    global PASS, FAIL
+    ok = abs(got - want) <= tol
+    PASS, FAIL = PASS + ok, FAIL + (not ok)
+    print(f"  [{'PASS' if ok else 'FAIL'}] {name:52s} {got:>13.4f} vs {want:>12.4f} {unit:<5s} {src}")
+
+
+def yes(name, cond, src=""):
+    global PASS, FAIL
+    PASS, FAIL = PASS + bool(cond), FAIL + (not cond)
+    print(f"  [{'PASS' if cond else 'FAIL'}] {name:52s} {'':>13s}    {'':>12s}       {src}")
+
+
+def head(t):
+    print(f"\n{'─' * 104}\n{t}\n{'─' * 104}")
+
+
+# ══════════════════════════════════════════════════════════════════════
+# STL 독립 파서 — mesh.py 를 쓰지 않는다. 이게 핵심이다.
+# ══════════════════════════════════════════════════════════════════════
+
+def parse_stl(b: bytes):
+    """바이너리 STL → (삼각형 리스트, 선언된 개수). 포맷을 처음부터 다시 읽는다."""
+    if len(b) < 84:
+        raise ValueError("STL 이 84바이트보다 짧다")
+    n = struct.unpack("<I", b[80:84])[0]
+    if len(b) != 84 + 50 * n:
+        raise ValueError(f"길이 불일치: {len(b)} != 84 + 50×{n}")
+    tris = []
+    for i in range(n):
+        o = 84 + 50 * i
+        vals = struct.unpack("<12fH", b[o:o + 50])
+        tris.append((vals[0:3], vals[3:6], vals[6:9], vals[9:12], vals[12]))
+    return tris, n
+
+
+def stl_volume(tris):
+    """파싱한 삼각형에서 직접 계산한 부호있는 부피."""
+    s = 0.0
+    for _, a, bb, c in ((t[0], t[1], t[2], t[3]) for t in tris):
+        s += (a[0] * (bb[1] * c[2] - bb[2] * c[1])
+              - a[1] * (bb[0] * c[2] - bb[2] * c[0])
+              + a[2] * (bb[0] * c[1] - bb[1] * c[0]))
+    return s / 6.0
+
+
+def stl_manifold(tris, weld=1e-3):
+    """파싱한 삼각형만으로 워터타이트 판정. 좌표를 다시 양자화해 병합한다."""
+    def key(p):
+        return (round(p[0] / weld), round(p[1] / weld), round(p[2] / weld))
+
+    edges = defaultdict(int)
+    directed = set()
+    dup = 0
+    for _, a, b, c in ((t[0], t[1], t[2], t[3]) for t in tris):
+        ka, kb, kc = key(a), key(b), key(c)
+        for u, v in ((ka, kb), (kb, kc), (kc, ka)):
+            edges[(u, v) if u < v else (v, u)] += 1
+            if (u, v) in directed:
+                dup += 1
+            directed.add((u, v))
+    counts = defaultdict(int)
+    for v in edges.values():
+        counts[v] += 1
+    return {"boundary": counts.get(1, 0),
+            "nonmanifold": sum(c for k, c in counts.items() if k > 2),
+            "winding": dup}
+
+
+def stl_normals_ok(tris, tol=1e-3):
+    """파일에 적힌 법선이 정점 순서에서 나오는 법선과 일치하는가."""
+    bad = 0
+    for n, a, b, c in ((t[0], t[1], t[2], t[3]) for t in tris):
+        u = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+        v = (c[0] - a[0], c[1] - a[1], c[2] - a[2])
+        m = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+        L = math.sqrt(sum(x * x for x in m))
+        if L < 1e-9:
+            continue
+        m = tuple(x / L for x in m)
+        if sum((m[i] - n[i]) ** 2 for i in range(3)) > tol:
+            bad += 1
+    return bad
+
+
+# ══════════════════════════════════════════════════════════════════════
+head("1. 메시 프리미티브 — 해석해 대조")
+
+m = M.Mesh()
+M.prism(m, [(0, 0), (20, 0), (20, 20), (0, 20)], 0, 20)
+c = m.check()
+chk("정육면체 20³ 부피", c["volume"], 8000.0, 1e-6, "mm³", "손계산")
+chk("정육면체 표면적 6×400", c["area"], 2400.0, 1e-6, "mm²", "손계산")
+chk("정육면체 오일러 표수", c["chi"], 2.0, 0, "", "구면 = 2")
+yes("정육면체 워터타이트", c["watertight"], "매니폴드")
+chk("정점 수 (병합 확인)", len(m.v), 8.0, 0, "개", "큐브는 8점")
+chk("삼각형 수", len(m.f), 12.0, 0, "개", "6면 × 2")
+
+# 시계방향 입력도 같은 결과가 나와야 한다
+m2 = M.Mesh()
+M.prism(m2, [(0, 20), (20, 20), (20, 0), (0, 0)], 0, 20)
+chk("시계방향 입력 자동 교정", m2.check()["volume"], 8000.0, 1e-6, "mm³", "정책")
+
+# 오목 다각형 — 귀 자르기 검증
+Lp = [(0, 0), (20, 0), (20, 10), (10, 10), (10, 20), (0, 20)]
+chk("L자 단면적 (신발끈)", M.signed_area(Lp), 300.0, 1e-9, "mm²", "손계산 400−100")
+m3 = M.Mesh()
+M.prism(m3, Lp, 0, 10)
+c3 = m3.check()
+chk("L자 기둥 부피", c3["volume"], 3000.0, 1e-6, "mm³", "300 × 10")
+yes("L자 워터타이트 (오목 삼각분할)", c3["watertight"], "귀 자르기")
+chk("L자 삼각분할 개수", len(M.triangulate(Lp)), 4.0, 0, "개", "n−2 = 6−2")
+
+# 중공 원통
+n = 256
+m4 = M.Mesh()
+M.annulus(m4, 30, 50, 0, 10, n)
+c4 = m4.check()
+exact_v = math.pi * (50 ** 2 - 30 ** 2) * 10
+yes("중공원통 워터타이트", c4["watertight"], "매니폴드")
+chk("중공원통 부피 (오차 0.02 % 이내)", c4["volume"], exact_v, exact_v * 2e-4, "mm³", "π(R²−r²)h")
+chk("중공원통 오일러 표수", c4["chi"], 0.0, 0, "", "도넛 = 0")
+chk("중공원통 genus", c4["genus"], 1.0, 0, "", "구멍 1개")
+exact_a = 2 * math.pi * (50 + 30) * 10 + 2 * math.pi * (50 ** 2 - 30 ** 2)
+chk("중공원통 표면적", c4["area"], exact_a, exact_a * 2e-4, "mm²", "옆면+뚜껑")
+
+# 분할이 늘수록 해석해에 수렴하는가
+errs = []
+for nn in (32, 64, 128, 256):
+    mm = M.Mesh()
+    M.annulus(mm, 30, 50, 0, 10, nn)
+    errs.append(abs(mm.check()["volume"] - exact_v))
+yes("분할↑ → 부피 오차 단조 감소", all(errs[i] > errs[i + 1] for i in range(3)), "수렴")
+
+# 뒤집힌 메시를 잡아내는가 — 검사기 자체의 검사
+bad = M.Mesh()
+M.prism(bad, [(0, 0), (10, 0), (10, 10), (0, 10)], 0, 10)
+bad.f = [(t[0], t[2], t[1]) for t in bad.f]          # 전부 뒤집기
+cb = bad.check()
+yes("뒤집힌 메시를 불합격 처리", not cb["watertight"] and cb["volume"] < 0, "검사기 자체 검증")
+
+# 구멍 뚫린 메시를 잡아내는가
+holed = M.Mesh()
+M.prism(holed, [(0, 0), (10, 0), (10, 10), (0, 10)], 0, 10)
+holed.f.pop()
+yes("면 하나 뺀 메시를 불합격 처리",
+    not holed.check()["watertight"] and holed.check()["boundary_edges"] > 0, "검사기 자체 검증")
+
+
+# ══════════════════════════════════════════════════════════════════════
+head("2. STL 바이트 — 독립 파서로 재검증")
+
+stl = m4.to_stl_binary("annulus test")
+tris, ndecl = parse_stl(stl)
+chk("파일 크기 = 84 + 50n", len(stl), 84.0 + 50 * len(m4.f), 0, "B", "포맷 정의")
+chk("선언된 삼각형 수 = 실제", ndecl, float(len(m4.f)), 0, "개", "헤더 일관성")
+chk("재파싱 부피 = 메시 부피", stl_volume(tris), c4["volume"], abs(c4["volume"]) * 1e-4, "mm³", "왕복")
+mf = stl_manifold(tris)
+yes("재파싱 매니폴드 (열린 에지 0)", mf["boundary"] == 0, "독립 검사")
+yes("재파싱 비매니폴드 에지 0", mf["nonmanifold"] == 0, "독립 검사")
+yes("재파싱 감김 충돌 0", mf["winding"] == 0, "독립 검사")
+chk("법선 불일치 삼각형", float(stl_normals_ok(tris)), 0.0, 0, "개", "오른손 법칙")
+yes("헤더가 'solid' 로 시작하지 않음", stl[:5].lower() != b"solid", "ASCII 오인 방지")
+yes("attribute byte count 전부 0", all(t[4] == 0 for t in tris), "포맷 정의")
+
+
+# ══════════════════════════════════════════════════════════════════════
+head("3. 스포크 프로파일")
+
+sp = wheel.spoke_polygon(20, 90, 4.0, 0.0, 0.0, 0.0, n=40)
+yes("필렛 0 스포크는 반시계", M.signed_area(sp) > 0, "규약")
+chk("필렛 0 스포크 면적 ≈ t × L", M.signed_area(sp), 4.0 * 70.0, 1e-6, "mm²", "직사각형")
+
+spf = wheel.spoke_polygon(20, 90, 4.0, 0.0, 0.0, 2.0, n=200)
+yes("필렛 있으면 면적이 늘어난다", M.signed_area(spf) > M.signed_area(sp), "살이 붙음")
+# 필렛 2개 × 양쪽 = 4곳. 각 필렛의 넘치는 면적 = R²(1 − π/4)
+extra = 4 * (2.0 ** 2) * (1 - math.pi / 4)
+chk("필렛 추가 면적 = 4R²(1−π/4)", M.signed_area(spf) - 4.0 * 70.0, extra, extra * 0.02,
+    "mm²", "원호 4개 손계산")
+
+# 필렛 프로파일이 반두께 공식과 맞는가 (x=0 에서 t/2+R, x=R 에서 t/2)
+half0 = max(abs(p[1]) for p in spf if abs(p[0] - 20) < 0.3)
+chk("뿌리(x=0) 반두께 = t/2 + R", half0, 4.0 / 2 + 2.0, 0.05, "mm", "접선 원호")
+
+curved = wheel.spoke_polygon(20, 90, 4.0, 0.0, 30.0, 1.0, n=120)
+yes("곡선 스포크도 반시계", M.signed_area(curved) > 0, "규약")
+yes("곡선 스포크 면적 > 직선 (호가 길다)",
+    M.signed_area(curved) > M.signed_area(wheel.spoke_polygon(20, 90, 4.0, 0, 0, 1.0, n=120)),
+    "호 길이")
+r_end = max(math.hypot(*p) for p in curved)
+yes("곡선 스포크가 끝 반지름을 넘지 않음", r_end <= 90 + 4.0, "형상")
+
+# 배치 각도가 실제로 회전시키는가
+rot = wheel.spoke_polygon(20, 90, 4.0, math.pi / 2, 0.0, 0.0, n=40)
+yes("90° 배치 스포크는 +Y 축에 놓임",
+    all(p[1] > 0 for p in rot) and max(abs(p[0]) for p in rot) < 5, "회전")
+
+
+# ══════════════════════════════════════════════════════════════════════
+head("4. 치수 유도")
+
+s = wheel.derive(od=200, width=40, bore=20, spokes=8, load=490.5)
+d = s["dims"]
+chk("r_out = od/2", d["r_out"], 100.0, 1e-9, "mm", "정의")
+chk("r_bore = bore/2", d["r_bore"], 10.0, 1e-9, "mm", "정의")
+chk("r_hub = r_bore + hub_t", d["r_hub"], 10.0 + d["hub_t"], 1e-9, "mm", "정의")
+chk("r_band = r_out − tread − band", d["r_band"], 100.0 - d["tread_t"] - d["band_t"],
+    1e-9, "mm", "정의")
+chk("spoke_len = r_band − r_hub", d["spoke_len"], d["r_band"] - d["r_hub"], 1e-9, "mm", "정의")
+chk("유효 스포크 수 (접지 40°/8개)", float(s["load"]["n_eff"]), 1.0, 0, "개", "round(8×40/360)")
+chk("스포크당 하중", s["load"]["per_spoke"], 490.5, 1e-9, "N", "490.5 ÷ 1")
+
+# 자동 두께가 정말 최소인가 — 0.1 mm 얇게 하면 떨어져야 한다
+t_auto = d["spoke_t"]
+yes("자동 두께는 검사를 통과한다", s["check"]["pass"], "이분법")
+thinner = wheel.check_spoke(t_auto - 0.15, d["spoke_len"], 40, s["load"]["per_spoke"],
+                            "bottom", (t_auto - 0.15) * 0.5, 3, 20, 100, 3)
+yes(f"0.15 mm 얇게({t_auto - 0.15:.2f})하면 불합격 — 진짜 최소값",
+    not thinner["pass"], "이분법 하한 검증")
+
+# 하중이 늘면 두께도 는다
+heavy = wheel.derive(od=200, width=40, bore=20, spokes=8, load=981.0)
+yes("하중 2배 → 스포크 두께 증가", heavy["dims"]["spoke_t"] > t_auto, "단조성")
+# 스포크가 많아지면 1개당 하중이 줄어 얇아진다
+many = wheel.derive(od=200, width=40, bore=20, spokes=36, load=490.5)
+yes("스포크 36개 → 1개당 하중 감소 → 얇아짐",
+    many["dims"]["spoke_t"] < t_auto, "하중 분배")
+
+# 좌굴 손계산 대조: P_cr = π²EI/(kL)², 압축 E 사용
+sec = calc.section_props("rect", [t_auto, 40])
+pcr = math.pi ** 2 * 1370.2 * sec["I_min"] / d["spoke_len"] ** 2
+chk("좌굴 하중 손계산 대조", s["check"]["buckling"]["P_cr"], pcr, pcr * 1e-9, "N",
+    "π²EI/L², 압축 E 1370.2")
+# 압축 E 를 쓰는지: 인장 E 로 계산하면 값이 74 % 커진다. 그 값이 아님을 보인다
+pcr_tensile = math.pi ** 2 * 2388.8 * sec["I_min"] / d["spoke_len"] ** 2
+yes(f"좌굴에 압축 E 1370.2 사용 (인장 2388.8 이면 {pcr_tensile:.0f} N 이 나왔을 것)",
+    abs(s["check"]["buckling"]["P_cr"] - pcr) < 1e-6
+    and abs(s["check"]["buckling"]["P_cr"] - pcr_tensile) > 1.0, "docs/07 §7")
+
+# 기하 성립 검사
+tight = wheel.derive(od=200, width=40, bore=20, spokes=24, load=490.5)
+yes("스포크가 겹치면 경고한다", len(tight["geometry_warn"]) > 0, "형상 검사")
+yes("여유 있으면 경고 없다", len(s["geometry_warn"]) == 0, "형상 검사")
+chk("허브 간격 = 2πr/N − 뿌리폭",
+    d["gap_hub"], 2 * math.pi * d["r_hub"] / 8 - d["root_w"], 1e-9, "mm", "정의")
+
+# 입력 방어
+for bad_kw, why in (
+        (dict(od=200, width=40, bore=250, spokes=8), "축이 외경보다 큼"),
+        (dict(od=200, width=40, bore=20, spokes=2), "스포크 2개"),
+        (dict(od=50, width=40, bore=30, spokes=8), "스포크 자리 없음"),
+        (dict(od=-1, width=40, bore=20, spokes=8), "외경 음수")):
+    try:
+        wheel.derive(**bad_kw)
+        yes(f"거부해야 함: {why}", False, "입력 방어")
+    except ValueError:
+        yes(f"거부함: {why}", True, "입력 방어")
+
+
+# ══════════════════════════════════════════════════════════════════════
+head("5. 휠 메시 — 부피 해석해 대조 + STL 왕복")
+
+s = wheel.derive(od=200, width=40, bore=20, spokes=8, load=490.5)
+b = wheel.build(s)
+d = s["dims"]
+W = 40.0
+
+for k, r in b["report"].items():
+    yes(f"{k} 워터타이트", r["watertight"], " / ".join(r["problems"]) or "매니폴드")
+
+# 링의 정확한 기대값은 **원기둥이 아니라 정n각형 기둥**이다.
+#   A = (n/2)·r²·sin(2π/n)   — 내접 다각형이라 항상 원보다 작다
+def ring_vol(r_in, r_out, n, h):
+    return (n / 2) * (r_out ** 2 - r_in ** 2) * math.sin(2 * math.pi / n) * h
+
+n_hub = wheel._seg(d["r_hub"] + wheel.OVERLAP)
+n_out = wheel._seg(d["r_out"])
+v_hub = ring_vol(d["r_bore"], d["r_hub"] + wheel.OVERLAP, n_hub, W)
+chk(f"허브 부피 = 정{n_hub}각형 기둥 해석해", b["report"]["hub"]["volume_mm3"], v_hub,
+    abs(v_hub) * 1e-9, "mm³", "(n/2)(R²−r²)sin(2π/n)h")
+v_band = ring_vol(d["r_band"] - wheel.OVERLAP, d["r_tread"], n_out, W)
+chk(f"밴드 부피 = 정{n_out}각형 기둥 해석해", b["report"]["band"]["volume_mm3"], v_band,
+    abs(v_band) * 1e-9, "mm³", "(n/2)(R²−r²)sin(2π/n)h")
+v_tread = ring_vol(d["r_tread"] - wheel.OVERLAP * 0.5, d["r_out"], n_out, W)
+chk(f"트레드 부피 = 정{n_out}각형 기둥 해석해", b["report"]["tread"]["volume_mm3"], v_tread,
+    abs(v_tread) * 1e-9, "mm³", "(n/2)(R²−r²)sin(2π/n)h")
+
+# 다각형 근사가 원에서 얼마나 벗어나는지 — 이게 실제 치수 오차다
+circ = math.pi * (d["r_out"] ** 2 - (d["r_tread"] - wheel.OVERLAP * 0.5) ** 2) * W
+sag = d["r_out"] * (1 - math.cos(math.pi / n_out))
+chk("외경 현(sagitta) 오차", sag, 0.05, 0.05, "mm", "목표 0.05 mm 이하")
+yes(f"다각형 부피가 원보다 작다 ({(1 - v_tread / circ) * 100:.2f} % 부족, 내접이므로 당연)",
+    v_tread < circ, "내접 근사")
+
+# 스포크 = 단면적 × 폭 × 개수
+one = M.signed_area(wheel.spoke_polygon(
+    d["r_hub"] - wheel.OVERLAP, d["r_band"] + wheel.OVERLAP,
+    d["spoke_t"], 0.0, d["spoke_curve"], d["fillet"]))
+v_sp = one * W * d["spokes"]
+chk("스포크 부피 = 단면적 × 폭 × 개수", b["report"]["spokes"]["volume_mm3"], v_sp,
+    abs(v_sp) * 1e-6, "mm³", "압출 정의")
+
+# 질량 — PLA 1.24 g/cm³
+chk("허브 질량 = 부피 × 1.24 / 1000", b["report"]["hub"]["mass_g"],
+    v_hub / 1000 * 1.24, 1e-9, "g", "밀도 PLA 1.24")
+
+# 통합 STL 왕복
+stl = wheel.to_stl(b, "all")
+tris, nd = parse_stl(stl)
+chk("통합 STL 삼각형 수", float(nd),
+    float(sum(b["report"][k]["tri"] for k in ("hub", "spokes", "band"))),
+    0, "개", "3개 부품 합")
+mf = stl_manifold(tris)
+yes("통합 STL 열린 에지 0", mf["boundary"] == 0, "부품이 안 닿으면 각각 닫혀 있다")
+chk("통합 STL 법선 불일치", float(stl_normals_ok(tris)), 0.0, 0, "개", "오른손 법칙")
+v_all = stl_volume(tris)
+chk("통합 STL 부피 = 부품 합", v_all,
+    sum(b["report"][k]["volume_mm3"] for k in ("hub", "spokes", "band")),
+    abs(v_all) * 1e-5, "mm³", "겹침은 중복 계산됨(알려진 한계)")
+
+# 부품별 STL
+for k in ("hub", "band", "tread", "spokes"):
+    t2, _ = parse_stl(wheel.to_stl(b, k))
+    yes(f"{k} 단독 STL 매니폴드", stl_manifold(t2)["boundary"] == 0, "부품 출력")
+
+# 바운딩 박스 = 외경
+bb = M.Mesh()
+bb.add(b["parts"]["tread"])
+bx = bb.bbox()
+chk("바운딩 박스 X = 외경", bx["size"][0], 200.0, 0.2, "mm", "od")
+chk("바운딩 박스 Z = 폭", bx["size"][2], 40.0, 1e-9, "mm", "width")
+
+
+# ══════════════════════════════════════════════════════════════════════
+head("6. 구성 변화에 대한 안정성")
+
+cases = [
+    dict(od=120, width=25, bore=12, spokes=6),
+    dict(od=200, width=40, bore=20, spokes=8),
+    dict(od=300, width=60, bore=25, spokes=12),
+    dict(od=400, width=80, bore=30, spokes=16),
+    dict(od=200, width=40, bore=20, spokes=8, spoke_curve=25.0),
+    dict(od=200, width=40, bore=20, spokes=10, spoke_curve=-40.0),
+    dict(od=250, width=50, bore=20, spokes=9, spoke_t=6.0, fillet=0.0),
+    dict(od=180, width=30, bore=15, spokes=7, mode="top"),
+]
+allok = True
+for cs in cases:
+    sp2 = wheel.derive(load=490.5, **cs)
+    bd = wheel.build(sp2)
+    wt = bd["total"]["watertight"]
+    allok &= wt
+    tag = f"od{cs['od']} w{cs['width']} n{cs['spokes']}"
+    if cs.get("spoke_curve"):
+        tag += f" curve{cs['spoke_curve']:+.0f}"
+    if cs.get("mode"):
+        tag += f" {cs['mode']}"
+    print(f"  [{'PASS' if wt else 'FAIL'}] {tag:52s} "
+          f"t={sp2['dims']['spoke_t']:>5.2f}mm {bd['total']['mass_g']:>7.1f}g "
+          f"{bd['total']['triangles']:>6d}tri")
+    PASS, FAIL = PASS + wt, FAIL + (not wt)
+yes("8가지 구성 전부 워터타이트", allok, "회귀")
+
+# 필렛 0 도 되는가
+z = wheel.derive(od=200, width=40, bore=20, spokes=8, fillet=0.0, load=490.5)
+yes("필렛 0 도 메시가 만들어진다", wheel.build(z)["total"]["watertight"], "경계 조건")
+yes("필렛 0 이면 Kt 3.0 을 가정한다", abs(z["check"]["kt"] - 3.0) < 1e-9, "직각 모서리")
+
+
+head(f"결과:  통과 {PASS}  실패 {FAIL}")
+if FAIL:
+    print("\n※ 실패가 있습니다. 이 STL 을 출력하지 마십시오.")
+    sys.exit(1)
+print("\n전부 통과. 부피는 해석해와, STL 은 독립 파서와 대조했습니다.")

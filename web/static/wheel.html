@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>파라메트릭 NPT 휠 생성기</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  #preview{width:100%;aspect-ratio:1;display:block;background:var(--surface);
+    border:1px solid var(--line);border-radius:var(--r)}
+  .dl{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+  .dl button{padding:9px 14px;border-radius:var(--r);border:1px solid var(--line-2);
+    background:var(--surface);color:var(--ink);cursor:pointer;font-size:12.5px;
+    font-family:inherit;transition:filter .12s}
+  .dl button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .dl button:hover:not(:disabled){filter:brightness(1.1)}
+  .dl button:disabled{opacity:.45;cursor:not-allowed}
+  table.dims{border-collapse:collapse;width:100%;font-size:12.5px;min-width:0}
+  table.dims td{padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  table.dims td:first-child{text-align:left;color:var(--ink-2)}
+  table.dims td:last-child{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+  .stack > * + *{margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hd">
+  <p class="eyebrow">FDM · PLA + TPU · Parametric NPT wheel</p>
+  <h1>파라메트릭 비공기압 휠 생성기</h1>
+  <p class="lede">변수를 넣으면 형상이 나오고, 같은 화면에서 <strong>그 하중을 버티는지</strong>까지 검사합니다.
+    빈 칸은 자동으로 채우며 그 근거를 아래에 남깁니다. 메시는 <span class="mono">test_wheel.py</span> 89건이
+    해석해·독립 STL 파서와 대조합니다. <a href="/">← 구조 워크벤치</a></p>
+  <div class="caveat"><p><strong>하중 분배는 가정입니다.</strong> 실제 NPT 는 부정정 구조라 스포크마다 받는 힘이 다릅니다.
+    여기서는 접지각 안의 스포크만 균등하게 받는다고 봤고, 편심 e = 두께/2 도 가정입니다.
+    사람이 타는 물건이므로 <strong>시제품 정하중 시험이 반드시 필요합니다.</strong></p></div>
+</header>
+
+<div id="err"></div>
+
+<div class="cols">
+  <aside class="panel">
+    <details class="grp" open><summary>휠 기본</summary><div class="fieldset">
+      <div class="fld"><label for="i-od">외경 <span class="u">mm</span></label><input type="number" id="i-od" value="200" min="20" step="10"></div>
+      <div class="fld"><label for="i-width">폭 <span class="u">mm</span></label><input type="number" id="i-width" value="40" min="3" step="5"></div>
+      <div class="fld"><label for="i-bore">축 구멍 <span class="u">mm</span></label><input type="number" id="i-bore" value="20" min="2" step="1"></div>
+      <div class="fld"><label for="i-spokes">스포크 수 <span class="u">개</span></label><input type="number" id="i-spokes" value="8" min="3" max="120" step="1"></div>
+      <div class="fld"><label for="i-spoke_curve">스포크 곡률 <span class="u">deg</span></label><input type="number" id="i-spoke_curve" value="0" min="-120" max="120" step="5"></div>
+    </div></details>
+
+    <details class="grp" open><summary>하중</summary><div class="fieldset">
+      <div class="fld"><label for="i-load">휠 1개 하중 <span class="u">N</span></label><input type="number" id="i-load" value="490.5" min="0" step="10"></div>
+      <div class="fld full"><label for="i-mode">스포크 작동 방식</label>
+        <select id="i-mode">
+          <option value="bottom">Bottom-loader — 아래 스포크 압축 (좌굴 검사)</option>
+          <option value="top">Top-loader — 위 스포크 인장 (좌굴 없음)</option>
+        </select></div>
+      <div class="fld"><label for="i-contact_deg">접지각 <span class="u">deg</span></label><input type="number" id="i-contact_deg" value="40" min="1" max="180" step="5"></div>
+    </div></details>
+
+    <details class="grp"><summary>치수 직접 지정 — 비우면 자동</summary><div class="fieldset">
+      <div class="fld"><label for="i-spoke_t">스포크 두께 <span class="u">mm</span></label><input type="number" id="i-spoke_t" placeholder="자동" min="0.2" step="0.2"></div>
+      <div class="fld"><label for="i-fillet">뿌리 필렛 R <span class="u">mm</span></label><input type="number" id="i-fillet" placeholder="자동" min="0" step="0.5"></div>
+      <div class="fld"><label for="i-hub_t">허브 살 <span class="u">mm</span></label><input type="number" id="i-hub_t" placeholder="자동" min="0.5" step="1"></div>
+      <div class="fld"><label for="i-band_t">전단밴드 <span class="u">mm</span></label><input type="number" id="i-band_t" placeholder="자동" min="0.5" step="1"></div>
+      <div class="fld"><label for="i-tread_t">트레드 <span class="u">mm</span></label><input type="number" id="i-tread_t" placeholder="자동" min="0.5" step="1"></div>
+    </div></details>
+
+    <details class="grp"><summary>출력 조건</summary><div class="fieldset">
+      <div class="fld"><label for="i-infill">인필 <span class="u">%</span></label><input type="number" id="i-infill" value="100" min="0" max="100" step="5"></div>
+      <div class="fld"><label for="i-wall">벽 개수</label><input type="number" id="i-wall" value="3" min="1" max="12" step="1"></div>
+      <div class="fld"><label for="i-hours">하중 유지 <span class="u">h</span></label><input type="number" id="i-hours" value="3" min="0" step="0.5"></div>
+      <div class="fld"><label for="i-aging">출력 후 방치 <span class="u">h</span></label><input type="number" id="i-aging" value="20" min="0.1" step="1"></div>
+      <div class="fld"><label for="i-build_x">빌드 X <span class="u">mm</span></label><input type="number" id="i-build_x" value="256" min="10" step="10"></div>
+      <div class="fld"><label for="i-build_y">빌드 Y <span class="u">mm</span></label><input type="number" id="i-build_y" value="256" min="10" step="10"></div>
+      <div class="fld"><label for="i-build_z">빌드 Z <span class="u">mm</span></label><input type="number" id="i-build_z" value="256" min="10" step="10"></div>
+    </div></details>
+  </aside>
+
+  <main>
+    <section><div class="sec-h"><h2>판정</h2><span class="tag t-meas">크리프 한계 10 MPa</span><span class="tag t-calc" id="tag-tri"></span></div>
+      <div class="cards" id="c-verdict"></div>
+    </section>
+
+    <section><div class="sec-h"><h2>미리보기</h2><span class="tag t-calc">단면 (XY)</span></div>
+      <div class="split">
+        <canvas id="preview" width="700" height="700"></canvas>
+        <div>
+          <table class="dims" id="t-dims"></table>
+          <div class="dl">
+            <button class="primary" data-part="all">STL — PLA (허브+스포크+밴드)</button>
+            <button data-part="tread">트레드만 (TPU)</button>
+            <button data-part="everything">전체 한 파일</button>
+            <button data-part="spokes">스포크만</button>
+          </div>
+          <p class="note" style="margin-top:11px">부품이 <strong>겹치도록</strong> 만들어져 있어 슬라이서가 합집합으로 붙입니다.
+            Z축이 휠 축이라 <strong>이 자세 그대로 눕혀 출력</strong>하면 스포크가 flat 방향이 됩니다 —
+            Reverte 2020 기준 Upright 대비 인장강도 4.2배입니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <section><div class="sec-h"><h2>구조 검사</h2><span class="tag t-calc">calc.py</span></div>
+      <div class="stack" id="c-checks"></div>
+    </section>
+
+    <section><div class="sec-h"><h2>메시</h2><span class="tag t-meas">워터타이트 검증</span></div>
+      <table class="dims" id="t-mesh"></table>
+    </section>
+
+    <section><div class="sec-h"><h2>이 값들이 어디서 나왔나</h2><span class="tag t-model">근거</span></div>
+      <div class="stack" id="c-basis"></div>
+    </section>
+  </main>
+</div>
+</div>
+
+<script src="/static/wheel.js"></script>
+</body>
+</html>

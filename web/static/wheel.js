@@ -1,0 +1,217 @@
+/* 파라메트릭 NPT 휠 — 입력 → POST /api/wheel → 렌더 + 캔버스 미리보기.
+   계산은 전부 서버(wheel.py)에서 한다. 여기서는 그리기만 한다. */
+
+const $ = id => document.getElementById(id);
+const C = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const f = (x, n = 2) => (x === null || x === undefined || !isFinite(x)) ? "—" : Number(x).toFixed(n);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const NUM = ["od", "width", "bore", "spokes", "spoke_curve", "load", "contact_deg",
+  "infill", "wall", "hours", "aging", "build_x", "build_y", "build_z"];
+const OPT = ["spoke_t", "fillet", "hub_t", "band_t", "tread_t"];   // 비면 null → 자동
+
+function payload() {
+  const o = { mode: $("i-mode").value };
+  for (const k of NUM) o[k] = Number($("i-" + k).value);
+  for (const k of OPT) {
+    const v = $("i-" + k).value.trim();
+    o[k] = v === "" ? null : Number(v);
+  }
+  o.spokes = Math.round(o.spokes);
+  return o;
+}
+
+let LAST = null;
+
+function showErr(title, desc) {
+  const e = $("err");
+  e.style.display = "block";
+  e.innerHTML = `<strong>${esc(title)}</strong> ${esc(desc)}`;
+}
+
+async function run() {
+  let r, j;
+  try {
+    r = await fetch("/api/wheel", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload()),
+    });
+    j = await r.json();
+  } catch (e) {
+    showErr("서버 연결 실패", String(e));
+    return;
+  }
+  if (!r.ok) {
+    const d = j.detail;
+    showErr("입력이 형상으로 성립하지 않습니다",
+      typeof d === "string" ? d : JSON.stringify(d));
+    document.querySelectorAll(".dl button").forEach(b => b.disabled = true);
+    LAST = null;
+    return;
+  }
+  $("err").style.display = "none";
+  LAST = j;
+  document.querySelectorAll(".dl button").forEach(b => b.disabled = false);
+  render(j);
+  draw(j.outline);
+}
+
+function box(kind, title, desc) {
+  return `<div class="chk ${kind}-s"><div class="stripe"></div><div class="body">` +
+    `<div class="t">${esc(title)}</div><div class="d">${esc(desc)}</div></div></div>`;
+}
+
+const card = (k, v, u, n, cls = "") =>
+  `<div class="card ${cls}"><span class="k">${k}</span>` +
+  `<span class="v">${v}${u ? ` <small>${u}</small>` : ""}</span>` +
+  `${n ? `<span class="n">${n}</span>` : ""}</div>`;
+
+function render(j) {
+  const d = j.dims, ck = j.check, ok = ck.pass && j.total.watertight;
+
+  $("tag-tri").textContent = `삼각형 ${j.total.triangles.toLocaleString()}개`;
+
+  $("c-verdict").innerHTML =
+    card("판정", ok ? "통과" : "불합격", "", ok ? "설계 하중을 버팁니다" : "치수를 키우십시오",
+      ok ? "" : "hi") +
+    card("스포크 두께", f(d.spoke_t, 1), "mm", j.auto_thickness ? "자동 — 검사 통과 최소값" : "직접 지정", "hi") +
+    card("무게", f(j.total.mass_g, 0), "g", "인필 100 % 기준 상한") +
+    card("스포크당 하중", f(j.load.per_spoke, 0), "N", `유효 ${j.load.n_eff}개 분담`) +
+    card(`${f(Number($("i-hours").value), 1)} h 후 처짐`, f(ck.creep.delta_t, 2), "mm",
+      `탄성 ${f(ck.creep.delta_elastic, 2)} → ×${f(ck.creep.factor, 2)}`) +
+    card("프린터", j.fits_printer ? "들어감" : "안 들어감", "",
+      `${f(d.r_out * 2, 0)}×${f(d.r_out * 2, 0)}×${f(d.width, 0)} mm`, j.fits_printer ? "" : "hi");
+
+  let h = "";
+  for (const t of ck.tests) {
+    const pass = t.pass;
+    const hb = t.higher_better;
+    h += `<div class="chk ${pass ? "ok" : "bad"}-s"><div class="stripe"></div><div class="body">` +
+      `<div class="t">${esc(t.name)}</div><div class="d">` +
+      `<strong>${f(t.value)} ${esc(t.unit)}</strong> ${hb ? "≥" : "≤"} 한계 <strong>${f(t.limit)} ${esc(t.unit)}</strong>. ${esc(t.desc)}` +
+      `</div></div><span class="pill">${pass ? "통과" : "초과"}</span></div>`;
+  }
+  for (const w of j.geometry_warn) h += box("warn", "형상 경고", w);
+  for (const w of (ck.creep.warn || [])) h += box("warn", "크리프 외삽 경고", w);
+  if (!j.total.watertight) {
+    for (const [k, m] of Object.entries(j.mesh))
+      if (!m.watertight) h += box("bad", `${k} 메시 결함`, m.problems.join(" / "));
+  }
+  h += box("ok", "메시 검증", `4개 솔리드 전부 워터타이트. ${j.total.note}`);
+  h += box("warn", "하중 분배 가정", j.load.assumption);
+  h += box("warn", "편심 가정", ck.caveat);
+  $("c-checks").innerHTML = h;
+
+  const rows = [
+    ["외경", d.r_out * 2, "mm"], ["폭", d.width, "mm"], ["축 구멍", d.r_bore * 2, "mm"],
+    ["허브 바깥지름", d.r_hub * 2, "mm"], ["밴드 안지름", d.r_band * 2, "mm"],
+    ["트레드 안지름", d.r_tread * 2, "mm"],
+    ["스포크 길이", d.spoke_len, "mm"], ["스포크 두께", d.spoke_t, "mm"],
+    ["뿌리 필렛 R", d.fillet, "mm"], ["뿌리 실폭 (필렛 포함)", d.root_w, "mm"],
+    ["스포크 간격 @허브", d.gap_hub, "mm"], ["스포크 간격 @밴드", d.gap_band, "mm"],
+    ["스포크 피치", d.pitch_deg, "°"], ["스포크 곡률", d.spoke_curve, "°"],
+  ];
+  $("t-dims").innerHTML = rows.map(([k, v, u]) =>
+    `<tr><td>${esc(k)}</td><td>${f(v, 2)} ${u}</td></tr>`).join("");
+
+  const names = { hub: "허브", spokes: "스포크", band: "전단밴드", tread: "트레드 (TPU)" };
+  $("t-mesh").innerHTML = Object.entries(j.mesh).map(([k, m]) =>
+    `<tr><td>${names[k] || k} <span class="mono" style="opacity:.6">${m.tri}tri</span></td>` +
+    `<td>${f(m.volume_mm3 / 1000, 1)} cm³ · ${f(m.mass_g, 1)} g ${m.watertight ? "✓" : "✗"}</td></tr>`).join("")
+    + `<tr><td><strong>합계</strong></td><td><strong>${f(j.total.mass_g, 0)} g</strong></td></tr>`;
+
+  $("c-basis").innerHTML = j.basis.map(b => {
+    const shaky = b.src.includes("근거 없음") || b.src.includes("⚠️");
+    return `<div class="chk ${shaky ? "warn" : "ok"}-s"><div class="stripe"></div><div class="body">` +
+      `<div class="t"><span class="mono">${esc(b.key)}</span> = ${esc(b.value)}</div>` +
+      `<div class="d">${esc(b.why)} — <strong>${esc(b.src)}</strong></div></div></div>`;
+  }).join("") || box("ok", "자동 유도 없음", "모든 치수를 직접 지정했습니다.");
+}
+
+/* ── 캔버스 미리보기 ─────────────────────────────────────────────────── */
+function draw(o) {
+  const cv = $("preview"), g = cv.getContext("2d");
+  const dpr = window.devicePixelRatio || 1;
+  const box = cv.clientWidth || 760;
+  cv.width = box * dpr; cv.height = box * dpr;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, box, box);
+
+  const pad = 16, R = o.r_max;
+  const s = (box / 2 - pad) / R;
+  const X = x => box / 2 + x * s, Y = y => box / 2 - y * s;
+
+  // 스포크 — 채움
+  g.fillStyle = C("--accent") || "#4a9eff";
+  g.strokeStyle = C("--ink") || "#ddd";
+  g.lineWidth = 1;
+  for (const sp of o.spokes) {
+    g.beginPath();
+    g.moveTo(X(sp.x[0]), Y(sp.y[0]));
+    for (let i = 1; i < sp.x.length; i++) g.lineTo(X(sp.x[i]), Y(sp.y[i]));
+    g.closePath();
+    g.globalAlpha = 0.75; g.fill();
+    g.globalAlpha = 1; g.stroke();
+  }
+
+  // 링 — 외경/트레드/밴드/허브/축
+  const cols = [C("--ink"), C("--violet"), C("--cool"), C("--warn"), C("--crit")];
+  o.rings.forEach((r, i) => {
+    g.beginPath();
+    g.moveTo(X(r.x[0]), Y(r.y[0]));
+    for (let k = 1; k < r.x.length; k++) g.lineTo(X(r.x[k]), Y(r.y[k]));
+    g.closePath();
+    g.strokeStyle = cols[i % cols.length] || "#888";
+    g.lineWidth = i === 0 ? 2 : 1.2;
+    g.setLineDash(i === 0 || i === o.rings.length - 1 ? [] : [5, 4]);
+    g.stroke();
+  });
+  g.setLineDash([]);
+
+  // 범례
+  g.font = "12px ui-monospace, monospace";
+  g.textAlign = "left";
+  o.rings.forEach((r, i) => {
+    g.fillStyle = cols[i % cols.length] || "#888";
+    g.fillText(`${r.label}  ⌀${(r.r * 2).toFixed(1)}`, 12, 18 + i * 16);
+  });
+}
+
+/* ── 내려받기 ────────────────────────────────────────────────────────── */
+document.querySelectorAll(".dl button").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    const part = btn.dataset.part;
+    btn.disabled = true;
+    const label = btn.textContent;
+    btn.textContent = "생성 중…";
+    try {
+      const r = await fetch(`/api/wheel/stl?part=${part}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload()),
+      });
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}));
+        showErr("STL 생성 실패",
+          typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail || r.status));
+        return;
+      }
+      const blob = await r.blob();
+      const cd = r.headers.get("Content-Disposition") || "";
+      const m = cd.match(/filename="([^"]+)"/);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = m ? m[1] : `npt_${part}.stl`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+  });
+});
+
+let timer = null;
+document.querySelectorAll("input, select").forEach(el =>
+  el.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 220); }));
+window.addEventListener("resize", () => { if (LAST) draw(LAST.outline); });
+run();

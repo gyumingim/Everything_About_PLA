@@ -1,0 +1,430 @@
+"""삼각형 메시 · 바이너리 STL 생성 — 외부 의존 없음.
+
+이 모듈은 형상을 모른다. 정점과 삼각형만 다룬다.
+휠 형상은 wheel.py 가 만든다.
+
+설계 원칙
+---------
+1. **정점은 인덱스로만 다룬다.** 좌표를 직접 복사하면 시임(seam)에서
+   부동소수 오차로 정점이 갈라져 워터타이트가 깨진다. `Mesh.vertex()` 가
+   좌표를 양자화해 같은 점이면 같은 인덱스를 준다.
+2. **삼각형 감김은 반시계(CCW) = 바깥.** 오른손 법칙으로 법선이 밖을 향한다.
+3. **검증은 만든 다음에 한다.** `check()` 가 에지 매니폴드와 부피 부호를
+   검사한다. 통과 못 하면 STL 을 쓰지 않는다.
+
+STL 은 법선을 신뢰하지 않는 슬라이서가 많지만, 우리는 정확히 써준다.
+정확히 쓰면 부피 부호로 방향 오류를 잡을 수 있기 때문이다.
+"""
+from __future__ import annotations
+
+import math
+import struct
+from collections import defaultdict
+
+# 정점 병합 격자. 0.001 mm — FDM 노즐 0.4 mm 의 1/400 이라 형상에 영향 없다.
+WELD = 1e-3
+
+
+class Mesh:
+    """정점 병합을 하는 삼각형 메시."""
+
+    def __init__(self, weld: float = WELD):
+        self.v: list[tuple[float, float, float]] = []
+        self.f: list[tuple[int, int, int]] = []
+        self._weld = weld
+        self._idx: dict[tuple[int, int, int], int] = {}
+
+    # ── 정점 ────────────────────────────────────────────────────────────
+    def vertex(self, x: float, y: float, z: float) -> int:
+        """좌표 → 정점 인덱스. 같은 위치면 같은 인덱스를 돌려준다."""
+        w = self._weld
+        key = (int(round(x / w)), int(round(y / w)), int(round(z / w)))
+        i = self._idx.get(key)
+        if i is not None:
+            return i
+        i = len(self.v)
+        self._idx[key] = i
+        self.v.append((x, y, z))
+        return i
+
+    # ── 면 ──────────────────────────────────────────────────────────────
+    def tri(self, a: int, b: int, c: int) -> None:
+        """삼각형 하나. 축퇴(같은 정점 2개 이상)면 조용히 버린다.
+
+        축퇴 삼각형은 회전체의 극(pole)에서 필연적으로 생긴다.
+        버려도 워터타이트가 깨지지 않는다 — 그 에지는 원래 길이 0 이다.
+        """
+        if a == b or b == c or a == c:
+            return
+        self.f.append((a, b, c))
+
+    def quad(self, a: int, b: int, c: int, d: int) -> None:
+        """사각형을 삼각형 2개로. a→b→c→d 가 반시계여야 한다."""
+        self.tri(a, b, c)
+        self.tri(a, c, d)
+
+    def strip(self, ring0: list[int], ring1: list[int], closed: bool = True) -> None:
+        """두 고리를 옆면으로 잇는다. ring0 → ring1 방향이 바깥이 되도록 감는다.
+
+        두 고리의 길이가 같아야 한다. closed 면 마지막과 처음도 잇는다.
+        """
+        n = len(ring0)
+        if n != len(ring1):
+            raise ValueError(f"고리 길이가 다르다: {n} vs {len(ring1)}")
+        last = n if closed else n - 1
+        for i in range(last):
+            j = (i + 1) % n
+            self.quad(ring0[i], ring0[j], ring1[j], ring1[i])
+
+    def fan(self, center: int, ring: list[int], closed: bool = True,
+            flip: bool = False) -> None:
+        """중심점과 고리로 뚜껑을 만든다."""
+        n = len(ring)
+        last = n if closed else n - 1
+        for i in range(last):
+            j = (i + 1) % n
+            if flip:
+                self.tri(center, ring[j], ring[i])
+            else:
+                self.tri(center, ring[i], ring[j])
+
+    def add(self, other: "Mesh") -> None:
+        """다른 메시를 흡수한다. 정점은 병합된다."""
+        remap = [self.vertex(*p) for p in other.v]
+        for a, b, c in other.f:
+            self.tri(remap[a], remap[b], remap[c])
+
+    # ── 기하 ────────────────────────────────────────────────────────────
+    def normal(self, t: tuple[int, int, int]) -> tuple[float, float, float]:
+        ax, ay, az = self.v[t[0]]
+        bx, by, bz = self.v[t[1]]
+        cx, cy, cz = self.v[t[2]]
+        ux, uy, uz = bx - ax, by - ay, bz - az
+        vx, vy, vz = cx - ax, cy - ay, cz - az
+        nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+        L = math.sqrt(nx * nx + ny * ny + nz * nz)
+        if L < 1e-12:
+            return (0.0, 0.0, 0.0)
+        return (nx / L, ny / L, nz / L)
+
+    def volume(self) -> float:
+        """부호있는 부피 [mm³]. 원점 기준 사면체 합.
+
+        감김이 전부 바깥이면 양수다. 음수면 안팎이 뒤집힌 것이다.
+        원점이 메시 밖에 있어도 성립한다 — 발산 정리라서.
+        """
+        s = 0.0
+        for a, b, c in self.f:
+            ax, ay, az = self.v[a]
+            bx, by, bz = self.v[b]
+            cx, cy, cz = self.v[c]
+            s += (ax * (by * cz - bz * cy)
+                  - ay * (bx * cz - bz * cx)
+                  + az * (bx * cy - by * cx))
+        return s / 6.0
+
+    def area(self) -> float:
+        s = 0.0
+        for a, b, c in self.f:
+            ax, ay, az = self.v[a]
+            bx, by, bz = self.v[b]
+            cx, cy, cz = self.v[c]
+            ux, uy, uz = bx - ax, by - ay, bz - az
+            vx, vy, vz = cx - ax, cy - ay, cz - az
+            nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+            s += math.sqrt(nx * nx + ny * ny + nz * nz)
+        return s / 2.0
+
+    def bbox(self) -> dict:
+        if not self.v:
+            return {"min": (0, 0, 0), "max": (0, 0, 0), "size": (0, 0, 0)}
+        xs = [p[0] for p in self.v]
+        ys = [p[1] for p in self.v]
+        zs = [p[2] for p in self.v]
+        lo = (min(xs), min(ys), min(zs))
+        hi = (max(xs), max(ys), max(zs))
+        return {"min": lo, "max": hi,
+                "size": (hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2])}
+
+    # ── 검증 ────────────────────────────────────────────────────────────
+    def check(self) -> dict:
+        """워터타이트 검사.
+
+        판정
+        ----
+        - 모든 무향 에지가 정확히 2회 등장해야 한다 (2-manifold)
+        - 각 에지의 두 방향이 서로 반대여야 한다 (일관된 감김)
+        - 부피가 양수여야 한다 (법선이 바깥)
+        - 오일러 표수 V − E + F = 2(1 − g). 구면이면 2, 도넛이면 0.
+          휠은 구멍이 많아 g 가 크므로 표수 자체는 판정 기준이 아니고
+          짝수인지만 본다.
+        """
+        edge_count: dict[tuple[int, int], int] = defaultdict(int)
+        directed: set[tuple[int, int]] = set()
+        dup_directed = 0
+        for a, b, c in self.f:
+            for u, v in ((a, b), (b, c), (c, a)):
+                edge_count[(u, v) if u < v else (v, u)] += 1
+                if (u, v) in directed:
+                    dup_directed += 1
+                directed.add((u, v))
+
+        counts = defaultdict(int)
+        for n in edge_count.values():
+            counts[n] += 1
+        boundary = counts.get(1, 0)          # 열린 에지 — 구멍
+        nonmanifold = sum(c for n, c in counts.items() if n > 2)
+
+        degen = sum(1 for t in self.f
+                    if self.normal(t) == (0.0, 0.0, 0.0))
+
+        V, E, F = len(self.v), len(edge_count), len(self.f)
+        chi = V - E + F
+        vol = self.volume()
+
+        problems = []
+        if boundary:
+            problems.append(f"열린 에지 {boundary}개 — 메시에 구멍이 있다")
+        if nonmanifold:
+            problems.append(f"비매니폴드 에지 {nonmanifold}개 — 3개 이상 면이 공유")
+        if dup_directed:
+            problems.append(f"감김 불일치 {dup_directed}개 — 이웃 면의 방향이 반대")
+        if vol <= 0:
+            problems.append(f"부피가 {vol:.3f} — 법선이 안쪽을 향한다")
+        if chi % 2:
+            problems.append(f"오일러 표수 {chi} 가 홀수 — 위상이 깨졌다")
+        if degen:
+            problems.append(f"면적 0 삼각형 {degen}개 — 법선이 (0,0,0) 으로 나간다")
+
+        return {
+            "watertight": not problems,
+            "problems": problems,
+            "V": V, "E": E, "F": F, "chi": chi,
+            "genus": (2 - chi) // 2 if chi % 2 == 0 else None,
+            "volume": vol,
+            "area": self.area(),
+            "boundary_edges": boundary,
+            "nonmanifold_edges": nonmanifold,
+            "winding_conflicts": dup_directed,
+            "degenerate": degen,
+        }
+
+    # ── 출력 ────────────────────────────────────────────────────────────
+    def to_stl_binary(self, header: str = "") -> bytes:
+        """바이너리 STL.
+
+        레이아웃 (리틀엔디언)
+        --------------------
+        [0:80]   헤더 80바이트. "solid" 로 시작하면 안 된다 — ASCII 로 오인된다
+        [80:84]  uint32 삼각형 수
+        이후 삼각형당 50바이트:
+            float32 × 3   법선
+            float32 × 9   정점 3개
+            uint16        attribute byte count (0)
+        """
+        h = header.encode("utf-8", "replace")[:79]
+        if h[:5].lower() == b"solid":
+            h = b"# " + h                      # ASCII STL 로 오인되는 것을 막는다
+        out = bytearray(h.ljust(80, b"\0"))
+        out += struct.pack("<I", len(self.f))
+        for t in self.f:
+            n = self.normal(t)
+            out += struct.pack("<3f", *n)
+            for i in t:
+                out += struct.pack("<3f", *self.v[i])
+            out += struct.pack("<H", 0)
+        return bytes(out)
+
+    def to_stl_ascii(self, name: str = "mesh") -> str:
+        """사람이 읽는 STL. 디버깅용 — 파일이 5배 크다."""
+        L = [f"solid {name}"]
+        for t in self.f:
+            nx, ny, nz = self.normal(t)
+            L.append(f"  facet normal {nx:.6e} {ny:.6e} {nz:.6e}")
+            L.append("    outer loop")
+            for i in t:
+                x, y, z = self.v[i]
+                L.append(f"      vertex {x:.6e} {y:.6e} {z:.6e}")
+            L.append("    endloop")
+            L.append("  endfacet")
+        L.append(f"endsolid {name}")
+        return "\n".join(L)
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# 프리미티브
+# ─────────────────────────────────────────────────────────────────────────
+
+def prism(mesh: Mesh, poly: list[tuple[float, float]],
+          z0: float, z1: float) -> None:
+    """XY 평면 다각형을 Z 로 밀어 각기둥을 만든다.
+
+    poly 는 **반시계(CCW)** 여야 한다. 시계방향이면 자동으로 뒤집는다.
+    윗면 법선 +Z, 아랫면 −Z, 옆면 바깥.
+    """
+    if len(poly) < 3:
+        raise ValueError("다각형은 정점이 3개 이상이어야 한다")
+    poly = simplify_poly(poly)
+    if len(poly) < 3:
+        raise ValueError("단순화 후 정점이 3개 미만이다 — 다각형이 찌부러졌다")
+    if signed_area(poly) < 0:
+        poly = list(reversed(poly))
+    if z1 < z0:
+        z0, z1 = z1, z0
+
+    bot = [mesh.vertex(x, y, z0) for x, y in poly]
+    top = [mesh.vertex(x, y, z1) for x, y in poly]
+
+    # 옆면 — 아래고리에서 위고리로, 바깥에서 보아 반시계
+    mesh.strip(bot, top, closed=True)
+
+    # 뚜껑 — 볼록/오목 모두 되도록 귀자르기(ear clipping)
+    for a, b, c in triangulate(poly):
+        mesh.tri(top[a], top[b], top[c])          # +Z
+        mesh.tri(bot[a], bot[c], bot[b])          # −Z (뒤집기)
+
+
+def signed_area(poly: list[tuple[float, float]]) -> float:
+    """신발끈 공식. 반시계면 양수."""
+    s = 0.0
+    n = len(poly)
+    for i in range(n):
+        x0, y0 = poly[i]
+        x1, y1 = poly[(i + 1) % n]
+        s += x0 * y1 - x1 * y0
+    return s / 2.0
+
+
+def triangulate(poly: list[tuple[float, float]]) -> list[tuple[int, int, int]]:
+    """귀 자르기(ear clipping). 단순 다각형(자기교차 없음) 전용.
+
+    반환은 **입력 poly 의 인덱스** 삼각형이다. 입력은 반시계여야 한다.
+    O(n²) 이지만 우리 다각형은 정점이 수십 개라 문제없다.
+    """
+    n = len(poly)
+    if n < 3:
+        return []
+    if n == 3:
+        return [(0, 1, 2)]
+
+    idx = list(range(n))
+    if signed_area(poly) < 0:
+        idx.reverse()
+
+    out: list[tuple[int, int, int]] = []
+    guard = 0
+    while len(idx) > 3:
+        guard += 1
+        if guard > 4 * n * n:
+            # 자기교차 등 병리적 입력. 부채꼴로 때워 구멍은 남기지 않는다.
+            for i in range(1, len(idx) - 1):
+                out.append((idx[0], idx[i], idx[i + 1]))
+            return out
+        cut = False
+        m = len(idx)
+        for k in range(m):
+            i0, i1, i2 = idx[(k - 1) % m], idx[k], idx[(k + 1) % m]
+            a, b, c = poly[i0], poly[i1], poly[i2]
+            if _cross(a, b, c) <= 0:              # 볼록 정점이 아니다
+                continue
+            if any(_inside(a, b, c, poly[j])
+                   for j in idx if j not in (i0, i1, i2)):
+                continue
+            out.append((i0, i1, i2))
+            idx.pop(k)
+            cut = True
+            break
+        if not cut:
+            for i in range(1, len(idx) - 1):
+                out.append((idx[0], idx[i], idx[i + 1]))
+            return out
+    out.append((idx[0], idx[1], idx[2]))
+    return out
+
+
+def _cross(a, b, c) -> float:
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+
+def _inside(a, b, c, p) -> bool:
+    d1, d2, d3 = _cross(a, b, p), _cross(b, c, p), _cross(c, a, p)
+    return d1 >= 0 and d2 >= 0 and d3 >= 0
+
+
+def simplify_poly(poly: list[tuple[float, float]],
+                  tol: float = 1e-4) -> list[tuple[float, float]]:
+    """동일선상·중복 점을 없앤다.
+
+    직선 구간을 균등 샘플링하면 세 점이 한 직선 위에 놓여 **면적 0 삼각형**이
+    생긴다. 매니폴드는 유지되지만 법선이 (0,0,0) 이 되고 파일만 커진다.
+    점 B 가 선분 A→C 에서 tol 보다 가까우면 B 를 버린다.
+    """
+    pts = [poly[0]]
+    for p in poly[1:]:
+        if math.dist(p, pts[-1]) > tol:
+            pts.append(p)
+    if len(pts) > 1 and math.dist(pts[0], pts[-1]) <= tol:
+        pts.pop()
+    if len(pts) < 3:
+        return pts
+
+    changed = True
+    while changed and len(pts) > 3:
+        changed = False
+        out = []
+        n = len(pts)
+        i = 0
+        while i < n:
+            a, b, c = pts[(i - 1) % n], pts[i], pts[(i + 1) % n]
+            base = math.dist(a, c)
+            # 삼각형 넓이 = |cross|/2 → 밑변 대비 높이 = |cross|/base
+            cr = abs(_cross(a, b, c))
+            if base > tol and cr / base < tol:
+                changed = True                 # b 는 a-c 직선 위 → 버린다
+            else:
+                out.append(b)
+            i += 1
+        if len(out) < 3:
+            return pts
+        pts = out
+    return pts
+
+
+def ring_xy(r: float, n: int, z: float, phase: float = 0.0) -> list[tuple[float, float, float]]:
+    """반지름 r 의 원 위 점 n개. 반시계."""
+    return [(r * math.cos(phase + 2 * math.pi * i / n),
+             r * math.sin(phase + 2 * math.pi * i / n), z) for i in range(n)]
+
+
+def annulus(mesh: Mesh, r_in: float, r_out: float, z0: float, z1: float,
+            n: int) -> None:
+    """중공 원통(도넛 기둥). 내경 r_in, 외경 r_out.
+
+    위상: genus 1. 오일러 표수 0.
+    """
+    if r_in >= r_out:
+        raise ValueError(f"내경({r_in})이 외경({r_out}) 이상이다")
+    if z1 < z0:
+        z0, z1 = z1, z0
+
+    oi = [mesh.vertex(*p) for p in ring_xy(r_out, n, z0)]
+    oo = [mesh.vertex(*p) for p in ring_xy(r_out, n, z1)]
+    ii = [mesh.vertex(*p) for p in ring_xy(r_in, n, z0)]
+    io = [mesh.vertex(*p) for p in ring_xy(r_in, n, z1)]
+
+    mesh.strip(oi, oo)                    # 바깥 옆면 (밖 향함)
+    mesh.strip(io, ii)                    # 안쪽 옆면 (안 향함 = 구멍 밖)
+    for i in range(n):
+        j = (i + 1) % n
+        mesh.quad(io[i], oo[i], oo[j], io[j])     # 윗면 +Z (안→밖→둘레)
+        mesh.quad(ii[i], ii[j], oi[j], oi[i])     # 아랫면 −Z
+
+
+def rect_poly(cx: float, cy: float, w: float, h: float,
+              ang: float = 0.0) -> list[tuple[float, float]]:
+    """중심 (cx,cy), 폭 w × 높이 h 의 직사각형을 ang 만큼 돌린 것. 반시계."""
+    ca, sa = math.cos(ang), math.sin(ang)
+    out = []
+    for dx, dy in ((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)):
+        out.append((cx + dx * ca - dy * sa, cy + dx * sa + dy * ca))
+    return out
