@@ -66,6 +66,10 @@ class CalcIn(BaseModel):
     gear_kind: Literal["spur", "bevel"] = "spur"
     gear_pitch_angle: float = Field(45, gt=0, lt=90)
 
+    # 크리프 (시간 의존 처짐)
+    creep_hours: float = Field(3, ge=0, le=1000)
+    creep_aging: float = Field(5, gt=0, le=10000)
+
     # 열수축
     warp_len: float = Field(320, gt=0)
     warp_dT: float = Field(35, ge=0)
@@ -106,6 +110,9 @@ def compute(inp: CalcIn) -> dict:
     corners = calc.corner_compare(inp.fillet_D, inp.fillet_d, inp.fillet_r,
                                   inp.fillet_mode, sig_allow, sec["S"],
                                   inp.beam_case, inp.span)
+    cr = calc.creep_deflection(bm["delta"], inp.creep_hours, inp.creep_aging,
+                               sigma=sigma_local)
+
     opt = calc.optimize(inp.shape, inp.dims, inp.line_w,
                         inp.beam_case, inp.load, inp.span)
     frac = calc.solid_fraction(inp.shape, inp.dims, inp.wall, inp.line_w, inp.infill)
@@ -133,12 +140,16 @@ def compute(inp: CalcIn) -> dict:
         "gear": gr,
         "bevel_min": bmt,
         "thermal": th,
+        "creep": cr,
         "charts": {
             "beam": calc.beam_diagram(inp.beam_case, inp.load, inp.span, E, sec["I"]),
             "buckling": calc.series_buckling(data.E_COMPRESSIVE, sec["I_min"], sec["A"],
                                              inp.end_cond, 10, max(400, inp.col_len * 2)),
             "kt": calc.kt_curve(inp.fillet_D, inp.fillet_d / inp.fillet_D, inp.fillet_mode),
             "gear_y": calc.gear_y_curve(12, 60),
+            "creep": calc.creep_curve(bm["delta"],
+                                      max(24.0, inp.creep_hours),
+                                      inp.creep_aging),
         },
     }
 

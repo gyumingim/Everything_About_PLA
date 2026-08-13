@@ -52,6 +52,7 @@ function payload() {
     gear_torque: num("i-gear_torque"), gear_z: num("i-gear_z"),
     gear_module: num("i-gear_module"), gear_face: num("i-gear_face"),
     gear_kind: $("i-gear_kind").value, gear_pitch_angle: num("i-gear_pitch_angle"),
+    creep_hours: num("i-creep_hours"), creep_aging: num("i-creep_aging"),
     warp_len: num("i-warp_len"), warp_dT: num("i-warp_dT"),
   };
 }
@@ -259,6 +260,29 @@ function renderResult(R) {
     card("굽힘응력 σ", f(b.sigma), "MPa", "공칭") +
     card("최대 처짐 δ", f(b.delta, 3), "mm", "순간 탄성값") +
     card("처짐 / 스팬", "1/" + f(num("i-span") / b.delta, 0), "", "L/δ");
+
+  /* 크리프 */
+  const cp = R.creep, cc = R.charts.creep;
+  const sev = cp.factor >= 1.5 ? "bad" : cp.factor >= 1.2 ? "warn" : "ok";
+  $("c-creep").innerHTML =
+    card("탄성 처짐 (t=0)", f(cp.delta_elastic, 3), "mm", "순간값") +
+    card(`${f(cp.hours, 2)} h 후 처짐`, f(cp.delta_t, 3), "mm", "크리프 포함", "hi") +
+    card("증가분", "+" + f(cp.increase, 3), "mm", `배율 ×${f(cp.factor, 3)}`, sev === "ok" ? "" : "hi") +
+    card("m (늘어진 지수)", f(cp.m, 3), "", "Kohlrausch") +
+    card("τ (특성시간)", fx(cp.tau / 3600), "h", `방치 ${f(cp.aging_h, 1)} h 기준`);
+
+  $("creep-warn").innerHTML = cp.warn.length
+    ? cp.warn.map(w => `<div class="chk warn-s"><div class="stripe"></div><div class="body">` +
+        `<div class="t">외삽 경고</div><div class="d">${esc(w)}</div></div></div>`).join("")
+    : `<div class="chk ok-s"><div class="stripe"></div><div class="body"><div class="t">측정 범위 안</div>` +
+      `<div class="d">시간·숙성·응력 모두 논문 측정 범위 안입니다.</div></div></div>`;
+
+  chart("ch-creep", {
+    series: [{ x: cc.x, y: cc.y, type: "area", color: C("--crit"), label: "δ(t)" }],
+    xLabel: "하중 유지 시간 h (로그)", yLabel: "처짐 mm", xLog: true,
+    hlines: [{ y: cp.delta_elastic, label: "탄성 처짐", color: C("--cool") }],
+    vlines: [{ x: Math.max(cp.hours, 1 / 60), label: "설정 시간", color: C("--accent") }],
+  });
 
   chart("ch-moment", {
     series: [{ x: R.charts.beam.x, y: R.charts.beam.M, type: "area", color: C("--accent") }],

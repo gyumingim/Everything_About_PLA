@@ -706,3 +706,103 @@ def series_buckling(E: float, I: float, A: float, end: str,
         xs.append(L)
         ys.append(euler_buckling(E, I, L, end, A)["P_cr"])
     return {"x": xs, "y": ys}
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# 크리프 — Kohlrausch 늘어진 지수 (stretched exponential)
+#   J(t) = J0 · exp((t/τ)^m)          Fischbach & Weinberg 2023
+#   처짐은 컴플라이언스에 비례하므로  δ(t) = δ_elastic · J(t)/J0
+# ─────────────────────────────────────────────────────────────────────────
+
+# 숙성시간 te[h] → (m, τ[s]).  출력 직후일수록 τ 가 작아 빨리 처진다
+CREEP_AGING = [
+    (1.25, 0.35, 1.09e5),
+    (2.5, 0.36, 1.40e5),
+    (5.0, 0.35, 2.38e5),
+    (10.0, 0.35, 4.19e5),
+    (20.0, 0.34, 7.58e5),
+]
+CREEP_VALID_H = 24.0        # 이 이상 외삽 금지 (data.CREEP_J limits 참조)
+CREEP_SIGMA_TEST = 4.8      # MPa — 측정 응력
+
+
+def creep_params(aging_h: float) -> tuple:
+    """숙성시간(h)에 대한 (m, τ).  표 밖이면 양 끝값으로 고정한다.
+
+    τ 는 te 에 대해 거의 선형이 아니라 멱함수적으로 늘어나므로
+    표 안에서는 log-log 선형보간한다.
+    """
+    rows = CREEP_AGING
+    if aging_h <= rows[0][0]:
+        return rows[0][1], rows[0][2]
+    if aging_h >= rows[-1][0]:
+        return rows[-1][1], rows[-1][2]
+    for i in range(len(rows) - 1):
+        t0, m0, tau0 = rows[i]
+        t1, m1, tau1 = rows[i + 1]
+        if t0 <= aging_h <= t1:
+            f = (math.log(aging_h) - math.log(t0)) / (math.log(t1) - math.log(t0))
+            m = m0 + (m1 - m0) * f
+            tau = math.exp(math.log(tau0) + (math.log(tau1) - math.log(tau0)) * f)
+            return m, tau
+    return rows[-1][1], rows[-1][2]
+
+
+def creep_factor(hours: float, aging_h: float = 5.0) -> dict:
+    """t 시간 뒤 컴플라이언스 배율 J(t)/J0.
+
+    hours    : 하중 유지 시간 [h]
+    aging_h  : 출력 후 하중 걸기까지 방치한 시간 [h] (물리적 숙성)
+    """
+    if hours < 0:
+        raise ValueError("시간은 음수일 수 없다")
+    m, tau = creep_params(aging_h)
+    t = hours * 3600.0
+    factor = math.exp((t / tau) ** m) if t > 0 else 1.0
+    warn = []
+    if hours > CREEP_VALID_H:
+        warn.append(
+            f"{CREEP_VALID_H:.0f} h 초과 외삽입니다. 논문 170 h 실측과 모델이 "
+            f"어긋나므로(2.53배 vs 1.79배) 이 값을 쓰지 마십시오"
+        )
+    if aging_h < CREEP_AGING[0][0]:
+        warn.append(f"숙성 {CREEP_AGING[0][0]} h 미만은 측정 범위 밖 — 가장 불리한 값으로 고정했습니다")
+    if aging_h > CREEP_AGING[-1][0]:
+        warn.append(f"숙성 {CREEP_AGING[-1][0]} h 초과는 측정 범위 밖 — 끝값으로 고정했습니다(실제는 더 유리)")
+    return {"factor": factor, "m": m, "tau": tau, "hours": hours,
+            "aging_h": aging_h, "warn": warn}
+
+
+def creep_deflection(delta_elastic: float, hours: float, aging_h: float = 5.0,
+                     sigma: float = None) -> dict:
+    """탄성 처짐 → t 시간 뒤 처짐.
+
+    sigma 를 주면 측정 응력(4.8 MPa) 대비 얼마나 외삽했는지 경고한다.
+    PLA 는 비선형 점탄성이라 응력이 높으면 실제 처짐은 이보다 크다.
+    """
+    cf = creep_factor(hours, aging_h)
+    delta_t = delta_elastic * cf["factor"]
+    warn = list(cf["warn"])
+    if sigma is not None and sigma > CREEP_SIGMA_TEST:
+        warn.append(
+            f"측정 응력 {CREEP_SIGMA_TEST} MPa 의 {sigma / CREEP_SIGMA_TEST:.1f} 배로 "
+            f"외삽했습니다. 비선형 점탄성이라 실제 처짐은 이보다 큽니다(하한값)"
+        )
+    return {"delta_elastic": delta_elastic, "delta_t": delta_t,
+            "increase": delta_t - delta_elastic,
+            "factor": cf["factor"], "m": cf["m"], "tau": cf["tau"],
+            "hours": hours, "aging_h": aging_h, "warn": warn}
+
+
+def creep_curve(delta_elastic: float, hours_max: float = 24.0,
+                aging_h: float = 5.0, n: int = 80) -> dict:
+    """δ(t) 곡선.  log 간격이라 초반 급상승이 보인다."""
+    t_min = 1.0 / 60.0          # 1분
+    hours_max = max(hours_max, t_min * 2)
+    xs, ys = [], []
+    for i in range(n):
+        f = i / (n - 1)
+        h = math.exp(math.log(t_min) + (math.log(hours_max) - math.log(t_min)) * f)
+        xs.append(h)
+        ys.append(delta_elastic * creep_factor(h, aging_h)["factor"])
+    return {"x": xs, "y": ys, "aging_h": aging_h}

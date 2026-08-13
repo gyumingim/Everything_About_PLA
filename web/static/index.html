@@ -66,6 +66,11 @@
       <div class="fld"><label for="i-gear_pitch_angle">피치원추각 <span class="u">deg</span></label><input type="number" id="i-gear_pitch_angle" value="45" min="1" max="89" step="1"></div>
     </div></details>
 
+    <details class="grp"><summary>크리프 — 시간 의존 처짐</summary><div class="fieldset">
+      <div class="fld"><label for="i-creep_hours">하중 유지 <span class="u">h</span></label><input type="number" id="i-creep_hours" value="3" min="0" max="1000" step="0.5"></div>
+      <div class="fld"><label for="i-creep_aging">출력 후 방치 <span class="u">h</span></label><input type="number" id="i-creep_aging" value="5" min="0.1" max="10000" step="1"></div>
+    </div></details>
+
     <details class="grp"><summary>열수축 · 워핑</summary><div class="fieldset">
       <div class="fld"><label for="i-warp_len">부품 길이 <span class="u">mm</span></label><input type="number" id="i-warp_len" value="320" min="1" step="10"></div>
       <div class="fld"><label for="i-warp_dT">냉각 ΔT <span class="u">K</span></label><input type="number" id="i-warp_dT" value="35" min="0" step="5"></div>
@@ -91,6 +96,13 @@
         <div class="chartbox"><h4>굽힘 모멘트 선도</h4><canvas id="ch-moment"></canvas></div>
         <div class="chartbox"><h4>처짐 선도 (아래가 +)</h4><canvas id="ch-defl"></canvas></div>
       </div></section>
+
+    <section><div class="sec-h"><h2>크리프 — 시간이 지나면 얼마나 더 처지나</h2><span class="tag t-meas">실측 기반</span><span class="tag t-model">외삽 주의</span></div>
+      <p class="note">PLA는 하중을 계속 받으면 <strong>탄성 처짐보다 계속 더 처집니다</strong>. Kohlrausch 늘어진 지수 <span class="mono">J(t) = J₀·exp((t/τ)^m)</span>. <strong>τ는 출력 후 방치 시간에 좌우</strong>돼서, 뽑자마자 하중을 걸면 훨씬 빨리 처집니다. 출처: Fischbach &amp; Weinberg 2023, arXiv:2302.11240 (오픈액세스, 순수 PLA, n=5).</p>
+      <div class="cards" id="c-creep"></div>
+      <div id="creep-warn"></div>
+      <div class="chartbox" style="margin-top:14px"><h4>처짐 δ(t) — 가로축 로그 시간</h4><canvas id="ch-creep"></canvas></div>
+    </section>
 
     <section><div class="sec-h"><h2>응력 분포</h2><span class="tag t-calc">σ = M(x)·y/I</span><span class="tag t-meas">보 이론 정확해</span></div>
       <p class="note">보 전체에서 <strong>어디에 응력이 몰리는지</strong>를 색으로 봅니다. 흰 점선이 <strong>크리프 한계 10 MPa 등고선</strong>입니다. FEA가 아니라 보 이론 정확해라 <strong>필렛·구멍 같은 응력집중은 포함되지 않습니다</strong>.</p>

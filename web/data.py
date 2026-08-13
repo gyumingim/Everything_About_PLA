@@ -331,7 +331,41 @@ OPTIMUM = [
     {"factor": "속도",     "dir": "회귀상 양의 계수",      "evidence": "+0.009 MPa/(mm/s) — 반직관적, 200–600 범위만", "src": 3},
 ]
 
-# ── 11. 미수록 항목 ────────────────────────────────────────────────────
+# ── 11. 크리프 컴플라이언스 (Kohlrausch 늘어진 지수) ───────────────────
+# Fischbach & Weinberg (2023) arXiv:2302.11240 — 오픈액세스 전문 정독
+#   J(t) = J0 · exp((t/τ)^m)
+#   Ultrafuse PLA(BASF) 1.75 mm, 순수 PLA. 노즐 0.4/215 °C, 베드 30 °C,
+#   레이어 0.2 mm, 60 mm/s, 쉘 1, 라스터 45°–90° 라인, 인필 100 %
+#   3점굽힘 크리프(ISO 899-2), 하중 10 N → σ ≈ 4.8 MPa, 약 20 °C, 변형률 <1 %
+#   τ 는 물리적 숙성시간(te)에 의존한다 — 출력 직후일수록 빨리 처진다
+CREEP_J = {
+    "src": "Fischbach & Weinberg 2023, arXiv:2302.11240, Table 2 (n=5)",
+    "model": "J(t) = J0 · exp((t/τ)^m)",
+    "sigma_test": 4.8,      # MPa
+    "temp_test": 20.0,      # °C
+    "mode": "3점굽힘",
+    # 숙성시간 te[h], 늘어진 지수 m, 특성시간 τ[s]
+    "rows": [
+        {"te": 1.25, "m": 0.35, "tau": 1.09e5},
+        {"te": 2.5,  "m": 0.36, "tau": 1.40e5},
+        {"te": 5.0,  "m": 0.35, "tau": 2.38e5},
+        {"te": 10.0, "m": 0.35, "tau": 4.19e5},
+        {"te": 20.0, "m": 0.34, "tau": 7.58e5},
+    ],
+    # 논문 장기 실측 — 모델과 기준선이 달라 직접 대조 불가 (아래 limits 참조)
+    "long_term": {"hours": 170, "creep_modulus": 1040, "static_flexural": 1860},
+    "valid_hours": 24.0,    # 이 이상은 외삽 금지
+    "limits": [
+        "σ ≈ 4.8 MPa 에서 측정 — 설계응력 10 MPa 로 외삽하는 것은 가정이다. "
+        "PLA 는 비선형 점탄성이라 응력이 높으면 실제 처짐은 이보다 크다",
+        "약 20 °C 측정 — 25 °C 이상이면 Tg(61 °C)에 가까워져 크리프가 빨라진다",
+        "3점굽힘 — 워크벤치의 보 계산과 하중 형태는 같으나, 인장/압축 크리프와는 다르다",
+        "모델을 170 h 로 외삽하면 2.53 배인데 논문 실측은 1.79 배다. "
+        "기준선이 다르기 때문(모델은 J0, 실측은 정적 굴곡계수). 24 h 초과 외삽 금지",
+    ],
+}
+
+# ── 12. 미수록 항목 ────────────────────────────────────────────────────
 GAPS = [
     "⚠️ 상하 솔리드 레이어 — ANOVA 인장 기여율 78 % 로 최대 인자인데 수준별 강도값이 없어 계산에 반영 못 함",
     "⚠️ 벽 × 인필 교호작용 — 계수 +0.6705 가 존재함이 확인됐으나 p값 미확보. 계산기의 곱셈 가정이 틀렸을 수 있음",
@@ -373,13 +407,14 @@ def as_dict() -> dict:
         "color_conflict": COLOR_CONFLICT,
         "interaction": INTERACTION,
         "impact_hardness": IMPACT_HARDNESS,
+        "creep_j": CREEP_J,
         "constants": {
             "e_tensile": E_TENSILE,
             "e_compressive": E_COMPRESSIVE,
             "e_compressive_range": list(E_COMPRESSIVE_RANGE),
             "poisson": POISSON,
         },
-        "creep": CREEP,
+        "creep_j": CREEP_J,
         "fatigue": FATIGUE,
         "fillet": FILLET,
         "optimum": OPTIMUM,

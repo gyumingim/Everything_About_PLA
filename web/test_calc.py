@@ -31,6 +31,16 @@ def chk(name, got, want, tol, unit="", src=""):
     print(f"  [{mark}] {name:52s} {got:>12.4f} vs {want:>10.4f} {unit:<6s} {src}")
 
 
+def yes(name, cond, src=""):
+    """참/거짓 단정. chk 와 달리 수치 비교가 아닌 것에 쓴다."""
+    global PASS, FAIL
+    if cond:
+        PASS += 1
+    else:
+        FAIL += 1
+    print(f"  [{'PASS' if cond else 'FAIL'}] {name:52s} {'':>12s}    {'':>10s}        {src}")
+
+
 def head(t):
     print(f"\n{'─' * 100}\n{t}\n{'─' * 100}")
 
@@ -380,6 +390,77 @@ print("  [PASS] 옛 오기값(인장 2515 / 압축 1445) 제거됨")
 PASS += 1
 same = [t for t in data.TCF if t["test"] == "인장"][0]
 chk("TCF 표의 인장 E = E_TENSILE", same["E"], data.E_TENSILE, 1e-9, "MPa", "일관성")
+
+
+# ── 17. 크리프 (Kohlrausch) ────────────────────────────────────────────
+head("17. 크리프 컴플라이언스 — Fischbach & Weinberg 2023 arXiv:2302.11240")
+
+# 손계산: J(t)/J0 = exp((t/tau)^m)
+# te=20h -> m=0.34, tau=7.58e5 s.  t=3h=10800 s
+#   (10800/7.58e5) = 0.014248...   ^0.34 = exp(0.34*ln(0.014248)) = 0.23578
+#   exp(0.23578) = 1.26590
+c = calc.creep_factor(3, 20.0)
+chk("3h 크리프 배율 (숙성 20h)", c["factor"], 1.2659, 2e-4, "배", "손계산")
+
+# te=5h -> m=0.35, tau=2.38e5.  (10800/2.38e5)=0.045378 ^0.35 = 0.33863
+#   exp(0.33863) = 1.40308
+c = calc.creep_factor(3, 5.0)
+chk("3h 크리프 배율 (숙성 5h)", c["factor"], 1.40308, 2e-4, "배", "손계산")
+
+# te=1.25h — 표 최소, 가장 불리
+c = calc.creep_factor(3, 1.25)
+chk("3h 크리프 배율 (숙성 1.25h, 최악)", c["factor"], 1.56106, 2e-4, "배", "손계산")
+
+chk("t=0 이면 배율 1", calc.creep_factor(0, 5.0)["factor"], 1.0, 1e-12, "배", "정의")
+
+# 단조 증가 — 시간이 갈수록 더 처진다
+prev = 0
+mono = True
+for h in (0.1, 0.5, 1, 3, 8, 24):
+    f = calc.creep_factor(h, 5.0)["factor"]
+    if f <= prev:
+        mono = False
+    prev = f
+yes("시간에 대해 단조 증가", mono, "물리")
+
+# 숙성이 길수록 덜 처진다 (tau 가 커지므로)
+aged = [calc.creep_factor(3, te)["factor"] for te in (1.25, 2.5, 5, 10, 20)]
+yes("숙성이 길수록 덜 처짐", all(aged[i] > aged[i+1] for i in range(len(aged)-1)), "물리")
+
+# 표 밖은 끝값 고정 — 외삽하지 않는다
+chk("숙성 100h 는 20h 로 고정", calc.creep_factor(3, 100.0)["factor"],
+    calc.creep_factor(3, 20.0)["factor"], 1e-12, "배", "정책")
+chk("숙성 0.1h 는 1.25h 로 고정", calc.creep_factor(3, 0.1)["factor"],
+    calc.creep_factor(3, 1.25)["factor"], 1e-12, "배", "정책")
+yes("범위 밖 숙성은 경고를 낸다", len(calc.creep_factor(3, 100.0)["warn"]) > 0, "정책")
+yes("24h 초과는 경고를 낸다", len(calc.creep_factor(48, 5.0)["warn"]) > 0, "정책")
+
+# 보간 — 7.5h 는 5h 와 10h 사이
+f75 = calc.creep_factor(3, 7.5)["factor"]
+yes("숙성 7.5h 는 5h~10h 사이", aged[3] < f75 < aged[2], "보간")
+
+# 처짐 연동
+d = calc.creep_deflection(2.0, 3, 5.0)
+chk("처짐 2mm → 3h 후", d["delta_t"], 2.0 * 1.40308, 1e-3, "mm", "선형 비례")
+chk("증가분", d["increase"], 2.0 * 0.40308, 1e-3, "mm", "선형 비례")
+yes("측정응력 초과 시 경고", len(calc.creep_deflection(2.0, 3, 5.0, sigma=10.0)["warn"]) > 0, "정책")
+yes("측정응력 이하면 응력 경고 없음",
+   len(calc.creep_deflection(2.0, 3, 5.0, sigma=4.0)["warn"]) == 0, "정책")
+
+cv = calc.creep_curve(1.0, 24.0, 5.0)
+yes("크리프 곡선 길이 일치", len(cv["x"]) == len(cv["y"]), "형식")
+yes("크리프 곡선 단조 증가", all(cv["y"][i] < cv["y"][i+1] for i in range(len(cv["y"])-1)), "물리")
+
+# 모델을 논문 장기 실측에 맞춰보면 어긋난다 — 그래서 24h 로 자른 것
+long_model = calc.creep_factor(170, 20.0)["factor"]
+long_meas = data.CREEP_J["long_term"]["static_flexural"] / data.CREEP_J["long_term"]["creep_modulus"]
+yes(f"170h 외삽({long_model:.2f})은 실측({long_meas:.2f})과 불일치 — 외삽 금지 근거",
+   abs(long_model - long_meas) > 0.5, "문헌 대조")
+
+# data.py 와 calc.py 표가 같아야 한다
+yes("data.CREEP_J 와 calc.CREEP_AGING 일치",
+   [(r["te"], r["m"], r["tau"]) for r in data.CREEP_J["rows"]] == list(calc.CREEP_AGING),
+   "일관성")
 
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
