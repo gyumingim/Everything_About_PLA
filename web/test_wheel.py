@@ -260,8 +260,10 @@ yes(f"좌굴에 압축 E 1370.2 사용 (인장 2388.8 이면 {pcr_tensile:.0f} N
     and abs(s["check"]["buckling"]["P_cr"] - pcr_tensile) > 1.0, "docs/07 §7")
 
 # 기하 성립 검사
-tight = wheel.derive(od=200, width=40, bore=20, spokes=24, load=490.5)
-yes("스포크가 겹치면 경고한다", len(tight["geometry_warn"]) > 0, "형상 검사")
+# 허브비 0.55 적용 후에는 자동 치수로는 잘 안 겹친다. 두께를 강제로 키워 확인한다
+tight = wheel.derive(od=200, width=40, bore=20, spokes=60, spoke_t=8.0, load=490.5)
+yes("스포크가 겹치면 경고한다", any("겹친다" in w for w in tight["geometry_warn"]),
+    f"gap_hub = {tight['dims']['gap_hub']:.2f} mm")
 yes("여유 있으면 경고 없다", len(s["geometry_warn"]) == 0, "형상 검사")
 chk("허브 간격 = 2πr/N − 뿌리폭",
     d["gap_hub"], 2 * math.pi * d["r_hub"] / 8 - d["root_w"], 1e-9, "mm", "정의")
@@ -270,7 +272,7 @@ chk("허브 간격 = 2πr/N − 뿌리폭",
 for bad_kw, why in (
         (dict(od=200, width=40, bore=250, spokes=8), "축이 외경보다 큼"),
         (dict(od=200, width=40, bore=20, spokes=2), "스포크 2개"),
-        (dict(od=50, width=40, bore=30, spokes=8), "스포크 자리 없음"),
+        (dict(od=100, width=40, bore=90, spokes=8), "스포크 자리 없음"),
         (dict(od=-1, width=40, bore=20, spokes=8), "외경 음수")):
     try:
         wheel.derive(**bad_kw)
@@ -413,20 +415,122 @@ i_new = cat2.vertex(0, 0, 0)
 yes("concat 후 vertex() 가 기존 정점을 재사용하지 않는다",
     i_new == len(cat2.v) - 1, "인덱스 무효화")
 
-# 스포크가 서로 닿는 구성 — 675개 쓸기에서 실제로 걸렸던 두 케이스
-for od, wd, bo, sp in ((300, 40, 20, 32), (400, 80, 20, 32)):
-    bb = wheel.build(wheel.derive(od=od, width=wd, bore=bo, spokes=sp, load=490.5))
-    yes(f"스포크 닿는 구성 od{od} n{sp} 워터타이트",
+# 스포크가 서로 닿는 구성 — 정점 병합이 비매니폴드를 만들던 회귀 케이스.
+# 허브비 교정 후에는 두께를 강제해야 겹친다.
+for od, wd, bo, sp, st in ((300, 40, 20, 60, 10.0), (400, 80, 20, 60, 12.0)):
+    sw0 = wheel.derive(od=od, width=wd, bore=bo, spokes=sp, spoke_t=st, load=490.5)
+    bb = wheel.build(sw0)
+    yes(f"스포크 닿는 구성 od{od} n{sp} t{st:.0f} 워터타이트",
         bb["total"]["watertight"],
         " / ".join(p for r in bb["report"].values() for p in r["problems"]) or "회귀 방지")
+    yes(f"  그 구성은 겹침 경고를 낸다 (gap {sw0['dims']['gap_hub']:.1f} mm)",
+        any("겹친다" in w for w in sw0["geometry_warn"]), "메시는 유효해도 설계는 의도와 다르다")
 
-# 그런 구성은 형상 경고를 반드시 낸다
-sw = wheel.derive(od=300, width=40, bore=20, spokes=32, load=490.5)
-yes("스포크가 겹치면 경고로 알린다", any("겹친다" in w for w in sw["geometry_warn"]),
-    "메시는 유효해도 설계는 의도와 다르다")
+sw = wheel.derive(od=300, width=40, bore=20, spokes=60, spoke_t=10.0, load=490.5)
 
 t7, _ = parse_stl(wheel.to_stl(wheel.build(sw), "all"))
 yes("겹치는 구성의 STL 도 법선 일관", stl_normals_ok(t7) == 0, "출력 가능")
+
+
+
+# ══════════════════════════════════════════════════════════════════════
+head("8. 2026-08-13 정정 — 약축 굽힘 · n_eff 연속 · 문헌 비율")
+
+# ── 8-1. 편심 굽힘은 약축이다 (이전 코드는 강축 S 를 썼다) ────────────
+t8, w8, L8, P8 = 4.8, 40.0, 71.0, 490.5
+sec8 = calc.section_props("rect", [t8, w8])
+chk("I 강축 = t·w³/12", sec8["I"], t8 * w8 ** 3 / 12, 1e-9, "mm⁴", "정의")
+chk("I_min 약축 = w·t³/12", sec8["I_min"], w8 * t8 ** 3 / 12, 1e-9, "mm⁴", "정의")
+S_min8 = sec8["I_min"] / (t8 / 2)
+chk("S_min = I_min/(t/2)", S_min8, 153.6, 1e-9, "mm³", "손계산")
+chk("강축/약축 단면계수 비", sec8["S"] / S_min8, 8.3333, 1e-4, "배", "1280/153.6")
+
+ck8 = wheel.check_spoke(t8, L8, w8, P8, "bottom", t8 * 0.5, 3, 20, 100, 3)
+chk("직응력 = P/A", ck8["sigma_direct"], P8 / (t8 * w8), 1e-9, "MPa", "정의")
+# e=t/2 이면  σ_b = M/S_min = P(t/2)/(w·t²/6) = 3P/(w·t) = 3×직응력
+chk("편심굽힘 = 3P/(w·t) = 직응력의 3배", ck8["sigma_bend"], 3 * P8 / (w8 * t8),
+    1e-9, "MPa", "손계산 — e=t/2 대입")
+chk("  같은 값을 배율로 확인", ck8["sigma_bend"] / ck8["sigma_direct"], 3.0, 1e-9, "배", "항등식")
+yes("약축을 쓰므로 강축 결과(0.92 MPa)가 아니다",
+    abs(ck8["sigma_bend"] - P8 * (t8 / 2) / sec8["S"]) > 6.0, "회귀 방지 — 8.33배 과소평가였다")
+chk("검사에 쓰는 S_min 이 손계산과 일치", ck8["S_min"], S_min8, 1e-9, "mm³", "일관성")
+
+# 처짐도 같은 모멘트 모델이어야 한다 — 일정 모멘트 외팔보 δ = ML²/(2EI)
+E8 = ck8["material"]["E"]
+d_hand = (P8 * t8 / 2) * L8 ** 2 / (2 * E8 * sec8["I_min"])
+chk("크리프 탄성처짐 = M·L²/(2·E·I_min)", ck8["creep"]["delta_elastic"], d_hand,
+    1e-9, "mm", "손계산 — 편심 축하중은 모멘트가 일정")
+
+# 좌굴도 약축
+pcr8 = math.pi ** 2 * 1370.2 * sec8["I_min"] / L8 ** 2
+chk("좌굴도 약축 I_min 사용", ck8["buckling"]["P_cr"], pcr8, 1e-6, "N", "π²E_c·I_min/L²")
+
+# 검사 4종이 전부 있는가 (이전엔 크리프·피로가 판정에 없었다)
+names8 = [t["name"] for t in ck8["tests"]]
+yes("검사에 피로가 들어있다", any("피로" in n for n in names8), "1회전 = 1사이클")
+yes("검사에 크리프 처짐 성립조건이 들어있다", any("처짐" in n for n in names8),
+    "이전엔 계산만 하고 판정에 안 넣었다")
+chk("bottom 모드 검사 수", float(len(ck8["tests"])), 4.0, 0, "종", "응력·피로·좌굴·처짐")
+chk("top 모드 검사 수 (좌굴 제외)",
+    float(len(wheel.check_spoke(t8, L8, w8, P8, "top", 2.4, 3, 20, 100, 3)["tests"])),
+    3.0, 0, "종", "인장이라 좌굴 없음")
+
+# ── 8-2. n_eff 는 연속이어야 한다 ────────────────────────────────────
+prev8 = None
+jump = 0
+for n in range(6, 61):
+    ne = wheel.derive(od=300, width=40, bore=20, spokes=n, load=490.5)["load"]["n_eff"]
+    if prev8 is not None and prev8 > 0 and (ne - prev8) / prev8 > 0.2:
+        jump += 1
+    prev8 = ne
+chk("스포크 6→60개에서 n_eff 급점프 횟수", float(jump), 0.0, 0, "회",
+    "round() 를 쓰면 12→16개에서 하중이 2배 뛴다")
+chk("n_eff = spokes·contact/360 (36개, 40°)",
+    wheel.derive(od=300, width=40, bore=20, spokes=36, load=490.5)["load"]["n_eff"],
+    36 * 40 / 360, 1e-12, "개", "정의")
+chk("n_eff 하한 1.0 (스포크 3개, 접지 40°)",
+    wheel.derive(od=300, width=40, bore=20, spokes=3, load=490.5)["load"]["n_eff"],
+    1.0, 1e-12, "개", "1개 미만은 물리적으로 없다")
+w8b = wheel.derive(od=300, width=40, bore=20, spokes=36, load=490.5)
+chk("최악판 하중 = 전량", w8b["load"]["per_spoke_worst"], 490.5, 1e-9, "N", "n_eff=1")
+
+# ── 8-3. 문헌 유도 비율 ──────────────────────────────────────────────
+for od8 in (200, 400, 610):
+    s8 = wheel.derive(od=od8, width=40, bore=20, spokes=24, load=490.5)
+    d8 = s8["dims"]
+    chk(f"od{od8}: 전단밴드 = 외경의 3.0 %", d8["band_t"], od8 * 0.030, 0.05, "mm",
+        "실측 4사례 2.9–3.6 % 수렴")
+    chk(f"od{od8}: 허브 외경 = 외경의 55 %", d8["r_hub"] * 2 / od8, 0.55, 0.02, "",
+        "실측 0.625–0.642 + 특허 자유경간 15–25 %")
+    span8 = d8["spoke_len"] / od8
+    yes(f"od{od8}: 자유경간 {span8 * 100:.1f} % 가 특허 15–25 % 안",
+        0.15 <= span8 <= 0.25, "US11179969B2")
+
+# 트레드 — 문헌 0.41 % 는 소구경에서 출력 불가라 하한을 뒀다
+s610 = wheel.derive(od=610, width=40, bore=20, spokes=24, load=490.5)
+chk("od610 트레드 = 1.0 % (하한 미적용 구간)", s610["dims"]["tread_t"], 6.0, 0.05, "mm",
+    "상한 6.0 mm 로 잘린다")
+s150 = wheel.derive(od=150, width=40, bore=20, spokes=24, load=490.5)
+chk("od150 트레드 = 하한 1.2 mm", s150["dims"]["tread_t"], 1.5, 0.05, "mm",
+    "0.010×150 = 1.5 > 하한 1.2")
+s100 = wheel.derive(od=100, width=30, bore=10, spokes=12, load=490.5)
+chk("od100 트레드 = 하한 1.2 mm", s100["dims"]["tread_t"], 1.2, 0.05, "mm",
+    "0.010×100 = 1.0 < 하한 1.2 → 클램프")
+
+# hub_ratio 를 직접 지정할 수 있는가
+s_hr = wheel.derive(od=200, width=40, bore=20, spokes=12, hub_ratio=0.40, load=490.5)
+chk("hub_ratio 0.40 지정이 반영된다", s_hr["dims"]["r_hub"] * 2 / 200, 0.40, 0.02, "", "입력")
+yes("허브가 작아지면 스포크가 길어진다",
+    s_hr["dims"]["spoke_len"] > wheel.derive(od=200, width=40, bore=20, spokes=12,
+                                             load=490.5)["dims"]["spoke_len"], "기하")
+
+# 유도 근거가 전부 문자열로 남는가 — 근거없는 것은 그렇게 적혀야 한다
+sb = wheel.derive(od=200, width=40, bore=20, spokes=12, load=490.5)["basis"]
+keys8 = {b["key"] for b in sb}
+yes("자동 유도 4종이 전부 근거를 남긴다",
+    {"tread_t", "band_t", "hub_t", "spoke_t"} <= keys8, " · ".join(sorted(keys8)))
+yes("필렛은 FDM 근거 없음이라고 명시한다",
+    any(b["key"] == "fillet" and "근거 없음" in b["src"] for b in sb), "docs/07 [19]")
 
 
 head(f"결과:  통과 {PASS}  실패 {FAIL}")

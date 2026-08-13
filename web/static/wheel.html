@@ -29,7 +29,7 @@
   <p class="eyebrow">FDM · PLA + TPU · Parametric NPT wheel</p>
   <h1>파라메트릭 비공기압 휠 생성기</h1>
   <p class="lede">변수를 넣으면 형상이 나오고, 같은 화면에서 <strong>그 하중을 버티는지</strong>까지 검사합니다.
-    빈 칸은 자동으로 채우며 그 근거를 아래에 남깁니다. 메시는 <span class="mono">test_wheel.py</span> 89건이
+    빈 칸은 자동으로 채우며 그 근거를 아래에 남깁니다. 메시는 <span class="mono">test_wheel.py</span> 135건이
     해석해·독립 STL 파서와 대조합니다. <a href="/">← 구조 워크벤치</a></p>
   <div class="caveat"><p><strong>하중 분배는 가정입니다.</strong> 실제 NPT 는 부정정 구조라 스포크마다 받는 힘이 다릅니다.
     여기서는 접지각 안의 스포크만 균등하게 받는다고 봤고, 편심 e = 두께/2 도 가정입니다.
@@ -46,15 +46,20 @@
       <div class="fld"><label for="i-bore">축 구멍 <span class="u">mm</span></label><input type="number" id="i-bore" value="20" min="2" step="1"></div>
       <div class="fld"><label for="i-spokes">스포크 수 <span class="u">개</span></label><input type="number" id="i-spokes" value="8" min="3" max="120" step="1"></div>
       <div class="fld"><label for="i-spoke_curve">스포크 곡률 <span class="u">deg</span></label><input type="number" id="i-spoke_curve" value="0" min="-120" max="120" step="5"></div>
+      <div class="fld"><label for="i-hub_ratio">허브비 <span class="u">허브⌀/외경</span></label><input type="number" id="i-hub_ratio" value="0.55" min="0.1" max="0.9" step="0.05"></div>
     </div></details>
 
     <details class="grp" open><summary>하중</summary><div class="fieldset">
       <div class="fld"><label for="i-load">휠 1개 하중 <span class="u">N</span></label><input type="number" id="i-load" value="490.5" min="0" step="10"></div>
       <div class="fld full"><label for="i-mode">스포크 작동 방식</label>
         <select id="i-mode">
-          <option value="bottom">Bottom-loader — 아래 스포크 압축 (좌굴 검사)</option>
+          <option value="bottom">Bottom-loader — 아래 스포크 압축 (좌굴 검사, 보수적)</option>
           <option value="top">Top-loader — 위 스포크 인장 (좌굴 없음)</option>
         </select></div>
+      <p class="note" style="grid-column:1/-1;margin:2px 0 0;font-size:11.5px">
+        문헌(arXiv 2103.03637, <span class="mono">docs/05</span> §37)은 Tweel류 스포크 휠을
+        <strong>top-loader</strong>로 봅니다 — 압축측은 좌굴하고 <strong>인장측이 전단밴드로 하중을 전달</strong>.
+        다만 승용차급 PU 스포크 기준이고 FEA만입니다. 기본값은 보수적인 bottom 입니다.</p>
       <div class="fld"><label for="i-contact_deg">접지각 <span class="u">deg</span></label><input type="number" id="i-contact_deg" value="40" min="1" max="180" step="5"></div>
     </div></details>
 
@@ -69,7 +74,7 @@
     <details class="grp"><summary>출력 조건</summary><div class="fieldset">
       <div class="fld"><label for="i-infill">인필 <span class="u">%</span></label><input type="number" id="i-infill" value="100" min="0" max="100" step="5"></div>
       <div class="fld"><label for="i-wall">벽 개수</label><input type="number" id="i-wall" value="3" min="1" max="12" step="1"></div>
-      <div class="fld"><label for="i-hours">하중 유지 <span class="u">h</span></label><input type="number" id="i-hours" value="3" min="0" step="0.5"></div>
+      <div class="fld"><label for="i-hours">하중 유지 <span class="u">h</span></label><input type="number" id="i-hours" value="3" min="0" max="24" step="0.5"></div>
       <div class="fld"><label for="i-aging">출력 후 방치 <span class="u">h</span></label><input type="number" id="i-aging" value="20" min="0.1" step="1"></div>
       <div class="fld"><label for="i-build_x">빌드 X <span class="u">mm</span></label><input type="number" id="i-build_x" value="256" min="10" step="10"></div>
       <div class="fld"><label for="i-build_y">빌드 Y <span class="u">mm</span></label><input type="number" id="i-build_y" value="256" min="10" step="10"></div>

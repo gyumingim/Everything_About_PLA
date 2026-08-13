@@ -187,11 +187,12 @@ class WheelIn(BaseModel):
     band_t: float | None = Field(None, gt=0, le=200)
     tread_t: float | None = Field(None, gt=0, le=200)
     spoke_curve: float = Field(0, ge=-120, le=120, description="스포크 곡률 [deg]")
+    hub_ratio: float = Field(0.55, gt=0.05, lt=0.95, description="허브 외경 / 휠 외경")
     fillet: float | None = Field(None, ge=0, le=100)
     load: float = Field(490.5, ge=0, le=1e5, description="휠 1개가 받는 하중 [N]")
     mode: Literal["bottom", "top"] = "bottom"
     contact_deg: float = Field(40, gt=0, le=180)
-    hours: float = Field(3, ge=0, le=1000)
+    hours: float = Field(3, ge=0, le=24, description="24 h 초과는 크리프 외삽 금지")
     aging: float = Field(20, gt=0, le=10000)
     infill: float = Field(100, ge=0, le=100)
     wall: float = Field(3, ge=1, le=12)
@@ -206,6 +207,7 @@ def _spec(inp: WheelIn) -> dict:
             od=inp.od, width=inp.width, bore=inp.bore, spokes=inp.spokes,
             spoke_t=inp.spoke_t, hub_t=inp.hub_t, band_t=inp.band_t,
             tread_t=inp.tread_t, spoke_curve=inp.spoke_curve, fillet=inp.fillet,
+            hub_ratio=inp.hub_ratio,
             load=inp.load, mode=inp.mode, contact_deg=inp.contact_deg,
             hours=inp.hours, aging=inp.aging, infill=inp.infill, wall=inp.wall)
     except ValueError as e:

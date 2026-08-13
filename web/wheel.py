@@ -154,6 +154,7 @@ def derive(od: float, width: float, bore: float, spokes: int,
            tread_t: float | None = None,
            spoke_curve: float = 0.0,
            fillet: float | None = None,
+           hub_ratio: float = 0.55,
            load: float = 490.5,
            mode: str = "bottom",
            contact_deg: float = 40.0,
@@ -180,18 +181,34 @@ def derive(od: float, width: float, bore: float, spokes: int,
     def note(k, v, why, src):
         basis.append({"key": k, "value": v, "why": why, "src": src})
 
-    # 트레드 — 접지·마모용. TPU 권장
+    # ── 트레드 — 접지·마모용. TPU 권장 ────────────────────────────────
+    # 문헌 실측 비율: 2.5 mm / 610 mm = 0.41 % (휠체어 NPT, docs/06 §188)
+    # 소구경에 0.41 % 를 그대로 쓰면 200 mm 휠에 0.8 mm 라 노즐 0.4 × 벽 3겹
+    # = 1.2 mm 미만이 되어 출력이 안 된다. 하한 1.2 mm 는 출력 제약이다.
     if tread_t is None:
-        tread_t = round(max(3.0, od * 0.02), 1)
-        note("tread_t", tread_t, "외경의 2 %", "관행 — 문헌 근거 없음")
-    # 전단밴드 — 하중을 여러 스포크로 퍼뜨리는 링
+        tread_t = round(min(6.0, max(1.2, od * 0.010)), 1)
+        note("tread_t", tread_t, "외경의 1.0 % (1.2–6.0 mm 로 제한)",
+             "문헌 0.41 %(docs/06 §188 실측)와 출력하한 1.2 mm 사이의 타협값 — "
+             "계수 1.0 % 자체는 근거없음")
+    # ── 전단밴드 — 하중을 여러 스포크로 퍼뜨리는 링 ──────────────────────
+    # 독립 4사례가 2.9–3.6 % 로 수렴한다 (2026-08-13 조사)
     if band_t is None:
-        band_t = round(max(3.0, od * 0.025), 1)
-        note("band_t", band_t, "외경의 2.5 %", "관행 — 문헌 근거 없음")
-    # 허브 — 축 주위 살
+        band_t = round(od * 0.030, 1)
+        note("band_t", band_t, "외경의 3.0 %",
+             "실측 4사례 수렴 2.9–3.6 % (금호 17/554, 트레드밴드 12.5/431, "
+             "스케일업 33/1016, 휠체어 22/610) — ⚠️ 서브에이전트 조사, 원문 미검증")
+
+    # ── 허브 — 축 주위 살 ────────────────────────────────────────────────
+    # 실측 허브비 hub_od/od: 금호 355.6/554 = 0.642, 섬유강화 250/400 = 0.625
+    # 특허 US11179969B2: 자유경간(스포크 길이) ≥ 외경의 15–25 %
+    # 두 규칙이 서로 당긴다. 0.55 가 둘을 동시에 만족하는 값이다.
     if hub_t is None:
-        hub_t = round(max(4.0, bore * 0.5), 1)
-        note("hub_t", hub_t, "축 지름의 50 %", "관행 — 문헌 근거 없음")
+        r_hub_target = od * hub_ratio / 2
+        hub_t = round(max(3.0, r_hub_target - r_bore), 1)
+        note("hub_t", hub_t,
+             f"허브 외경 = 외경의 {hub_ratio * 100:.0f} % (= ⌀{2 * (r_bore + hub_t):.0f} mm)",
+             "실측 0.625–0.642 와 특허 자유경간 15–25 % 를 동시에 만족하는 값 — "
+             "⚠️ 서브에이전트 조사, 원문 미검증. 살 최소 3 mm 는 근거없음")
 
     r_hub = r_bore + hub_t                  # 허브 바깥
     r_band = r_out - tread_t - band_t       # 밴드 안쪽 = 스포크 끝
@@ -203,8 +220,12 @@ def derive(od: float, width: float, bore: float, spokes: int,
 
     # ── 스포크 하중 ──────────────────────────────────────────────────────
     # 접지각 안의 스포크만 받는다고 본다. ⚠️ 가정
-    n_eff = max(1, int(round(spokes * contact_deg / 360.0)))
+    # **반올림하지 않는다.** round() 를 쓰면 스포크 12개에서 n_eff=1,
+    # 16개에서 n_eff=2 로 설계하중이 한 번에 절반이 된다. 스포크 4개
+    # 추가로 하중이 반토막 나는 것은 물리가 아니라 계단함수의 부작용이다.
+    n_eff = max(1.0, spokes * contact_deg / 360.0)
     p_spoke = load / n_eff
+    p_spoke_worst = load                    # 스포크 1개가 전량 부담하는 하한판
 
     # ── 스포크 두께 자동 결정 ────────────────────────────────────────────
     auto_t = spoke_t is None
@@ -243,6 +264,7 @@ def derive(od: float, width: float, bore: float, spokes: int,
 
     return {
         "input": {"od": od, "width": width, "bore": bore, "spokes": spokes,
+                  "hub_ratio": hub_ratio,
                   "spoke_curve": spoke_curve, "load": load, "mode": mode,
                   "contact_deg": contact_deg, "hours": hours, "aging": aging,
                   "infill": infill, "wall": wall},
@@ -258,9 +280,12 @@ def derive(od: float, width: float, bore: float, spokes: int,
         },
         "geometry_warn": geom,
         "load": {"total": load, "n_eff": n_eff, "per_spoke": p_spoke,
+                 "per_spoke_worst": p_spoke_worst,
                  "contact_deg": contact_deg,
-                 "assumption": f"접지각 {contact_deg:.0f}° 안의 {n_eff}개만 균등 분담한다고 "
-                               f"가정했다. 실제 NPT 는 부정정이라 이대로가 아니다"},
+                 "assumption": f"접지각 {contact_deg:.0f}° 안의 {n_eff:.2f}개가 균등 분담한다고 "
+                               f"가정했다. 실제 NPT 는 부정정이라 이대로가 아니다. "
+                               f"최악(스포크 1개가 전량 부담)이면 {p_spoke_worst:.0f} N 이고, "
+                               f"반대로 전단밴드가 하중을 퍼뜨리는 효과는 계산에 안 넣었다(보수적)"},
         "check": chk,
         "auto_thickness": auto_t,
         "basis": basis,
@@ -292,68 +317,105 @@ def check_spoke(thick: float, length: float, width: float, p: float,
                 infill: float, wall: float) -> dict:
     """스포크 1개 구조 검사. calc.py 를 그대로 쓴다.
 
-    검사 3종
-    --------
-    1. 직응력  σ = P/A  vs 크리프 한계 10 MPa (Dogan 2022)
-    2. 좌굴    P_cr = π²EI/(kL)²  — 압축 모드일 때만. **압축 E 사용**
-    3. 크리프 처짐 — 밴드 편심으로 생기는 굽힘을 외팔보로 근사
+    축 방향
+    -------
+    스포크는 **원주 방향으로 얇고(t) 축 방향으로 넓다(w)**. 편심도 좌굴도
+    전부 원주 방향이므로 **약축(I_min = w·t³/12)** 을 쓴다.
+    강축 단면계수 S = I/c 를 쓰면 8배 이상 과소평가한다 — 실제로 그랬다.
 
-    ⚠️ 굽힘은 편심량을 모르면 계산할 수 없다. 여기서는 스포크 두께의
-    절반만큼 편심이 있다고 보수적으로 가정한다.
+    검사 4종
+    --------
+    1. 국부응력 σ_local ≤ 10 MPa (크리프 한계, Dogan 2022)
+    2. 피로       σ_local ≤ 0.6·TS (PMC12787623, 약 10만 사이클)
+    3. 좌굴       P_cr/P ≥ 2  — 압축 모드일 때만. **압축 E 사용**
+    4. 모델 성립  크리프 처짐 δ(t) ≤ 두께 t
+       δ 가 단면 두께만큼 커지면 P-δ 2차효과로 "모멘트 일정" 가정이 깨진다.
+       이건 강성 기준이 아니라 **계산 자체가 유효한 범위인가**를 보는 것이다.
+
+    ⚠️ 편심 e = t/2 는 가정이다. 하중이 단면 끝단에 걸린다는 최악값이라
+    σ_bend = M/S_min = 3P/(w·t) 로 **직응력의 정확히 3배**가 된다.
     """
     sec = calc.section_props("rect", [thick, width])
-    A, I_min, S = sec["A"], sec["I_min"], sec["S"]
+    A, I_min = sec["A"], sec["I_min"]
+    c_min = thick / 2
+    S_min = I_min / c_min                       # ← sec["S"](강축) 를 쓰면 안 된다
     sig_allow = data.CREEP["limit"]
 
     direct = p / A
     mat = calc.material(infill, wall)
 
-    # 좌굴 — 양단 핀(pinned) 이 보수적. 실제는 허브·밴드 구속이라 더 강하다
+    # 좌굴 — 양단 핀(pinned)이 보수적. 실제 허브·밴드 구속은 fixfix 에 가까워 4배 유리
     bk = calc.euler_buckling(data.E_COMPRESSIVE, I_min, length, "pinned", A)
     sf_buckle = bk["P_cr"] / p if p > 0 else float("inf")
 
-    # 편심 굽힘 — e = t/2 가정
-    ecc = thick / 2
+    # 편심 굽힘 — 모멘트는 길이 방향으로 **일정**하다 (편심 축하중이므로)
+    ecc = c_min
     Mb = p * ecc
-    sig_bend = Mb / S if S > 0 else float("inf")
+    sig_bend = Mb / S_min
 
-    kt = calc.kt_fillet(thick + 2 * fillet, thick, max(fillet, 0.05), "tension") \
-        if fillet > 0.05 else {"kt": 3.0, "note": "필렛 없음 — 직각 모서리 Kt 3.0 가정"}
-    sig_local = (direct + sig_bend) * kt["kt"]
+    # 응력집중 — 인장과 굽힘은 Kt 가 다르다
+    if fillet > 0.05:
+        kt_t = calc.kt_fillet(thick + 2 * fillet, thick, fillet, "tension")
+        kt_b = calc.kt_fillet(thick + 2 * fillet, thick, fillet, "bending")
+        kt_tension, kt_bending = kt_t["kt"], kt_b["kt"]
+        kt_note = kt_b.get("note", "")
+    else:
+        kt_tension = kt_bending = 3.0
+        kt_note = "필렛 없음 — 직각 모서리 Kt 3.0 가정 (근거없음)"
+    sig_local = direct * kt_tension + sig_bend * kt_bending
 
-    # 크리프 처짐 — 외팔보 근사
+    # 크리프 처짐 — 응력 모델과 **정합**시킨다.
+    # 일정 모멘트 M 이 걸린 외팔보:  δ = M·L²/(2·E·I)   (곡률 M/EI 가 일정 → 원호)
     E = mat["E"]
-    delta_el = calc.beam("cant_end", p, length, E, sec["I"], sec["c"])["delta"]
+    delta_el = Mb * length ** 2 / (2 * E * I_min) if I_min else float("inf")
     cr = calc.creep_deflection(delta_el, hours, aging, sigma=sig_local)
 
+    lim = calc.limits(sig_local, mat["ts"])
+    fatigue_limit = lim[1]["limit"]
+
     tests = [
-        {"name": "직응력", "value": direct, "limit": sig_allow, "unit": "MPa",
-         "pass": direct <= sig_allow,
-         "desc": "P/A. 크리프 한계 10 MPa (Dogan 2022, 25 °C 3 h 무파단)"},
-        {"name": "국부응력 (필렛 포함)", "value": sig_local, "limit": sig_allow,
+        {"name": "국부응력 (크리프 한계)", "value": sig_local, "limit": sig_allow,
          "unit": "MPa", "pass": sig_local <= sig_allow,
-         "desc": f"(직응력+굽힘)×Kt {kt['kt']:.2f}. PLA 는 취성이라 정하중에도 Kt 적용"},
+         "desc": f"직응력 {direct:.2f}×Kt {kt_tension:.2f} + 편심굽힘 {sig_bend:.2f}×Kt {kt_bending:.2f}. "
+                 f"25 °C 3 h 무파단 한계 (Dogan 2022). PLA 는 취성이라 정하중에도 Kt 적용"
+                 + (f" — {kt_note}" if kt_note else "")},
+        {"name": "피로", "value": sig_local, "limit": fatigue_limit, "unit": "MPa",
+         "pass": sig_local <= fatigue_limit,
+         "desc": f"UTS {mat['ts']:.1f} MPa 의 60 % (PMC12787623, 약 10만 사이클). "
+                 f"1회전 = 1사이클이라 저주기 영역이 핵심이다"},
     ]
     if mode == "bottom":
         tests.append({"name": "좌굴 안전율", "value": sf_buckle, "limit": 2.0,
                       "unit": "배", "pass": sf_buckle >= 2.0, "higher_better": True,
                       "desc": f"P_cr {bk['P_cr']:.0f} N, 세장비 {bk['slenderness']:.0f}. "
-                              f"양단 핀 가정(보수적), 압축 E {data.E_COMPRESSIVE:.0f} MPa"})
+                              f"약축 I_min {I_min:.0f} mm⁴, 양단 핀(보수적), "
+                              f"압축 E {data.E_COMPRESSIVE:.0f} MPa. 안전율 2 는 근거없음"})
+    tests.append({"name": "모델 성립 (처짐 ≤ 두께)", "value": cr["delta_t"], "limit": thick,
+                  "unit": "mm", "pass": cr["delta_t"] <= thick,
+                  "desc": f"{hours:g} h 후 스포크 횡처짐. 두께를 넘으면 P-δ 2차효과로 "
+                          f"'모멘트 일정' 가정이 깨져 이 계산 자체가 무효가 된다. "
+                          f"강성 기준이 아니다"})
 
     return {
         "pass": all(t["pass"] for t in tests),
         "tests": tests,
         "section": sec,
+        "S_min": S_min,
+        "I_min": I_min,
         "material": mat,
         "buckling": bk,
         "sf_buckle": sf_buckle,
         "sigma_direct": direct,
         "sigma_bend": sig_bend,
         "sigma_local": sig_local,
-        "kt": kt["kt"],
+        "kt": kt_tension,
+        "kt_bending": kt_bending,
+        "limits": lim,
         "creep": cr,
         "eccentricity": ecc,
-        "caveat": "편심 e = t/2 는 가정이다. 실제 편심은 밴드 강성에 달렸다",
+        "caveat": "편심 e = t/2 (단면 끝단, 최악값) 가정. 이 때문에 굽힘응력이 "
+                  "직응력의 3배가 된다. 실제 편심은 전단밴드 강성에 달렸고, "
+                  "밴드가 하중을 여러 스포크로 퍼뜨리는 효과는 계산에 넣지 않았다(보수적)",
     }
 
 
@@ -366,7 +428,7 @@ def build(spec: dict) -> dict:
     d = spec["dims"]
     w = d["width"]
     n_out = _seg(d["r_out"])
-    n_hub = _seg(d["r_hub"])
+    n_hub = _seg(d["r_hub"] + OVERLAP)      # 실제 바깥 반지름 기준으로 현 오차를 잡는다
 
     # 허브 — 축 구멍 뚫린 원통
     hub = M.Mesh()

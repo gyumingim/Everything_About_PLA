@@ -6,8 +6,8 @@ const C = v => getComputedStyle(document.documentElement).getPropertyValue(v).tr
 const f = (x, n = 2) => (x === null || x === undefined || !isFinite(x)) ? "—" : Number(x).toFixed(n);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-const NUM = ["od", "width", "bore", "spokes", "spoke_curve", "load", "contact_deg",
-  "infill", "wall", "hours", "aging", "build_x", "build_y", "build_z"];
+const NUM = ["od", "width", "bore", "spokes", "spoke_curve", "hub_ratio", "load",
+  "contact_deg", "infill", "wall", "hours", "aging", "build_x", "build_y", "build_z"];
 const OPT = ["spoke_t", "fillet", "hub_t", "band_t", "tread_t"];   // 비면 null → 자동
 
 function payload() {
@@ -76,7 +76,8 @@ function render(j) {
       ok ? "" : "hi") +
     card("스포크 두께", f(d.spoke_t, 1), "mm", j.auto_thickness ? "자동 — 검사 통과 최소값" : "직접 지정", "hi") +
     card("무게", f(j.total.mass_g, 0), "g", "인필 100 % 기준 상한") +
-    card("스포크당 하중", f(j.load.per_spoke, 0), "N", `유효 ${j.load.n_eff}개 분담`) +
+    card("스포크당 하중", f(j.load.per_spoke, 0), "N",
+      `유효 ${f(j.load.n_eff, 2)}개 분담 · 최악 ${f(j.load.per_spoke_worst, 0)} N`) +
     card(`${f(Number($("i-hours").value), 1)} h 후 처짐`, f(ck.creep.delta_t, 2), "mm",
       `탄성 ${f(ck.creep.delta_elastic, 2)} → ×${f(ck.creep.factor, 2)}`) +
     card("프린터", j.fits_printer ? "들어감" : "안 들어감", "",
@@ -110,6 +111,9 @@ function render(j) {
     ["뿌리 필렛 R", d.fillet, "mm"], ["뿌리 실폭 (필렛 포함)", d.root_w, "mm"],
     ["스포크 간격 @허브", d.gap_hub, "mm"], ["스포크 간격 @밴드", d.gap_band, "mm"],
     ["스포크 피치", d.pitch_deg, "°"], ["스포크 곡률", d.spoke_curve, "°"],
+    ["허브비 (허브⌀/외경)", d.r_hub * 2 / (d.r_out * 2), ""],
+    ["자유경간 / 외경", d.spoke_len / (d.r_out * 2), ""],
+    ["세장비 H/t", d.spoke_len / d.spoke_t, ""],
   ];
   $("t-dims").innerHTML = rows.map(([k, v, u]) =>
     `<tr><td>${esc(k)}</td><td>${f(v, 2)} ${u}</td></tr>`).join("");
