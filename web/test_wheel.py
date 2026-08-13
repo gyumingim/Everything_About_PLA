@@ -264,7 +264,9 @@ yes(f"좌굴에 압축 E 1370.2 사용 (인장 2388.8 이면 {pcr_tensile:.0f} N
 tight = wheel.derive(od=200, width=40, bore=20, spokes=60, spoke_t=8.0, load=490.5)
 yes("스포크가 겹치면 경고한다", any("겹친다" in w for w in tight["geometry_warn"]),
     f"gap_hub = {tight['dims']['gap_hub']:.2f} mm")
-yes("여유 있으면 경고 없다", len(s["geometry_warn"]) == 0, "형상 검사")
+yes("여유 있으면 겹침 경고는 없다",
+    not any("겹친다" in w for w in s["geometry_warn"]),
+    f"다른 고지({len(s['geometry_warn'])}건)는 항상 나온다 — 특허 범위·직선 스포크")
 chk("허브 간격 = 2πr/N − 뿌리폭",
     d["gap_hub"], 2 * math.pi * d["r_hub"] / 8 - d["root_w"], 1e-9, "mm", "정의")
 
@@ -470,10 +472,12 @@ names8 = [t["name"] for t in ck8["tests"]]
 yes("검사에 피로가 들어있다", any("피로" in n for n in names8), "1회전 = 1사이클")
 yes("검사에 크리프 처짐 성립조건이 들어있다", any("처짐" in n for n in names8),
     "이전엔 계산만 하고 판정에 안 넣었다")
-chk("bottom 모드 검사 수", float(len(ck8["tests"])), 4.0, 0, "종", "응력·피로·좌굴·처짐")
-chk("top 모드 검사 수 (좌굴 제외)",
-    float(len(wheel.check_spoke(t8, L8, w8, P8, "top", 2.4, 3, 20, 100, 3)["tests"])),
-    3.0, 0, "종", "인장이라 좌굴 없음")
+judged = lambda c: [t for t in c["tests"] if not t.get("info")]
+chk("bottom 판정 항목 수", float(len(judged(ck8))), 4.0, 0, "종", "응력·피로·좌굴·처짐")
+ck8t = wheel.check_spoke(t8, L8, w8, P8, "top", 2.4, 3, 20, 100, 3)
+chk("top 판정 항목 수 (좌굴 제외)", float(len(judged(ck8t))), 3.0, 0, "종", "인장이라 좌굴 없음")
+chk("top 전체 항목 수 (좌굴은 참고로 남는다)", float(len(ck8t["tests"])), 4.0, 0, "종",
+    "판정에서 빼도 값은 보여준다")
 
 # ── 8-2. n_eff 는 연속이어야 한다 ────────────────────────────────────
 prev8 = None
@@ -531,6 +535,70 @@ yes("자동 유도 4종이 전부 근거를 남긴다",
     {"tread_t", "band_t", "hub_t", "spoke_t"} <= keys8, " · ".join(sorted(keys8)))
 yes("필렛은 FDM 근거 없음이라고 명시한다",
     any(b["key"] == "fillet" and "근거 없음" in b["src"] for b in sb), "docs/07 [19]")
+
+
+
+# ══════════════════════════════════════════════════════════════════════
+head("9. 휠 강성 · 최악판 · 문헌 권고 위반 고지")
+
+s9 = wheel.derive(od=200, width=40, bore=20, spokes=16, load=490.5)
+d9, st9 = s9["dims"], s9["stiffness"]
+
+# 강성 = n_eff · E_c·A/L  (손계산)
+A9 = d9["spoke_t"] * d9["width"]
+k1 = 1370.2 * A9 / d9["spoke_len"]
+chk("스포크 축강성 k = E_c·A/L", st9["k_spoke"], k1, 1e-6, "N/mm", "손계산, 압축 E")
+chk("휠 강성 = n_eff · k", st9["k_wheel"], s9["load"]["n_eff"] * k1, 1e-6, "N/mm", "병렬 스프링")
+chk("휠 처짐 = P/k", st9["delta_wheel"], 490.5 / st9["k_wheel"], 1e-9, "mm", "정의")
+chk("문헌 중앙값", st9["lit_mid"], (139 + 150 + 164.89) / 3, 1e-9, "N/mm", "docs/06")
+yes(f"PLA 휠이 문헌 NPT 보다 훨씬 단단하다 (×{st9['ratio']:.0f})", st9["ratio"] > 20,
+    "완충은 TPU 트레드가 맡아야 한다 — docs/05 §29")
+yes("그 사실을 경고로 낸다", len(st9["note"]) > 0, "화면 고지")
+yes("강성 모델의 한계를 밝힌다", "미반영" in st9["model"], "상한 추정임을 명시")
+
+# 강성은 두께에 비례, 길이에 반비례해야 한다
+st_thick = wheel.derive(od=200, width=40, bore=20, spokes=16, spoke_t=d9["spoke_t"] * 2,
+                        load=490.5)["stiffness"]
+chk("두께 2배 → 축강성 2배 (A ∝ t)", st_thick["k_spoke"] / st9["k_spoke"], 2.0, 1e-9, "배", "A = t·w")
+
+# ── 최악판 ───────────────────────────────────────────────────────────
+chk("최악판 하중 = 전체 하중", s9["check_worst"]["load"], 490.5, 1e-9, "N", "n_eff = 1")
+yes("통상 판정은 통과하는데 최악판은 무너진다 (정직하게 둘 다 낸다)",
+    s9["check"]["pass"] and not s9["check_worst"]["pass"],
+    f"최악 σ {s9['check_worst']['sigma_local']:.1f} MPa")
+
+sw9 = wheel.derive(od=200, width=40, bore=20, spokes=16, load=490.5, size_for_worst=True)
+yes("최악판으로 사이징하면 최악판도 통과한다", sw9["check_worst"]["pass"], "옵션")
+yes("최악판 사이징은 더 두껍다",
+    sw9["dims"]["spoke_t"] > d9["spoke_t"],
+    f"{d9['spoke_t']:.1f} → {sw9['dims']['spoke_t']:.1f} mm")
+# 최악판 두께는 스포크 수와 무관하다 (하중이 항상 전량이므로)
+tw = [wheel.derive(od=200, width=40, bore=20, spokes=n, load=490.5,
+                   size_for_worst=True)["dims"]["spoke_t"] for n in (8, 16, 24)]
+yes(f"최악판 두께는 스포크 수와 무관 ({tw[0]:.1f} mm 고정)", len(set(tw)) == 1,
+    "P = 490.5 N 로 항상 같다")
+
+# ── top 모드 고지 ────────────────────────────────────────────────────
+ct = wheel.check_spoke(d9["spoke_t"], d9["spoke_len"], 40, s9["load"]["per_spoke"],
+                       "top", d9["fillet"], 3, 20, 100, 3)
+cb = wheel.check_spoke(d9["spoke_t"], d9["spoke_len"], 40, s9["load"]["per_spoke"],
+                       "bottom", d9["fillet"], 3, 20, 100, 3)
+chk("top 도 좌굴 값을 보여준다 (판정에서만 뺀다)", ct["sf_buckle"], cb["sf_buckle"],
+    1e-12, "배", "숨기지 않는다")
+t_buck = [t for t in ct["tests"] if "좌굴" in t["name"]]
+yes("top 의 좌굴 항목은 참고용으로 표시된다", len(t_buck) == 1 and t_buck[0].get("info"),
+    "판정 제외 명시")
+yes("top 항목이 PLA 강성 불일치를 경고한다",
+    "10–100 MPa" in t_buck[0]["desc"], "문헌은 탄성체 스포크 전제")
+
+# ── 문헌 권고 위반을 숨기지 않는가 ──────────────────────────────────
+gw = " ".join(s9["geometry_warn"])
+yes("스포크 폭/두께가 특허 범위 밖임을 고지", "45–55" in gw, "US10696096B2")
+yes("스포크 폭이 휠 폭 전체임을 고지", "5–20 %" in gw, "US10682886B2")
+yes("직선 스포크가 문헌 권고에 반함을 고지", "PMC11859909" in gw, "비실용적 좌굴 거동")
+curved9 = wheel.derive(od=200, width=40, bore=20, spokes=16, spoke_curve=30.0, load=490.5)
+yes("곡선을 주면 직선 경고가 사라진다",
+    not any("직선 스포크" in w for w in curved9["geometry_warn"]), "조건부 경고")
 
 
 head(f"결과:  통과 {PASS}  실패 {FAIL}")

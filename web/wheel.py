@@ -158,6 +158,7 @@ def derive(od: float, width: float, bore: float, spokes: int,
            load: float = 490.5,
            mode: str = "bottom",
            contact_deg: float = 40.0,
+           size_for_worst: bool = False,
            hours: float = 3.0, aging: float = 20.0,
            infill: float = 100.0, wall: float = 3.0) -> dict:
     """입력 몇 개 → 전체 치수 + 구조 검사.
@@ -230,11 +231,16 @@ def derive(od: float, width: float, bore: float, spokes: int,
     # ── 스포크 두께 자동 결정 ────────────────────────────────────────────
     auto_t = spoke_t is None
     if auto_t:
-        spoke_t = _size_spoke(p_spoke, spoke_len, width, mode,
+        p_size = p_spoke_worst if size_for_worst else p_spoke
+        spoke_t = _size_spoke(p_size, spoke_len, width, mode,
                               hours, aging, infill, wall)
         note("spoke_t", spoke_t,
-             f"하중 {p_spoke:.0f} N/스포크에서 좌굴·굽힘·크리프 셋 다 통과하는 최소 두께",
-             "calc.py — Euler 좌굴 + 크리프 한계 10 MPa")
+             f"하중 {p_size:.0f} N/스포크에서 응력·피로·좌굴·처짐 4검사를 "
+             f"전부 통과하는 최소 두께"
+             + ("  ← **최악판**: 스포크 1개가 전량 부담한다고 보고 잡았다"
+                if size_for_worst else
+                f"  (접지각 {contact_deg:.0f}° 안 {n_eff:.2f}개 분담 가정)"),
+             "calc.py — 크리프 한계 10 MPa · 피로 0.6·TS · Euler 좌굴(압축 E)")
     if fillet is None:
         fillet = round(spoke_t * 0.5, 2)
         note("fillet", fillet, "스포크 두께의 50 %",
@@ -242,6 +248,12 @@ def derive(od: float, width: float, bore: float, spokes: int,
 
     chk = check_spoke(spoke_t, spoke_len, width, p_spoke, mode,
                       fillet, hours, aging, infill, wall)
+    # 최악판 — 접지각 가정이 틀려서 스포크 1개가 전량 부담하면?
+    # contact_deg 는 실측 0건의 완전 임의값이라 n_eff 전체가 여기 비례한다.
+    # 이 스펙에서 가장 취약한 단일 가정이므로 하한판을 같이 낸다.
+    chk_worst = check_spoke(spoke_t, spoke_len, width, p_spoke_worst, mode,
+                            fillet, hours, aging, infill, wall)
+    stiff = wheel_stiffness(spoke_t, width, spoke_len, n_eff, load)
 
     # ── 형상 성립 검사 ───────────────────────────────────────────────────
     # 뿌리에서 이웃 스포크와 겹치지 않는가. 필렛까지 포함한 실제 폭으로 본다.
@@ -261,10 +273,22 @@ def derive(od: float, width: float, bore: float, spokes: int,
         geom.append(f"밴드에서 이웃 스포크와 {-gap_band:.1f} mm 겹친다")
     if fillet * 2 > spoke_len:
         geom.append("필렛이 스포크 길이의 절반을 넘어 직선 구간이 없다")
+    # 특허 형상 규칙 — 우리는 폭 전체를 스포크로 쓴다. 두 규칙 다 벗어난다
+    w_over_t = width / spoke_t if spoke_t else float("inf")
+    if not (45 <= w_over_t <= 55):
+        geom.append(
+            f"스포크 폭/두께 = {w_over_t:.1f} — 특허 US10696096B2 최적 45–55 를 벗어난다. "
+            f"이 도구는 스포크 축방향 두께를 휠 폭 전체로 잡는데, "
+            f"US10682886B2 는 휠 폭의 5–20 % 를 권고한다. "
+            f"출력 편의상의 선택이며 문헌 권고에 반한다")
+    if spoke_curve == 0:
+        geom.append(
+            "직선 스포크다. PMC11859909 는 직선을 '비실용적 좌굴 거동'으로 배제했다. "
+            "허브비 교정으로 좌굴 여유는 확보됐지만 문헌 권고에 반하는 선택이다")
 
     return {
         "input": {"od": od, "width": width, "bore": bore, "spokes": spokes,
-                  "hub_ratio": hub_ratio,
+                  "hub_ratio": hub_ratio, "size_for_worst": size_for_worst,
                   "spoke_curve": spoke_curve, "load": load, "mode": mode,
                   "contact_deg": contact_deg, "hours": hours, "aging": aging,
                   "infill": infill, "wall": wall},
@@ -287,6 +311,14 @@ def derive(od: float, width: float, bore: float, spokes: int,
                                f"최악(스포크 1개가 전량 부담)이면 {p_spoke_worst:.0f} N 이고, "
                                f"반대로 전단밴드가 하중을 퍼뜨리는 효과는 계산에 안 넣었다(보수적)"},
         "check": chk,
+        "check_worst": {"pass": chk_worst["pass"], "load": p_spoke_worst,
+                        "sigma_local": chk_worst["sigma_local"],
+                        "sf_buckle": chk_worst["sf_buckle"],
+                        "delta_t": chk_worst["creep"]["delta_t"],
+                        "tests": chk_worst["tests"],
+                        "why": "접지각은 실측 0건의 임의값(40°)이고 n_eff 전체가 여기 "
+                               "비례한다. 가정이 틀려 스포크 1개가 전량 부담하는 경우다"},
+        "stiffness": stiff,
         "auto_thickness": auto_t,
         "basis": basis,
     }
@@ -384,6 +416,18 @@ def check_spoke(thick: float, length: float, width: float, p: float,
          "desc": f"UTS {mat['ts']:.1f} MPa 의 60 % (PMC12787623, 약 10만 사이클). "
                  f"1회전 = 1사이클이라 저주기 영역이 핵심이다"},
     ]
+    if mode == "top":
+        # 인장측이 하중을 받는다는 전제라 좌굴을 합격조건에서 뺀다.
+        # 그러나 **압축측 스포크는 실제로 좌굴한다** — 값은 반드시 보여준다.
+        tests.append({"name": "좌굴 (참고, 판정 제외)", "value": sf_buckle,
+                      "limit": 2.0, "unit": "배", "pass": True, "higher_better": True,
+                      "info": True,
+                      "desc": f"top 모드는 인장측이 하중을 받는다고 보아 판정에서 뺐다. "
+                              f"압축측 스포크의 좌굴 안전율은 {sf_buckle:.2f} 다. "
+                              f"⚠️ 문헌은 top-loader 스포크 탄성계수를 10–100 MPa 로 "
+                              f"권고하는데 PLA 는 {data.E_COMPRESSIVE:.0f} MPa 로 "
+                              f"{data.E_COMPRESSIVE / 100:.0f}배 이상 단단하다. PLA 스포크는 "
+                              f"부드럽게 좌굴하지 않고 **부러진다**"})
     if mode == "bottom":
         tests.append({"name": "좌굴 안전율", "value": sf_buckle, "limit": 2.0,
                       "unit": "배", "pass": sf_buckle >= 2.0, "higher_better": True,
@@ -417,6 +461,48 @@ def check_spoke(thick: float, length: float, width: float, p: float,
                   "직응력의 3배가 된다. 실제 편심은 전단밴드 강성에 달렸고, "
                   "밴드가 하중을 여러 스포크로 퍼뜨리는 효과는 계산에 넣지 않았다(보수적)",
     }
+
+
+def wheel_stiffness(spoke_t: float, width: float, length: float,
+                    n_eff: float, load: float) -> dict:
+    """휠 수직강성 추정 + 문헌 실측 대조.
+
+    모델
+    ----
+    접지 스포크를 **축방향 스프링**으로 보고 병렬 합산한다.
+        k_spoke = E_c · A / L,   k_wheel ≈ n_eff · k_spoke
+
+    ⚠️ 이건 **강성 상한**(처짐 하한)이다. 전단밴드의 굽힘, 트레드 압축,
+    접지부 국부변형, 스포크 굽힘 컴플라이언스를 전부 무시했다.
+    실제는 이보다 무르다. 그런데도 문헌보다 훨씬 단단하다는 것이 요점이다.
+
+    문헌 실측 (docs/06) — 전부 **탄성체 스포크**, 외경 610–700 mm:
+        휠체어 NPT 139 / 자전거 FFF NPT 150 / 164.89 N/mm
+    """
+    A = spoke_t * width
+    k_spoke = data.E_COMPRESSIVE * A / length if length else float("inf")
+    k_wheel = n_eff * k_spoke
+    delta = load / k_wheel if k_wheel else float("inf")
+    lit = [139.0, 150.0, 164.89]
+    lit_mid = sum(lit) / len(lit)
+    ratio = k_wheel / lit_mid if lit_mid else float("inf")
+
+    note = []
+    if ratio > 5:
+        note.append(
+            f"문헌 NPT 실측({lit_mid:.0f} N/mm)보다 **{ratio:.0f}배 단단하다**. "
+            f"490.5 N 에서 휠이 {delta:.3f} mm 밖에 안 눌린다(문헌급은 "
+            f"{load / lit_mid:.2f} mm). 즉 **이 PLA 구조는 완충을 거의 못 한다** — "
+            f"충격 흡수는 전부 TPU 트레드가 맡아야 한다. "
+            f"문헌 실측은 탄성체 스포크(E 10–100 MPa) 기준이고 PLA 는 "
+            f"{data.E_COMPRESSIVE:.0f} MPa 다")
+    elif ratio < 0.3:
+        note.append(f"문헌 대비 {1 / ratio:.1f}배 무르다. 처짐 {delta:.1f} mm 를 확인하라")
+
+    return {"k_spoke": k_spoke, "k_wheel": k_wheel, "delta_wheel": delta,
+            "lit": lit, "lit_mid": lit_mid, "ratio": ratio, "note": note,
+            "model": "접지 스포크를 축방향 스프링 병렬로 본 상한 추정. "
+                     "전단밴드·트레드·접지 변형 미반영"}
 
 
 # ─────────────────────────────────────────────────────────────────────────

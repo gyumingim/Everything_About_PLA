@@ -11,7 +11,7 @@ const NUM = ["od", "width", "bore", "spokes", "spoke_curve", "hub_ratio", "load"
 const OPT = ["spoke_t", "fillet", "hub_t", "band_t", "tread_t"];   // 비면 null → 자동
 
 function payload() {
-  const o = { mode: $("i-mode").value };
+  const o = { mode: $("i-mode").value, size_for_worst: $("i-size_for_worst").checked };
   for (const k of NUM) o[k] = Number($("i-" + k).value);
   for (const k of OPT) {
     const v = $("i-" + k).value.trim();
@@ -83,15 +83,39 @@ function render(j) {
     card("프린터", j.fits_printer ? "들어감" : "안 들어감", "",
       `${f(d.r_out * 2, 0)}×${f(d.r_out * 2, 0)}×${f(d.width, 0)} mm`, j.fits_printer ? "" : "hi");
 
+  /* 휠 강성 */
+  const st = j.stiffness;
+  $("c-stiff").innerHTML =
+    card("휠 수직강성", f(st.k_wheel, 0), "N/mm", "접지 스포크 축스프링 병렬", "hi") +
+    card("문헌 실측", f(st.lit_mid, 0), "N/mm", st.lit.map(v => f(v, 0)).join(" / ")) +
+    card("배율", "×" + f(st.ratio, 1), "", st.ratio > 5 ? "훨씬 단단함" : "") +
+    card(`${f(j.load.total, 0)} N 에서 휠 처짐`, f(st.delta_wheel, 3), "mm",
+      `문헌급이면 ${f(j.load.total / st.lit_mid, 2)} mm`);
+  $("c-stiff-note").innerHTML =
+    st.note.map(n => box("warn", "완충 능력", n)).join("") +
+    box("warn", "모델 한계", st.model + ". 실제는 이보다 무르다 — 즉 강성 상한이다");
+
   let h = "";
   for (const t of ck.tests) {
     const pass = t.pass;
     const hb = t.higher_better;
+    if (t.info) {
+      h += box("warn", t.name, `${f(t.value)} ${t.unit}. ${t.desc}`);
+      continue;
+    }
     h += `<div class="chk ${pass ? "ok" : "bad"}-s"><div class="stripe"></div><div class="body">` +
       `<div class="t">${esc(t.name)}</div><div class="d">` +
       `<strong>${f(t.value)} ${esc(t.unit)}</strong> ${hb ? "≥" : "≤"} 한계 <strong>${f(t.limit)} ${esc(t.unit)}</strong>. ${esc(t.desc)}` +
       `</div></div><span class="pill">${pass ? "통과" : "초과"}</span></div>`;
   }
+  // 최악판 — 접지각 가정이 틀렸을 때
+  const wc = j.check_worst;
+  h += `<div class="chk ${wc.pass ? "ok" : "bad"}-s"><div class="stripe"></div><div class="body">` +
+    `<div class="t">최악판 — 스포크 1개가 ${f(wc.load, 0)} N 전량 부담</div><div class="d">` +
+    `국부응력 <strong>${f(wc.sigma_local)} MPa</strong> · 좌굴 SF <strong>${f(wc.sf_buckle)}</strong> · ` +
+    `처짐 <strong>${f(wc.delta_t)} mm</strong>. ${esc(wc.why)}` +
+    (wc.pass ? "" : " <strong>왼쪽 '최악판으로 사이징'을 켜면 이 경우까지 버팁니다.</strong>") +
+    `</div></div><span class="pill">${wc.pass ? "버팀" : "무너짐"}</span></div>`;
   for (const w of j.geometry_warn) h += box("warn", "형상 경고", w);
   for (const w of (ck.creep.warn || [])) h += box("warn", "크리프 외삽 경고", w);
   if (!j.total.watertight) {

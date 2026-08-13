@@ -192,6 +192,7 @@ class WheelIn(BaseModel):
     load: float = Field(490.5, ge=0, le=1e5, description="휠 1개가 받는 하중 [N]")
     mode: Literal["bottom", "top"] = "bottom"
     contact_deg: float = Field(40, gt=0, le=180)
+    size_for_worst: bool = Field(False, description="스포크 1개가 전량 부담한다고 보고 사이징")
     hours: float = Field(3, ge=0, le=24, description="24 h 초과는 크리프 외삽 금지")
     aging: float = Field(20, gt=0, le=10000)
     infill: float = Field(100, ge=0, le=100)
@@ -209,7 +210,8 @@ def _spec(inp: WheelIn) -> dict:
             tread_t=inp.tread_t, spoke_curve=inp.spoke_curve, fillet=inp.fillet,
             hub_ratio=inp.hub_ratio,
             load=inp.load, mode=inp.mode, contact_deg=inp.contact_deg,
-            hours=inp.hours, aging=inp.aging, infill=inp.infill, wall=inp.wall)
+            hours=inp.hours, aging=inp.aging, infill=inp.infill, wall=inp.wall,
+            size_for_worst=inp.size_for_worst)
     except ValueError as e:
         raise HTTPException(422, str(e))
 
@@ -235,6 +237,8 @@ def wheel_calc(inp: WheelIn) -> dict:
         "dims": d,
         "load": spec["load"],
         "check": spec["check"],
+        "check_worst": spec["check_worst"],
+        "stiffness": spec["stiffness"],
         "basis": spec["basis"],
         "geometry_warn": spec["geometry_warn"],
         "auto_thickness": spec["auto_thickness"],
