@@ -29,7 +29,7 @@
   <p class="eyebrow">FDM · PLA + TPU · Parametric NPT wheel</p>
   <h1>파라메트릭 비공기압 휠 생성기</h1>
   <p class="lede">변수를 넣으면 형상이 나오고, 같은 화면에서 <strong>그 하중을 버티는지</strong>까지 검사합니다.
-    빈 칸은 자동으로 채우며 그 근거를 아래에 남깁니다. 메시는 <span class="mono">test_wheel.py</span> 135건이
+    빈 칸은 자동으로 채우며 그 근거를 아래에 남깁니다. 메시는 <span class="mono">test_wheel.py</span> 168건이
     해석해·독립 STL 파서와 대조합니다. <a href="/">← 구조 워크벤치</a></p>
   <div class="caveat"><p><strong>하중 분배는 가정입니다.</strong> 실제 NPT 는 부정정 구조라 스포크마다 받는 힘이 다릅니다.
     여기서는 접지각 안의 스포크만 균등하게 받는다고 봤고, 편심 e = 두께/2 도 가정입니다.
@@ -115,6 +115,21 @@
       <div class="stack" id="c-checks"></div>
     </section>
 
+    <section><div class="sec-h"><h2>설계 스윕 — 어느 값을 고를 것인가</h2>
+        <span class="tag t-calc">변수 1개 훑기</span>
+        <select id="i-sweep" style="margin-left:auto;font-size:12px;padding:3px 6px"></select></div>
+      <p class="note">변수 하나만 바꿔가며 나머지를 다시 계산합니다. 세로 점선이 현재 설정값입니다.
+        스포크 두께는 <strong>자동 재산출</strong>되므로, 스포크를 늘리면 얇아지고 최악판 응력은 올라갑니다.</p>
+      <div class="split">
+        <div class="chartbox"><h4>스포크 두께 · 무게</h4><canvas id="ch-sw-t" style="height:230px"></canvas></div>
+        <div class="chartbox"><h4>국부응력 — 통상 vs 최악판</h4><canvas id="ch-sw-s" style="height:230px"></canvas></div>
+      </div>
+      <div class="split" style="margin-top:14px">
+        <div class="chartbox"><h4>좌굴 안전율 · 유효 스포크 수</h4><canvas id="ch-sw-b" style="height:230px"></canvas></div>
+        <div class="chartbox"><h4>3 h 후 처짐 · 휠 강성</h4><canvas id="ch-sw-d" style="height:230px"></canvas></div>
+      </div>
+    </section>
+
     <section><div class="sec-h"><h2>휠 수직강성 — 문헌 대조</h2><span class="tag t-meas">실측 139 / 150 / 164.9 N/mm</span></div>
       <div class="cards" id="c-stiff"></div>
       <div class="stack" id="c-stiff-note" style="margin-top:10px"></div>
@@ -131,6 +146,7 @@
 </div>
 </div>
 
+<script src="/static/chart.js"></script>
 <script src="/static/wheel.js"></script>
 </body>
 </html>

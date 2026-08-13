@@ -247,7 +247,24 @@ def wheel_calc(inp: WheelIn) -> dict:
         "bbox": built["bbox"],
         "fits_printer": fits,
         "outline": wheelmod.outline(spec),
+        "sweep_params": {k: v["label"] for k, v in wheelmod.SWEEP_PARAMS.items()},
     }
+
+
+@app.post("/api/wheel/sweep", tags=["wheel"])
+def wheel_sweep(inp: WheelIn, param: str = "spokes", n: int = 28) -> dict:
+    """변수 하나를 훑으며 설계 결과를 곡선으로. 어느 값을 고를지 판단용."""
+    base = dict(
+        od=inp.od, width=inp.width, bore=inp.bore, spokes=inp.spokes,
+        spoke_t=inp.spoke_t, hub_t=inp.hub_t, band_t=inp.band_t,
+        tread_t=inp.tread_t, spoke_curve=inp.spoke_curve, fillet=inp.fillet,
+        hub_ratio=inp.hub_ratio, load=inp.load, mode=inp.mode,
+        contact_deg=inp.contact_deg, hours=inp.hours, aging=inp.aging,
+        infill=inp.infill, wall=inp.wall, size_for_worst=inp.size_for_worst)
+    try:
+        return wheelmod.sweep(base, param, max(6, min(60, n)))
+    except ValueError as e:
+        raise HTTPException(422, str(e))
 
 
 @app.post("/api/wheel/stl", tags=["wheel"])

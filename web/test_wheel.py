@@ -601,6 +601,55 @@ yes("곡선을 주면 직선 경고가 사라진다",
     not any("직선 스포크" in w for w in curved9["geometry_warn"]), "조건부 경고")
 
 
+
+# ══════════════════════════════════════════════════════════════════════
+head("10. 설계 스윕")
+
+base10 = dict(od=200, width=40, bore=20, spokes=16, load=490.5)
+sw = wheel.sweep(base10, "spokes", n=12)
+yes("스윕 결과 길이가 전부 일치",
+    all(len(sw[k]) == len(sw["x"]) for k in
+        ("spoke_t", "mass", "sigma", "sf_buckle", "delta_t", "n_eff", "sigma_worst")),
+    "형식")
+yes("스포크 수는 정수로 나온다", all(float(v).is_integer() for v in sw["x"]), "int 플래그")
+yes("스포크가 늘면 두께가 준다 (1개당 하중 감소)",
+    sw["spoke_t"][0] > sw["spoke_t"][-1],
+    f"{sw['spoke_t'][0]:.1f} → {sw['spoke_t'][-1]:.1f} mm")
+yes("그런데 최악판 응력은 오히려 는다 (얇아지므로)",
+    sw["sigma_worst"][0] < sw["sigma_worst"][-1],
+    f"{sw['sigma_worst'][0]:.1f} → {sw['sigma_worst'][-1]:.1f} MPa — 스포크를 늘리는 게 항상 낫지는 않다")
+yes("n_eff 는 스포크 수에 비례해 단조 증가",
+    all(sw["n_eff"][i] <= sw["n_eff"][i + 1] for i in range(len(sw["n_eff"]) - 1)), "정의")
+
+swl = wheel.sweep(base10, "load", n=10)
+yes("하중이 늘면 두께가 는다", swl["spoke_t"][0] < swl["spoke_t"][-1],
+    f"{swl['spoke_t'][0]:.1f} → {swl['spoke_t'][-1]:.1f} mm")
+
+swh = wheel.sweep(base10, "hub_ratio", n=10)
+yes("허브비가 커지면 무게가 는다", swh["mass"][0] < swh["mass"][-1],
+    f"{swh['mass'][0]:.0f} → {swh['mass'][-1]:.0f} g")
+yes("허브비가 커지면 스포크가 짧아진다", swh["spoke_len"][0] > swh["spoke_len"][-1], "기하")
+
+# 스윕 값이 derive 단독 호출과 같아야 한다 — 같은 계산이 2벌 있으면 안 된다
+one = wheel.derive(**{**base10, "spokes": sw["x"][3]})
+i3 = 3
+chk("스윕 값 = derive 단독 호출 (두께)", sw["spoke_t"][i3], one["dims"]["spoke_t"],
+    1e-12, "mm", "계산 경로가 하나다")
+chk("스윕 값 = derive 단독 호출 (최악σ)", sw["sigma_worst"][i3],
+    one["check_worst"]["sigma_local"], 1e-12, "MPa", "계산 경로가 하나다")
+
+try:
+    wheel.sweep(base10, "nonexistent")
+    yes("모르는 변수는 거부한다", False, "입력 방어")
+except ValueError:
+    yes("모르는 변수는 거부한다", True, "입력 방어")
+
+# 성립 안 하는 조합은 건너뛰되 곡선은 나와야 한다
+swo = wheel.sweep(dict(od=200, width=40, bore=120, spokes=12, load=490.5), "od", n=12)
+yes(f"불가 조합은 건너뛰고 나머지는 낸다 (건너뜀 {swo['skipped']}건)",
+    len(swo["x"]) > 0, "구멍 난 곡선")
+
+
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
     print("\n※ 실패가 있습니다. 이 STL 을 출력하지 마십시오.")

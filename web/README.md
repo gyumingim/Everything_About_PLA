@@ -19,7 +19,7 @@ uvicorn main:app --reload --port 8000
 ```bash
 cd web
 python test_calc.py    # 계산 엔진 135건
-python test_wheel.py   # 메시·휠 생성기 155건
+python test_wheel.py   # 메시·휠 생성기 168건
 ```
 
 전부 **손계산 · 문헌 표값 · 해석해 · 독립 STL 파서**와 대조합니다.
@@ -33,14 +33,14 @@ web/
   mesh.py            삼각형 메시 · 바이너리 STL. 외부 의존 없음
   wheel.py           파라메트릭 NPT 휠 — 치수 유도 + 구조검사 + 메시
   test_calc.py       계산 검증 135건
-  test_wheel.py      메시·휠 검증 155건
+  test_wheel.py      메시·휠 검증 168건
   data.py            문헌 데이터셋 (docs/07-dataset.md 를 옮긴 것)
   main.py            FastAPI — POST /api/calc, GET /api/dataset
   static/
     index.html       페이지
     app.js           UI 로직. 입력 → POST /api/calc → 렌더
     wheel.html       휠 생성기 페이지 (/wheel)
-    wheel.js         휠 UI + 캔버스 단면 미리보기 + STL 내려받기
+    wheel.js         휠 UI + 단면 미리보기 + 설계 스윕 차트 + STL 내려받기
     chart.js         캔버스 차트 (외부 의존 없음, 테마 연동)
     style.css
 ```

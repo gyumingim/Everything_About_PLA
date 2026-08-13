@@ -586,6 +586,65 @@ def to_stl(built: dict, which: str = "all", header: str = "NPT wheel") -> bytes:
     return built["parts"][which].to_stl_binary(f"{header} — {which}")
 
 
+# 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다.
+# 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르다.
+SWEEP_PARAMS = {
+    "spokes":      {"label": "스포크 개수",   "unit": "개",  "lo": 4,    "hi": 48,   "int": True},
+    "hub_ratio":   {"label": "허브비",        "unit": "",    "lo": 0.25, "hi": 0.75, "int": False},
+    "contact_deg": {"label": "접지각",        "unit": "°",   "lo": 10,   "hi": 120,  "int": False},
+    "load":        {"label": "하중",          "unit": "N",   "lo": 100,  "hi": 1500, "int": False},
+    "width":       {"label": "휠 폭",         "unit": "mm",  "lo": 15,   "hi": 100,  "int": False},
+    "od":          {"label": "외경",          "unit": "mm",  "lo": 100,  "hi": 500,  "int": False},
+}
+
+
+def sweep(base: dict, param: str, n: int = 28) -> dict:
+    """변수 하나를 훑으며 설계 결과를 곡선으로 낸다.
+
+    base 는 derive() 에 넘길 인자 dict. param 만 바꿔가며 재계산한다.
+    성립하지 않는 조합(스포크 자리 없음 등)은 조용히 건너뛴다 — 곡선에 구멍이 난다.
+    """
+    if param not in SWEEP_PARAMS:
+        raise ValueError(f"스윕할 수 없는 변수: {param}. "
+                         f"가능: {', '.join(SWEEP_PARAMS)}")
+    meta = SWEEP_PARAMS[param]
+    xs, out = [], {k: [] for k in
+                   ("spoke_t", "mass", "sigma", "sf_buckle", "delta_t",
+                    "n_eff", "spoke_len", "k_wheel", "sigma_worst")}
+    fails = 0
+    for i in range(n):
+        v = meta["lo"] + (meta["hi"] - meta["lo"]) * i / (n - 1)
+        if meta["int"]:
+            v = int(round(v))
+            if xs and v == xs[-1]:
+                continue
+        kw = dict(base)
+        kw[param] = v
+        # 스윕하는 변수는 자동 유도에 맡긴다 — 직접 지정돼 있으면 곡선이 평평해진다
+        if param in ("load", "spokes", "contact_deg"):
+            kw["spoke_t"] = None
+            kw["fillet"] = None
+        try:
+            sp = derive(**kw)
+        except ValueError:
+            fails += 1
+            continue
+        d, c = sp["dims"], sp["check"]
+        xs.append(v)
+        out["spoke_t"].append(d["spoke_t"])
+        out["mass"].append(build(sp)["total"]["mass_g"])
+        out["sigma"].append(c["sigma_local"])
+        out["sf_buckle"].append(c["sf_buckle"])
+        out["delta_t"].append(c["creep"]["delta_t"])
+        out["n_eff"].append(sp["load"]["n_eff"])
+        out["spoke_len"].append(d["spoke_len"])
+        out["k_wheel"].append(sp["stiffness"]["k_wheel"])
+        out["sigma_worst"].append(sp["check_worst"]["sigma_local"])
+    return {"param": param, "label": meta["label"], "unit": meta["unit"],
+            "x": xs, **out, "skipped": fails,
+            "sigma_limit": data.CREEP["limit"], "sf_limit": 2.0}
+
+
 def outline(spec: dict, n_ring: int = 180) -> dict:
     """화면 미리보기용 2D 윤곽선 (XY 평면). 폴리라인 목록."""
     d = spec["dims"]

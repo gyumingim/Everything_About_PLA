@@ -54,6 +54,14 @@ async function run() {
   document.querySelectorAll(".dl button").forEach(b => b.disabled = false);
   render(j);
   draw(j.outline);
+  if (!SWEEP_INIT) {
+    const sel = $("i-sweep");
+    sel.innerHTML = Object.entries(j.sweep_params)
+      .map(([k, v]) => `<option value="${k}">${esc(v)} 훑기</option>`).join("");
+    sel.addEventListener("change", runSweep);
+    SWEEP_INIT = true;
+  }
+  runSweep();
 }
 
 function box(kind, title, desc) {
@@ -237,6 +245,59 @@ document.querySelectorAll(".dl button").forEach(btn => {
     }
   });
 });
+
+/* ── 설계 스윕 차트 ──────────────────────────────────────────────────── */
+let SWEEP_INIT = false;
+
+async function runSweep() {
+  const sel = $("i-sweep");
+  if (!sel.value) return;
+  const r = await fetch(`/api/wheel/sweep?param=${sel.value}&n=30`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload()),
+  });
+  if (!r.ok) return;
+  const s = await r.json();
+  if (!s.x.length) return;
+
+  const now = Number($("i-" + s.param).value);
+  const cur = [{ x: now, label: "현재", color: C("--ink-3") }];
+  const xl = `${s.label} ${s.unit}`;
+
+  drawChart($("ch-sw-t"), {
+    series: [
+      { x: s.x, y: s.spoke_t, color: C("--accent"), label: "스포크 두께 mm" },
+      { x: s.x, y: s.mass.map(v => v / 100), color: C("--violet"), label: "무게 ÷100 g", dash: [5, 3] },
+    ],
+    xLabel: xl, yLabel: "mm  ·  g/100", vlines: cur, yZero: true,
+  });
+
+  drawChart($("ch-sw-s"), {
+    series: [
+      { x: s.x, y: s.sigma, color: C("--cool"), label: "통상 MPa" },
+      { x: s.x, y: s.sigma_worst, color: C("--crit"), label: "최악판 MPa", dash: [5, 3] },
+    ],
+    xLabel: xl, yLabel: "국부응력 MPa", vlines: cur, yZero: true,
+    hlines: [{ y: s.sigma_limit, label: `크리프 한계 ${s.sigma_limit}`, color: C("--crit") }],
+  });
+
+  drawChart($("ch-sw-b"), {
+    series: [
+      { x: s.x, y: s.sf_buckle, color: C("--accent"), label: "좌굴 안전율" },
+      { x: s.x, y: s.n_eff, color: C("--cool"), label: "유효 스포크 수", dash: [5, 3] },
+    ],
+    xLabel: xl, yLabel: "배  ·  개", vlines: cur, yZero: true,
+    hlines: [{ y: s.sf_limit, label: "안전율 2", color: C("--warn") }],
+  });
+
+  drawChart($("ch-sw-d"), {
+    series: [
+      { x: s.x, y: s.delta_t, color: C("--violet"), label: "스포크 처짐 mm" },
+      { x: s.x, y: s.k_wheel.map(v => v / 1000), color: C("--accent"), label: "휠 강성 kN/mm", dash: [5, 3] },
+    ],
+    xLabel: xl, yLabel: "mm  ·  kN/mm", vlines: cur, yZero: true,
+  });
+}
 
 let timer = null;
 document.querySelectorAll("input, select").forEach(el =>
