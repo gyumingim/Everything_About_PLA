@@ -706,7 +706,7 @@ chk("  genus", float(c13["genus"]), 0.0, 0, "", "구멍 0개")
 # 구멍 1개 — 부피가 해석해와 정확히 같아야 한다
 v1 = (6000 - ah(2.5, 32)) * 5
 m13, c13 = plate_mesh(PLATE, [M.circle_poly(15, 15, 2.5, 32, ccw=False)])
-chk("1구멍 판 부피", c13["volume"], v1, abs(v1) * 1e-9, "mm³", "정32각형 해석해")
+chk("1구멍 판 부피", c13["volume"], v1, abs(v1) * 1e-5, "mm³", "정32각형 해석해 (좌표 스냅 1e-3 오차 포함)")
 yes("  워터타이트", c13["watertight"], " / ".join(c13["problems"]) or "매니폴드")
 chk("  genus = 구멍 수", float(c13["genus"]), 1.0, 0, "", "위상")
 
@@ -715,14 +715,14 @@ v4 = (6000 - 4 * ah(2.5, 32)) * 5
 H4 = [M.circle_poly(x, y, 2.5, 32, ccw=False)
       for x, y in ((15, 15), (85, 15), (85, 45), (15, 45))]
 m13, c13 = plate_mesh(PLATE, H4)
-chk("4구멍 판 부피", c13["volume"], v4, abs(v4) * 1e-9, "mm³", "해석해")
+chk("4구멍 판 부피", c13["volume"], v4, abs(v4) * 1e-5, "mm³", "해석해 (스냅 오차 포함)")
 yes("  워터타이트", c13["watertight"], " / ".join(c13["problems"]) or "매니폴드")
 chk("  genus = 4", float(c13["genus"]), 4.0, 0, "", "위상")
 
 # 육각 포켓 — **수직변이 있는 구멍.** 여기서 Y 방향 T-접합이 실제로 터졌다
 hex_a = 6 * (8 / math.sqrt(3)) ** 2 * math.sin(math.pi / 3) / 2
 m13, c13 = plate_mesh(PLATE, [M.hex_poly(50, 30, 8.0, ccw=False)])
-chk("육각 포켓 부피", c13["volume"], (6000 - hex_a) * 5, (6000 - hex_a) * 5e-9, "mm³",
+chk("육각 포켓 부피", c13["volume"], (6000 - hex_a) * 5, (6000 - hex_a) * 5 * 1e-5, "mm³",
     "정육각형 넓이 = 6·R²·sin60/2")
 yes("  워터타이트 (수직변 회귀)", c13["watertight"],
     " / ".join(c13["problems"]) or "세로 분기점 처리 확인")
@@ -753,7 +753,7 @@ chk("원 Y 지름", max(p[1] for p in cr) - min(p[1] for p in cr), 10.0, 1e-9, "
 LSH = [(0, 0), (100, 0), (100, 20), (40, 20), (40, 60), (0, 60)]
 vL = (100 * 20 + 40 * 40 - ah(4, 32)) * 6
 m13, c13 = plate_mesh(LSH, [M.circle_poly(20, 40, 4, 32, ccw=False)], 6.0)
-chk("L자 외곽 + 구멍 부피", c13["volume"], vL, abs(vL) * 1e-9, "mm³", "손계산 2000+1600−원")
+chk("L자 외곽 + 구멍 부피", c13["volume"], vL, abs(vL) * 1e-5, "mm³", "손계산 (스냅 오차 포함)")
 yes("  워터타이트", c13["watertight"], " / ".join(c13["problems"]) or "오목 외곽")
 
 # 혼합 6구멍
@@ -765,7 +765,7 @@ chk("  genus = 6", float(c13["genus"]), 6.0, 0, "", "구멍 6개")
 
 # 구멍 방향을 반시계로 줘도 알아서 뒤집는가
 m13, c13 = plate_mesh(PLATE, [M.circle_poly(15, 15, 2.5, 32, ccw=True)])
-chk("구멍을 CCW 로 줘도 같은 부피", c13["volume"], v1, abs(v1) * 1e-9, "mm³", "자동 교정")
+chk("구멍을 CCW 로 줘도 같은 부피", c13["volume"], v1, abs(v1) * 1e-5, "mm³", "자동 교정")
 
 # STL 왕복 — 독립 파서로 재검증
 m13, _ = plate_mesh(PLATE, H4)
@@ -825,6 +825,54 @@ try:
     yes("모르는 축은 거부한다", False, "입력 방어")
 except ValueError:
     yes("모르는 축은 거부한다", True, "입력 방어")
+
+
+
+# ══════════════════════════════════════════════════════════════════════
+head("15. 판 견고성 — 반칸 좌표 · 겹친 구멍 (2026-08-14 회귀)")
+
+# 웰드 격자 반칸 경계에 정확히 걸리는 좌표 — 실제로 터졌던 케이스.
+# x = -53.9235 는 그리드(1e-3) 단위로 -53923.5, 반올림이 갈라지는 지점이다.
+out15 = [(-70.25, -30.65), (70.25, -30.65), (70.25, 30.65), (-70.25, 30.65)]
+h15 = [M.circle_poly(sx * 50.45, sy * 30.65 / 2, 3.4735, ccw=False)
+       for sx in (-1, 1) for sy in (-1, 1)]
+m15 = M.Mesh()
+M.plate(m15, out15, h15 + [M.circle_poly(0, 0, 23.75, ccw=False)], 0, 5)
+c15 = m15.check()
+yes("반칸 좌표 케이스 워터타이트", c15["watertight"],
+    " / ".join(c15["problems"]) or "좌표를 웰드 격자로 스냅해 해결")
+chk("  genus = 구멍 5개", float(c15["genus"]), 5.0, 0, "", "위상")
+
+# 무작위 실좌표 스트레스 — 겹치지 않는 구멍만 (겹침은 거부가 정답)
+import random as _rnd
+_rnd.seed(11)
+ok15, rej15 = 0, 0
+for _ in range(40):
+    hs = [M.circle_poly(_rnd.uniform(-50, 50), _rnd.uniform(-20, 20),
+                        _rnd.uniform(2, 6), ccw=False) for _ in range(3)]
+    mm = M.Mesh()
+    try:
+        M.plate(mm, out15, hs, 0, 4)
+        ok15 += mm.check()["watertight"]
+    except ValueError:
+        rej15 += 1
+yes(f"무작위 40회: 통과 {ok15} + 겹침거부 {rej15} = 40 (조용한 실패 0)",
+    ok15 + rej15 == 40, "만들었으면 유효하고, 못 만들면 거부한다")
+
+# 겹친 구멍은 조용히 깨진 메시를 내지 않고 거부해야 한다
+try:
+    mm = M.Mesh()
+    M.plate(mm, out15, [M.circle_poly(0, 0, 5, ccw=False),
+                        M.circle_poly(3, 0, 5, ccw=False)], 0, 4)
+    yes("겹친 구멍을 거부한다", False, "입력 방어")
+except ValueError:
+    yes("겹친 구멍을 거부한다", True, "짝수-홀수 규칙이 성립하지 않는 입력")
+try:
+    mm = M.Mesh()
+    M.plate(mm, out15, [M.circle_poly(200, 0, 5, ccw=False)], 0, 4)
+    yes("경계 밖 구멍을 거부한다", False, "입력 방어")
+except ValueError:
+    yes("경계 밖 구멍을 거부한다", True, "입력 방어")
 
 
 head(f"결과:  통과 {PASS}  실패 {FAIL}")

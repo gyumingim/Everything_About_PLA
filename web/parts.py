@@ -338,3 +338,251 @@ def hub_coupler_stl(spec: dict) -> bytes:
     d = spec["dims"]
     return built["mesh"].to_stl_binary(
         f"hub coupler shaft{d['shaft_d']:g} {spec['input']['bolt']}x{d['n_bolts']}")
+
+
+# ═════════════════════════════════════════════════════════════════════════
+# 부품 2 — 베어링 하우징 (필로우 블록)
+# ═════════════════════════════════════════════════════════════════════════
+#
+# 역할: 표준 볼베어링을 물고, 반경 하중을 사용자 프레임의 볼트로 전달한다.
+#
+#   축 → 베어링 → PLA 시트(자리) → 마운트 볼트 → 프레임
+#
+# 형상: 2.5D 판 2장 겹침 (같은 외곽, 같은 볼트 구멍 — 볼트가 둘을 관통)
+#   시트판  두께 = 베어링 폭 + 여유. 구멍 = 베어링 외경 + 끼움 여유
+#   립판    두께 3 mm. 구멍 = 축 여유 구멍. 베어링이 축방향으로 빠지지 않게 막는다
+#   반대쪽 축방향 고정은 **마운트 면(프레임)이 맡는다** — 조립 시 확인 사항.
+#
+# ⚠️ 압입(press-fit) 금지
+#   PLA 는 크리프로 조임이 풀린다 — 볼트 이완과 같은 물리로, 24 h 에 절반
+#   수준까지 빠진다(calc.preload_relaxation 참조). 억지끼움은 시간이 지나면
+#   헐거워진 채 남는다. **클리어런스 끼움 + 립 기하 고정**이 옳다.
+
+# 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭)
+BEARINGS = {
+    "608":  {"id": 8.0,  "od": 22.0, "w": 7.0},
+    "6000": {"id": 10.0, "od": 26.0, "w": 8.0},
+    "6001": {"id": 12.0, "od": 28.0, "w": 8.0},
+    "6002": {"id": 15.0, "od": 32.0, "w": 9.0},
+    "6003": {"id": 17.0, "od": 35.0, "w": 10.0},
+    "6004": {"id": 20.0, "od": 42.0, "w": 12.0},
+    "6201": {"id": 12.0, "od": 32.0, "w": 10.0},
+    "6202": {"id": 15.0, "od": 35.0, "w": 11.0},
+    "6203": {"id": 17.0, "od": 40.0, "w": 12.0},
+    "6204": {"id": 20.0, "od": 47.0, "w": 14.0},
+}
+BEARING_FIT = 0.15      # 시트 구멍 = 외경 + 이 값. ⚠️근거없음(클리어런스 끼움 관행)
+                        # 여기에 hole_size 의 레이어 보정이 또 더해진다
+
+
+def bearing_housing(bearing: str, load: float,
+                    bolt: str = "M5", n_bolts: int = 2,
+                    seat_wall: float = None,
+                    lip_t: float = 3.0,
+                    layer_h: float = 0.2,
+                    dynamic: bool = True,
+                    hours: float = 3.0, aging_h: float = 5.0) -> dict:
+    """베어링 하우징 치수 유도 + 구조 검사.
+
+    bearing : 베어링 호칭 ("608", "6001", ...)
+    load    : 이 하우징이 받는 반경 하중 [N] — 휠이면 휠하중
+    n_bolts : 마운트 볼트 수 (좌우 대칭 배치, 짝수)
+    """
+    if bearing not in BEARINGS:
+        raise ValueError(f"모르는 베어링: {bearing}. 가능: {', '.join(sorted(BEARINGS))}")
+    if load < 0:
+        raise ValueError("하중은 0 이상이어야 한다")
+    if bolt not in calc.BOLT:
+        raise ValueError(f"모르는 볼트: {bolt}")
+    if n_bolts < 2 or n_bolts % 2:
+        raise ValueError("마운트 볼트는 짝수 2개 이상 (좌우 대칭)")
+
+    brg = BEARINGS[bearing]
+    b = calc.BOLT[bolt]
+    D_hole = b["hole"]
+    basis = []
+    P = load * (calc.DYN_FACTOR if dynamic else 1.0)
+
+    # 시트 구멍 — 클리어런스 + 레이어 보정
+    hole_corr = calc.HOLE_A + calc.HOLE_B * layer_h
+    seat_bore = brg["od"] + BEARING_FIT + hole_corr
+    _note(basis, "seat_bore", round(seat_bore, 2),
+          f"베어링 외경 {brg['od']:g} + 끼움 {BEARING_FIT} + 레이어 보정 {hole_corr:.2f}",
+          "끼움 여유는 ⚠️근거없음(관행). 압입은 크리프로 풀리므로 금지. "
+          "보정은 Zhu 2017 (⌀10 단일지름 외삽)")
+
+    # 시트 두께 = 베어링 폭 + 0.4 (베어링이 립까지 완전히 앉게)
+    seat_t = brg["w"] + 0.4
+    _note(basis, "seat_t", seat_t, "베어링 폭 + 0.4", "베어링이 립까지 완전히 앉게")
+
+    auto_wall = seat_wall is None
+    if auto_wall:
+        seat_wall = _size_housing_wall(P, brg, seat_bore, seat_t)
+        _note(basis, "seat_wall", seat_wall,
+              f"하중 {P:.0f} N 에서 시트 지압·순단면 검사를 통과하는 최소 살",
+              "허용 10 MPa (Dogan 2022)")
+
+    # 몸통 폭(하중 직각) = 구멍 + 양쪽 살
+    body_w = seat_bore + 2 * seat_wall
+    # 마운트 귀: 볼트 구멍이 몸통 양옆. e/D >= 3 을 사방에 적용
+    ear = 3.0 * D_hole
+    mount_span = body_w + 2 * ear               # 볼트 중심 간 거리
+    total_w = mount_span + 2 * ear
+    total_h = max(body_w, 6.0 * D_hole)         # 세로도 e/D 만족
+
+    chk = check_bearing_housing(brg, seat_bore, seat_t, seat_wall, P,
+                                bolt, n_bolts, mount_span, total_h, lip_t)
+
+    geom = []
+    if lip_t < 2 * 0.42:
+        geom.append(f"립 두께 {lip_t} mm 가 벽 2겹(0.84 mm)보다 얇다 — 출력 불가")
+    shaft_clear = brg["id"] + 4.0
+    if shaft_clear >= seat_bore:
+        geom.append("축 여유 구멍이 시트 구멍보다 크다 — 베어링 규격 확인")
+
+    hole = calc.hole_size(bolt, layer_h)
+    return {
+        "part": "bearing_housing",
+        "input": {"bearing": bearing, "load": load, "bolt": bolt,
+                  "n_bolts": n_bolts, "dynamic": dynamic, "layer_h": layer_h},
+        "bearing": {**brg, "name": bearing},
+        "dims": {"seat_bore": seat_bore, "seat_t": seat_t, "seat_wall": seat_wall,
+                 "lip_t": lip_t, "lip_bore": shaft_clear,
+                 "body_w": body_w, "total_w": total_w, "total_h": total_h,
+                 "mount_span": mount_span, "n_bolts": n_bolts,
+                 "hole_model_d": hole["model"],
+                 "thickness_total": seat_t + lip_t},
+        "load_eff": P,
+        "check": chk,
+        "geometry_warn": geom,
+        "auto_wall": auto_wall,
+        "basis": basis,
+        "hole": hole,
+        "nut": calc.nut_pocket(bolt),
+        "buy": [f"베어링 {bearing} ({brg['id']:g}x{brg['od']:g}x{brg['w']:g}) x1",
+                f"{bolt} 볼트 x{n_bolts} (길이 >= {seat_t + lip_t + b['nut_m'] + 2:.0f} mm + 프레임 두께)",
+                f"{bolt} 너트 x{n_bolts}", f"{bolt} 와셔 x{2 * n_bolts}"],
+        "print_note": "립판이 베드에 닿게 출력 — 시트 구멍이 위로 열려 브리지가 없다. "
+                      "볼트축 ⊥ 층, 오버행 0",
+        "assembly_note": "베어링은 시트에 손으로 밀어 넣는다(클리어런스). "
+                         "축방향 고정: 한쪽은 립, 반대쪽은 마운트 면이 막는다 — "
+                         "프레임에 붙일 때 베어링 외륜이 면에 닿는지 확인하라",
+    }
+
+
+def _size_housing_wall(P, brg, seat_bore, seat_t, lo=1.5, hi=40.0) -> float:
+    """시트 지압·순단면을 통과하는 최소 살 두께. 이분법."""
+    def ok(w):
+        c = check_bearing_housing(brg, seat_bore, seat_t, w, P,
+                                  "M5", 2, 0, 0, 3.0, sized=True)
+        return all(t["pass"] for t in c["tests"] if t.get("sizing"))
+    if not ok(hi):
+        return hi
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        if ok(mid):
+            hi = mid
+        else:
+            lo = mid
+        if hi - lo < 0.01:
+            break
+    return round(math.ceil(hi * 10) / 10, 1)
+
+
+def check_bearing_housing(brg, seat_bore, seat_t, seat_wall, P,
+                          bolt, n_bolts, mount_span, total_h, lip_t,
+                          sized=False) -> dict:
+    """하우징 구조 검사. P 는 동하중 배수가 곱해진 유효 하중.
+
+    ① 시트 지압 — 베어링 외륜이 시트를 누른다.
+       투영 면적 = 외경 × 시트두께 (원통 접촉의 표준 투영).
+    ② 순단면 — 구멍 옆 살이 하중을 받는다. σ = P/(2·살·t) (양쪽)
+    ③ 마운트 볼트 지압 — 볼트 1개 = P/n. σ = F/(d·총두께)
+    """
+    sig_allow = data.CREEP["limit"]
+    d_bolt = calc.BOLT[bolt]["d"]
+    t_total = seat_t + lip_t
+
+    sig_seat = P / (brg["od"] * seat_t) if seat_t else float("inf")
+    sig_net = P / (2 * seat_wall * seat_t) if seat_wall * seat_t else float("inf")
+    F_bolt = P / n_bolts if n_bolts else float("inf")
+    sig_bolt = F_bolt / (d_bolt * t_total) if t_total else float("inf")
+
+    def item(key, value, lim, desc, sizing=False):
+        okv = value <= lim
+        sf = lim / value if value else float("inf")
+        st = "ok" if okv else "bad"
+        if st == "ok" and sf < 1.2:
+            st = "warn"
+        return {"name": key, "value": value, "limit": lim, "unit": "MPa",
+                "pass": okv, "state": st, "sf": sf, "desc": desc, "sizing": sizing}
+
+    tests = [
+        item("시트 지압", sig_seat, sig_allow,
+             f"P {P:.0f} N ÷ (외경 {brg['od']:g} × 시트 {seat_t:.1f}). "
+             f"원통 접촉 투영면적 — 균일 가정이라 낙관적. "
+             f"허용을 극한의 1/10 로 잡아 상쇄한다", sizing=True),
+        item("순단면 (구멍 옆 살)", sig_net, sig_allow,
+             f"P ÷ (2 × 살 {seat_wall:.1f} × 시트 {seat_t:.1f}) — 양쪽 살이 나눠 받는다",
+             sizing=True),
+        item("마운트 볼트 지압", sig_bolt, sig_allow,
+             f"볼트 1개 {F_bolt:.0f} N ÷ ({d_bolt:g} × 총두께 {t_total:.1f}). "
+             f"지압형 — 생크가 하중 전달"),
+    ]
+    return {"pass": all(t["pass"] for t in tests), "tests": tests,
+            "sigma_seat": sig_seat, "sigma_net": sig_net, "sigma_bolt": sig_bolt,
+            "F_bolt": F_bolt,
+            "caveat": "시트 지압은 투영면적 균일 가정이다. 압입 금지 — "
+                      "클리어런스 + 립 기하 고정. 축방향 반대쪽은 마운트 면이 막아야 한다"}
+
+
+def build_bearing_housing(spec: dict) -> dict:
+    """하우징 메시 — 같은 외곽의 판 2장 (시트판 + 립판) concat."""
+    d = spec["dims"]
+    w2, h2 = d["total_w"] / 2, d["total_h"] / 2
+    span2 = d["mount_span"] / 2
+    hole_r = d["hole_model_d"] / 2
+
+    outer = [(-w2, -h2), (w2, -h2), (w2, h2), (-w2, h2)]
+
+    def mount_holes():
+        out = []
+        n_side = int(d["n_bolts"]) // 2
+        for side in (-1, 1):
+            for i in range(n_side):
+                y = 0.0 if n_side == 1 else (-h2 / 2 + h2 * i / max(1, n_side - 1))
+                out.append(M.circle_poly(side * span2, y, hole_r, ccw=False))
+        return out
+
+    seat = M.Mesh()
+    M.plate(seat, outer,
+            mount_holes() + [M.circle_poly(0, 0, d["seat_bore"] / 2, ccw=False)],
+            0, d["seat_t"])
+
+    lip = M.Mesh()
+    M.plate(lip, outer,
+            mount_holes() + [M.circle_poly(0, 0, d["lip_bore"] / 2, ccw=False)],
+            0, d["lip_t"])
+
+    whole = M.Mesh()
+    whole.concat(seat.moved(0, 0, d["lip_t"]))     # 립이 바닥(베드), 시트가 위
+    whole.concat(lip)
+
+    c = whole.check()
+    rho = 1.24
+    rep = {"tri": len(whole.f), "vert": len(whole.v),
+           "volume_mm3": c["volume"], "mass_g": c["volume"] / 1000 * rho,
+           "watertight": c["watertight"], "problems": c["problems"],
+           "genus": c["genus"]}
+    return {"mesh": whole, "seat": seat, "lip": lip, "report": rep,
+            "bbox": {"x": d["total_w"], "y": d["total_h"],
+                     "z": d["seat_t"] + d["lip_t"]}}
+
+
+def bearing_housing_stl(spec: dict) -> bytes:
+    built = build_bearing_housing(spec)
+    if not built["report"]["watertight"]:
+        raise ValueError(f"메시 결함: {built['report']['problems']}")
+    return built["mesh"].to_stl_binary(
+        f"bearing housing {spec['bearing']['name']} "
+        f"{spec['input']['bolt']}x{spec['dims']['n_bolts']}")

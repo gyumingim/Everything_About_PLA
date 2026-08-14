@@ -184,6 +184,86 @@ b_hi = parts.build_hub_coupler(parts.hub_coupler(shaft_d=8.0, torque=10000.0))
 yes("강재 플랜지 모드도 메시는 유효", b_hi["report"]["watertight"], "출력 가능")
 
 
+
+# ══════════════════════════════════════════════════════════════════════
+head("5. 베어링 하우징 — 손계산 · 압입 금지 · 메시")
+
+s5 = parts.bearing_housing("608", load=490.5, bolt="M5", n_bolts=2)
+d5 = s5["dims"]
+P5 = s5["load_eff"]
+chk("유효하중 = 490.5 × 2", P5, 981.0, 1e-9, "N", "동하중 배수")
+chk("시트 두께 = 베어링 폭 + 0.4", d5["seat_t"], 7.4, 1e-9, "mm", "608 폭 7")
+chk("시트 구멍 = 22 + 0.15 + Δ(0.2)", d5["seat_bore"],
+    22.0 + 0.15 + 0.1067 + 1.2 * 0.2, 1e-9, "mm", "클리어런스 + Zhu 보정")
+c5 = s5["check"]
+chk("시트 지압 = P/(외경·시트)", c5["sigma_seat"], 981.0 / (22.0 * 7.4),
+    1e-9, "MPa", "투영면적 손계산 6.03")
+chk("순단면 = P/(2·살·시트)", c5["sigma_net"],
+    981.0 / (2 * d5["seat_wall"] * 7.4), 1e-9, "MPa", "양쪽 살")
+chk("볼트 지압 = (P/2)/(d·총두께)", c5["sigma_bolt"],
+    (981.0 / 2) / (5.0 * d5["thickness_total"]), 1e-9, "MPa", "지압형")
+yes("전 검사 통과", c5["pass"], " · ".join(f"{t['name']} SF {t['sf']:.2f}"
+                                          for t in c5["tests"]))
+
+# 자동 살이 진짜 최소인가
+w_thin = d5["seat_wall"] - 0.15
+c_thin5 = parts.check_bearing_housing(parts.BEARINGS["608"], d5["seat_bore"],
+                                      d5["seat_t"], w_thin, P5, "M5", 2,
+                                      0, 0, 3.0, sized=True)
+yes(f"살 {d5['seat_wall']:.1f} 에서 0.15 얇게 하면 사이징 검사 불합격",
+    not all(t["pass"] for t in c_thin5["tests"] if t.get("sizing")), "이분법 하한")
+
+# 압입 금지가 치수에 반영돼 있는가 — 시트 구멍이 외경보다 항상 크다
+for name5 in ("608", "6001", "6204"):
+    sx = parts.bearing_housing(name5, load=490.5)
+    yes(f"{name5} 시트 구멍 > 베어링 외경 (클리어런스)",
+        sx["dims"]["seat_bore"] > parts.BEARINGS[name5]["od"],
+        "압입은 크리프로 풀린다 — 립 기하 고정")
+
+# 큰 베어링 + 4볼트 (반칸 좌표로 터졌던 조합)
+s5b = parts.bearing_housing("6204", load=981.0, bolt="M6", n_bolts=4)
+b5b = parts.build_bearing_housing(s5b)
+yes("6204 · M6 ×4 워터타이트 (반칸 좌표 회귀)", b5b["report"]["watertight"],
+    " / ".join(b5b["report"]["problems"]) or "스냅 수정 확인")
+
+# 메시 — 부피 해석해
+b5 = parts.build_bearing_housing(s5)
+r5 = b5["report"]
+yes("608 하우징 워터타이트", r5["watertight"], " / ".join(r5["problems"]) or "OK")
+def _ng(r_, n_):
+    return (n_ / 2) * r_ * r_ * math.sin(2 * math.pi / n_)
+a_out5 = d5["total_w"] * d5["total_h"]
+rh5 = d5["hole_model_d"] / 2
+nh5 = len(M.circle_poly(0, 0, rh5))
+rb5 = d5["seat_bore"] / 2
+nb5 = len(M.circle_poly(0, 0, rb5))
+rl5 = d5["lip_bore"] / 2
+nl5 = len(M.circle_poly(0, 0, rl5))
+v_seat = (a_out5 - 2 * _ng(rh5, nh5) - _ng(rb5, nb5)) * d5["seat_t"]
+v_lip = (a_out5 - 2 * _ng(rh5, nh5) - _ng(rl5, nl5)) * d5["lip_t"]
+chk("부피 = 시트판 + 립판 해석해", r5["volume_mm3"], v_seat + v_lip,
+    abs(v_seat + v_lip) * 1e-4, "mm³", "정n각형 (스냅 오차 포함)")
+
+# STL 왕복
+t5, _ = parse_stl(parts.bearing_housing_stl(s5))
+yes("STL 열린 에지 0", stl_manifold(t5)["boundary"] == 0, "독립 검사")
+chk("STL 법선 불일치", float(stl_normals_ok(t5)), 0.0, 0, "개", "오른손 법칙")
+
+# 구매 목록·조립 노트
+yes("구매 목록에 베어링이 있다", any("베어링 608" in b for b in s5["buy"]), "BOM")
+yes("압입 금지가 조립 노트에 있다", "클리어런스" in s5["assembly_note"], "정직성")
+
+# 입력 방어
+for kw5, why5 in ((dict(bearing="9999", load=100), "모르는 베어링"),
+                  (dict(bearing="608", load=100, n_bolts=3), "홀수 볼트"),
+                  (dict(bearing="608", load=-5), "음수 하중")):
+    try:
+        parts.bearing_housing(**kw5)
+        yes(f"거부해야 함: {why5}", False, "입력 방어")
+    except ValueError:
+        yes(f"거부함: {why5}", True, "입력 방어")
+
+
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
     print("\n※ 실패가 있습니다. 이 STL 을 출력하지 마십시오.")

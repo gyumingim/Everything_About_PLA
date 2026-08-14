@@ -478,7 +478,20 @@ def plate(mesh: Mesh, outer: list[tuple[float, float]],
     if z1 < z0:
         z0, z1 = z1, z0
 
-    outer = simplify_poly(list(outer))
+    # 좌표를 처음부터 **정점 병합 격자(WELD = 1e-3)** 로 스냅한다. 이유 둘:
+    # 1) 캡은 슬랩 경계 x 에서 좌표를 평가하고 벽은 입력 좌표를 쓴다. 둘이
+    #    병합 격자의 반칸 경계에 걸리면 서로 다른 칸으로 반올림돼 T-접합이
+    #    난다. 실제로 x = -53.9235 (= 그리드 -53923.5) 에서 터졌다.
+    # 2) 스냅 격자가 병합 격자보다 가늘면(1e-6 으로 해봤다) 병합 폭보다
+    #    좁은 슬랩이 생겨, 캡 정점은 하나로 합쳐지는데 벽 정점은 남아
+    #    또 열린 에지가 난다. 무작위 좌표 30회 중 6회 실패했다.
+    # 같은 격자로 스냅하면: 모든 좌표가 그리드 정수 × 1e-3 이라 비트 단위로
+    # 일치하고, 최소 슬랩 폭 = 병합 폭이라 붕괴가 불가능하다.
+    # 기하 오차 0.0005 mm — 노즐 0.4 mm 의 1/800, 무시해도 된다.
+    Q = WELD
+    snap = lambda v: round(v / Q) * Q
+
+    outer = simplify_poly([(snap(x), snap(y)) for x, y in outer])
     if len(outer) < 3:
         raise ValueError("바깥 경계가 다각형이 아니다")
     if signed_area(outer) < 0:
@@ -486,17 +499,62 @@ def plate(mesh: Mesh, outer: list[tuple[float, float]],
 
     loops = [outer]
     for h in holes or []:
-        h = simplify_poly(list(h))
+        h = simplify_poly([(snap(x), snap(y)) for x, y in h])
         if len(h) < 3:
             continue
         if signed_area(h) > 0:
             h.reverse()                       # 구멍은 시계방향
         loops.append(h)
 
+    # ── 0. 구멍 유효성 — 겹친 구멍은 짝수-홀수 규칙이 성립하지 않는다 ────
+    # 조용히 깨진 메시를 내느니 여기서 거부한다. 실제로 무작위 시험에서
+    # 겹친 구멍이 감김 불일치 52개짜리 쓰레기를 만들었다.
+    def _seg_hit(a, b, c, d):
+        """선분 ab 와 cd 가 교차하는가 (끝점 접촉 제외)."""
+        d1 = _cross(c, d, a)
+        d2 = _cross(c, d, b)
+        d3 = _cross(a, b, c)
+        d4 = _cross(a, b, d)
+        return ((d1 > 0) != (d2 > 0)) and ((d3 > 0) != (d4 > 0))
+
+    def _poly_hit(p1, p2):
+        """두 다각형이 겹치는가 — 변 교차 또는 포함."""
+        n1, n2 = len(p1), len(p2)
+        for i in range(n1):
+            for j in range(n2):
+                if _seg_hit(p1[i], p1[(i + 1) % n1], p2[j], p2[(j + 1) % n2]):
+                    return True
+        # 변 교차가 없으면 완전 포함 여부만 보면 된다
+        return _point_in(p1[0], p2) or _point_in(p2[0], p1)
+
+    def _point_in(pt, poly):
+        x, y = pt
+        inside = False
+        n = len(poly)
+        for i in range(n):
+            (x0, y0), (x1, y1) = poly[i], poly[(i + 1) % n]
+            if (y0 > y) != (y1 > y):
+                if x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+                    inside = not inside
+        return inside
+
+    hs_ = loops[1:]
+    for i in range(len(hs_)):
+        if not _point_in(hs_[i][0], outer):
+            raise ValueError(f"구멍 {i} 가 바깥 경계 밖에 있다")
+        for j in range(i + 1, len(hs_)):
+            if _poly_hit(hs_[i], hs_[j]):
+                raise ValueError(
+                    f"구멍 {i} 와 {j} 가 겹친다 — 겹친 구멍으로는 유효한 "
+                    f"솔리드를 만들 수 없다. 구멍을 합쳐 하나의 다각형으로 넣어라")
+        for k in range(len(outer)):
+            a, b = outer[k], outer[(k + 1) % len(outer)]
+            for m_ in range(len(hs_[i])):
+                if _seg_hit(a, b, hs_[i][m_], hs_[i][(m_ + 1) % len(hs_[i])]):
+                    raise ValueError(f"구멍 {i} 가 바깥 경계를 가로지른다")
+
     # ── 1. 슬랩 경계 ────────────────────────────────────────────────────
-    Q = 1e-6                                  # x 양자화 — 부동소수 비교용
-    xs = sorted({round(p[0] / Q) for lp in loops for p in lp})
-    xs = [x * Q for x in xs]
+    xs = sorted({p[0] for lp in loops for p in lp})
 
     # ── 2. 변을 슬랩 경계에서 분할 → 강화 루프 ──────────────────────────
     rich = []
@@ -510,11 +568,12 @@ def plate(mesh: Mesh, outer: list[tuple[float, float]],
                 continue                      # 수직변은 슬랩을 안 걸친다
             lo, hi = (a[0], b[0]) if a[0] < b[0] else (b[0], a[0])
             cuts = [x for x in xs if lo + Q < x < hi - Q]
+            # 분할점 y 도 같은 격자 — 안 그러면 같은 문제가 y 에서 난다
             if a[0] > b[0]:
                 cuts.reverse()
             for x in cuts:
                 t = (x - a[0]) / (b[0] - a[0])
-                out.append((x, a[1] + t * (b[1] - a[1])))
+                out.append((x, snap(a[1] + t * (b[1] - a[1]))))
         # ⚠️ 여기서 simplify_poly 를 부르면 안 된다. 방금 넣은 분할점은
         # 직선 위에 있어서 동일선상 제거에 지워지고, 그러면 벽과 뚜껑이
         # 어긋나 T-접합이 생긴다(열린 에지). 실제로 그렇게 깨졌었다.
@@ -541,14 +600,12 @@ def plate(mesh: Mesh, outer: list[tuple[float, float]],
     breaks = {x: set() for x in xs}
     for lp in rich:
         for px, py in lp:
-            k = round(px / Q) * Q
-            if k in breaks:
-                breaks[k].add(py)
+            if px in breaks:                   # 이미 스냅됐으므로 직접 비교
+                breaks[px].add(py)
     for sg in segs:
         for x in (sg[0][0], sg[1][0]):
-            k = round(x / Q) * Q
-            if k in breaks:
-                breaks[k].add(y_at(sg, k))
+            if x in breaks:
+                breaks[x].add(snap(y_at(sg, x)))
 
     def side(x, y_lo, y_hi):
         """세로변 위의 점들 (오름차순). 분기점을 끼워 넣는다."""
@@ -587,8 +644,8 @@ def plate(mesh: Mesh, outer: list[tuple[float, float]],
         span.sort(key=lambda sg: y_at(sg, xm))
         for t in range(0, len(span) - 1, 2):
             lo, hi = span[t], span[t + 1]
-            L = side(xl, y_at(lo, xl), y_at(hi, xl))
-            R = side(xr, y_at(lo, xr), y_at(hi, xr))
+            L = side(xl, snap(y_at(lo, xl)), snap(y_at(hi, xl)))
+            R = side(xr, snap(y_at(lo, xr)), snap(y_at(hi, xr)))
             ribbon(mesh, L, R, z1, False)     # 윗면 +Z
             ribbon(mesh, L, R, z0, True)      # 아랫면 −Z
 
