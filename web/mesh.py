@@ -565,9 +565,13 @@ def plate(mesh: Mesh, outer: list[tuple[float, float]],
             a, b = lp[i], lp[(i + 1) % n]
             out.append(a)
             if a[0] == b[0]:
-                continue                      # 수직변은 슬랩을 안 걸친다
+                continue                      # 수직변 — 스냅 후라 비트 비교가 성립
             lo, hi = (a[0], b[0]) if a[0] < b[0] else (b[0], a[0])
-            cuts = [x for x in xs if lo + Q < x < hi - Q]
+            # ⚠️ 여유 없이 **순수 부등호**. `lo+Q < x` 로 하면 끝점에서 격자
+            # 1칸 안에 있는 슬랩 경계를 못 자른다 — 벽은 통짜인데 캡은 거기서
+            # 갈라져 T-접합이 난다. 기어 이뿌리 호에서 실제로 터졌다.
+            # 좌표가 전부 스냅돼 있어 경계 == 끝점 비교는 비트 단위로 정확하다.
+            cuts = [x for x in xs if lo < x < hi]
             # 분할점 y 도 같은 격자 — 안 그러면 같은 문제가 y 에서 난다
             if a[0] > b[0]:
                 cuts.reverse()
@@ -585,8 +589,11 @@ def plate(mesh: Mesh, outer: list[tuple[float, float]],
         n = len(lp)
         for i in range(n):
             a, b = lp[i], lp[(i + 1) % n]
-            if abs(a[0] - b[0]) <= Q:
-                continue                      # 수직변은 슬랩을 안 걸친다
+            # ⚠️ 수직 판정은 **정확히 0** 이어야 한다. `<= Q` 로 하면 x 차가
+            # 격자 1칸(=Q)인 변을 수직으로 오판해 건너뛰고, 그 1칸짜리 슬랩을
+            # 아무도 안 덮어 열린 에지가 난다. 기어 이빨 극점에서 실제로 터졌다.
+            if a[0] == b[0]:
+                continue
             segs.append((a, b) if a[0] < b[0] else (b, a))
 
     def y_at(sg, x):
@@ -636,8 +643,11 @@ def plate(mesh: Mesh, outer: list[tuple[float, float]],
 
     for k in range(len(xs) - 1):
         xl, xr = xs[k], xs[k + 1]
+        # 여유는 반칸 — 한 칸(Q)으로 하면 경계에 '닿기만 하는' 변까지
+        # 끌려 들어와 짝수-홀수 짝이 깨진다. 좌표는 스냅돼 있으므로
+        # 반칸 여유는 부동소수 표현 오차만 흡수한다.
         span = [sg for sg in segs
-                if sg[0][0] <= xl + Q and sg[1][0] >= xr - Q]
+                if sg[0][0] <= xl + Q * 0.5 and sg[1][0] >= xr - Q * 0.5]
         if len(span) < 2:
             continue
         xm = (xl + xr) / 2

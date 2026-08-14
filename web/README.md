@@ -20,7 +20,7 @@ uvicorn main:app --reload --port 8000
 cd web
 python test_calc.py    # 계산 엔진 208건
 python test_wheel.py   # 메시·휠 생성기 240건
-python test_parts.py   # 부품 생성기 57건
+python test_parts.py   # 부품 생성기 83건
 ```
 
 전부 **손계산 · 문헌 표값 · 해석해 · 독립 STL 파서**와 대조합니다.

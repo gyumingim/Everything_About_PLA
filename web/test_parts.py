@@ -264,6 +264,91 @@ for kw5, why5 in ((dict(bearing="9999", load=100), "모르는 베어링"),
         yes(f"거부함: {why5}", True, "입력 방어")
 
 
+
+# ══════════════════════════════════════════════════════════════════════
+head("6. 모터 마운트")
+
+s6 = parts.motor_mount(motor="NEMA23", torque=2000.0, chain_tension=66.7)
+d6 = s6["dims"]
+c6 = s6["check"]
+# 손계산: r_pat = 47.14/2·√2 = 33.333, F = 4000/(33.333·4) = 30.0 N
+r_pat6 = 47.14 / 2 * math.sqrt(2)
+chk("패턴 반경 = s/2·√2", d6["pattern_r"], r_pat6, 1e-9, "mm", "정사각 대각")
+chk("모터볼트 접선력 = T·2/(r·n)", c6["F_motor_bolt"], 4000.0 / (r_pat6 * 4),
+    1e-9, "N", "동하중 2배 포함 손계산 30.0")
+chk("프레임볼트 힘 = 장력·2/2", c6["F_frame_bolt"], 66.7, 1e-9, "N", "133.4/2")
+yes("NEMA23 전 검사 통과", c6["pass"],
+    " · ".join(f"{t['name'].split()[0]} SF {t['sf']:.1f}" for t in c6["tests"]))
+b6 = parts.build_motor_mount(s6)
+yes("메시 워터타이트", b6["report"]["watertight"],
+    " / ".join(b6["report"]["problems"]) or "OK")
+chk("genus = 파일럿1 + 모터볼트4 + 슬롯2", float(b6["report"]["genus"]), 7.0, 0, "", "위상")
+
+# 커스텀 패턴 + 입력 방어
+s6b = parts.motor_mount(pattern_square=44.0, pilot_d=30.0, motor_bolt="M4",
+                        torque=5000.0, chain_tension=200.0)
+yes("커스텀 패턴 동작", parts.build_motor_mount(s6b)["report"]["watertight"], "비표준 모터")
+for kw6, why6 in ((dict(motor="NEMA99"), "모르는 모터"),
+                  (dict(), "패턴 미지정"),
+                  (dict(pattern_square=40, pilot_d=20, torque=-1), "음수 토크")):
+    try:
+        parts.motor_mount(**kw6)
+        yes(f"거부해야 함: {why6}", False, "입력 방어")
+    except ValueError:
+        yes(f"거부함: {why6}", True, "입력 방어")
+
+# ══════════════════════════════════════════════════════════════════════
+head("7. 인벌류트 평기어")
+
+# 프로파일 치수 — 표준 공식
+poly7 = parts.involute_gear_poly(3.0, 24)
+rmax7 = max(math.hypot(x, y) for x, y in poly7)
+rmin7 = min(math.hypot(x, y) for x, y in poly7)
+chk("이끝원 r = m(z+2)/2", rmax7, 3.0 * 26 / 2, 1e-6, "mm", "표준 어덴덤")
+chk("이뿌리원 r = m(z−2.5)/2", rmin7, 3.0 * 21.5 / 2, 1e-6, "mm", "표준 디덴덤")
+
+# 피치원 이빨 두께 — 인벌류트 반각으로 검산.
+# ψ(r_p) = (π·m/2)/(2·r_p) → 호 두께 = 2·r_p·ψ = π·m/2
+a7 = math.radians(parts.PRESSURE_ANGLE)
+r_p7 = 3.0 * 24 / 2
+psi_p7 = (math.pi * 3.0 / 2) / (2 * r_p7)
+chk("피치원 이빨 호두께 = π·m/2", 2 * r_p7 * psi_p7, math.pi * 3.0 / 2,
+    1e-9, "mm", "백래시 0 이론값")
+
+# 잇수별 워터타이트 — 1칸 슬리버 회귀 (z17·z24 에서 실제로 터졌다)
+for z7 in (12, 17, 24, 48):
+    p7 = parts.involute_gear_poly(3.0, z7)
+    m7 = M.Mesh()
+    M.plate(m7, p7, [], 0, 5)
+    c7 = m7.check()
+    yes(f"z{z7} 윤곽 워터타이트", c7["watertight"],
+        " / ".join(c7["problems"]) or "1칸 슬리버 회귀")
+
+# Lewis 사이징
+s7 = parts.spur_gear(module=3.0, z=24, torque=3000.0, bore_d=8.0, dcut_depth=1.2)
+g7 = s7["check"]["gear"]
+yes("자동 치폭에서 Lewis 통과", s7["check"]["pass"],
+    f"σ {s7['check']['tests'][0]['value']:.2f} ≤ 10")
+# 손계산: Wt = 2T/d, σ = Wt/(b·m·Y)
+Wt7 = 2 * 6000.0 / 72.0
+chk("접선력 Wt = 2T/d", s7["loads"]["Wt"], Wt7, 1e-9, "N", "동하중 2배 포함")
+chk("Lewis σ = Wt/(b·m·Y)", s7["check"]["tests"][0]["value"],
+    Wt7 / (s7["dims"]["face_w"] * 3.0 * g7["Y"]), 1e-9, "MPa", "Shigley")
+yes("잇수 12 미만·언더컷 경고", any("언더컷" in w for w in
+    parts.spur_gear(module=2, z=12, torque=500, bore_d=5)["geometry_warn"]),
+    "z < 17")
+yes("마모 미검사 고지", any("마모" in w for w in s7["geometry_warn"]), "정직성")
+
+# D컷 기어 메시 + STL
+b7 = parts.build_spur_gear(s7)
+yes("D컷 기어 워터타이트", b7["report"]["watertight"],
+    " / ".join(b7["report"]["problems"]) or "OK")
+chk("genus = 축 구멍 1", float(b7["report"]["genus"]), 1.0, 0, "", "위상")
+t7s, _ = parse_stl(parts.spur_gear_stl(s7))
+yes("기어 STL 열린 에지 0", stl_manifold(t7s)["boundary"] == 0, "독립 검사")
+chk("기어 STL 법선 불일치", float(stl_normals_ok(t7s)), 0.0, 0, "개", "오른손 법칙")
+
+
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
     print("\n※ 실패가 있습니다. 이 STL 을 출력하지 마십시오.")

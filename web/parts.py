@@ -586,3 +586,405 @@ def bearing_housing_stl(spec: dict) -> bytes:
     return built["mesh"].to_stl_binary(
         f"bearing housing {spec['bearing']['name']} "
         f"{spec['input']['bolt']}x{spec['dims']['n_bolts']}")
+
+
+# ═════════════════════════════════════════════════════════════════════════
+# 부품 3 — 모터 마운트
+# ═════════════════════════════════════════════════════════════════════════
+#
+# 역할: 모터를 프레임에 고정하고, 두 하중을 받는다.
+#   ① 토크 반력 — 모터가 도는 반대 방향으로 마운트를 비튼다
+#   ② 체인/벨트 장력 — 마운트를 스프로킷 쪽으로 당긴다
+#
+# 형상: 평판 1장 (2.5D).
+#   중앙: 파일럿 보스 구멍(모터 목이 앉는 자리) + 모터 볼트 구멍 n개
+#   양옆 귀: **장공(슬롯)** — 체인 장력 조절용. 슬롯 방향 = 장력 방향
+#
+# 모터 축이 Z(층에 수직) 방향. 볼트도 전부 Z — 지압 실측이 있는 배치.
+
+# NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트)
+NEMA = {
+    "NEMA17": {"square": 31.0, "pilot": 22.0, "bolt": "M3", "n": 4},
+    "NEMA23": {"square": 47.14, "pilot": 38.1, "bolt": "M5", "n": 4},
+    "NEMA34": {"square": 69.6, "pilot": 73.0, "bolt": "M6", "n": 4},
+}
+
+
+def motor_mount(motor: str = None,
+                pattern_square: float = None, pilot_d: float = None,
+                motor_bolt: str = "M3", n_motor_bolts: int = 4,
+                torque: float = 1000.0,
+                chain_tension: float = 0.0,
+                frame_bolt: str = "M5", slot_travel: float = 10.0,
+                thickness: float = None,
+                layer_h: float = 0.2,
+                dynamic: bool = True) -> dict:
+    """모터 마운트 치수 유도 + 구조 검사.
+
+    motor         : "NEMA17"/"NEMA23"/"NEMA34" — 주면 패턴 자동.
+                    다른 모터면 pattern_square·pilot_d 를 직접 넣어라
+    torque        : 모터 정격(또는 스톨) 토크 [N·mm] — 반력이 마운트에 걸린다
+    chain_tension : 체인/벨트 장력 [N] = 2·T_모터 / d_스프로킷.
+                    0 이면 다이렉트 드라이브로 본다
+    slot_travel   : 장력 조절 슬롯의 이동량 [mm]
+    """
+    if motor is not None:
+        if motor not in NEMA:
+            raise ValueError(f"모르는 모터: {motor}. 가능: {', '.join(NEMA)} "
+                             f"또는 pattern_square 직접 입력")
+        nm = NEMA[motor]
+        pattern_square = nm["square"]
+        pilot_d = nm["pilot"]
+        motor_bolt = nm["bolt"]
+        n_motor_bolts = nm["n"]
+    if pattern_square is None or pilot_d is None:
+        raise ValueError("motor 를 주거나 pattern_square·pilot_d 를 직접 넣어라")
+    if motor_bolt not in calc.BOLT or frame_bolt not in calc.BOLT:
+        raise ValueError("모르는 볼트 규격")
+    if torque < 0 or chain_tension < 0:
+        raise ValueError("토크·장력은 0 이상")
+
+    mb = calc.BOLT[motor_bolt]
+    fb = calc.BOLT[frame_bolt]
+    basis = []
+    dyn = calc.DYN_FACTOR if dynamic else 1.0
+    T = torque * dyn
+    F_chain = chain_tension * dyn
+
+    # 모터 볼트가 토크 반력을 받는다 — 패턴 대각 반경에서 접선력으로
+    r_pat = pattern_square / 2 * math.sqrt(2.0)      # 정사각 대각선의 반
+    F_mbolt = T / (r_pat * n_motor_bolts) if r_pat else float("inf")
+
+    auto_t = thickness is None
+    if auto_t:
+        # 지압 σ = F/(d·t) ≤ 10  →  t ≥ F/(10·d). 모터볼트·프레임볼트 중 큰 쪽
+        t_motor = F_mbolt / (data.CREEP["limit"] * mb["d"])
+        F_fbolt = F_chain / 2 if F_chain else 0.0     # 프레임 볼트 2개 가정
+        t_frame = F_fbolt / (data.CREEP["limit"] * fb["d"]) if F_fbolt else 0.0
+        thickness = max(4.0, math.ceil(max(t_motor, t_frame) * 10) / 10)
+        _note(basis, "thickness", thickness,
+              f"모터볼트 지압 필요 {t_motor:.1f} / 프레임볼트 {t_frame:.1f} mm 중 "
+              f"큰 쪽, 최소 4 mm",
+              "σ = F/(d·t) ≤ 10 MPa. 최소 4 mm 는 ⚠️관행")
+
+    # 판 크기 — 패턴 + e/D 여유, 귀에 슬롯
+    Dm = mb["hole"]
+    Df = fb["hole"]
+    core_w = pattern_square + 2 * 3.0 * Dm            # 모터 영역
+    ear_w = slot_travel + 6.0 * Df                    # 슬롯 길이 + 양끝 e/D
+    total_w = core_w + 2 * ear_w
+    total_h = max(pattern_square + 2 * 3.0 * Dm, pilot_d + 2 * 4.0)
+    slot_cx = core_w / 2 + ear_w / 2                  # 슬롯 중심 x (±)
+
+    _note(basis, "total", f"{total_w:.0f}×{total_h:.0f}×{thickness:g}",
+          "패턴 + e/D≥3 여유 + 슬롯 귀", "배치 규칙 (ASTM D5961 §2.1)")
+
+    chk = check_motor_mount(pattern_square, pilot_d, motor_bolt, n_motor_bolts,
+                            T, F_chain, frame_bolt, thickness, total_h)
+
+    geom = []
+    if pilot_d >= pattern_square:
+        geom.append("파일럿이 볼트 패턴보다 크다 — 볼트 구멍이 파일럿에 먹힌다. "
+                    "pattern_square 확인")
+
+    hole_m = calc.hole_size(motor_bolt, layer_h)
+    hole_f = calc.hole_size(frame_bolt, layer_h)
+    return {
+        "part": "motor_mount",
+        "input": {"motor": motor, "pattern_square": pattern_square,
+                  "pilot_d": pilot_d, "torque": torque,
+                  "chain_tension": chain_tension, "dynamic": dynamic,
+                  "motor_bolt": motor_bolt, "frame_bolt": frame_bolt},
+        "dims": {"total_w": total_w, "total_h": total_h, "thickness": thickness,
+                 "pattern_square": pattern_square, "pattern_r": r_pat,
+                 "pilot_hole_d": pilot_d + 0.3 + calc.HOLE_A + calc.HOLE_B * layer_h,
+                 "slot_cx": slot_cx, "slot_len": slot_travel + hole_f["model"],
+                 "slot_w": hole_f["model"],
+                 "n_motor_bolts": n_motor_bolts,
+                 "motor_hole_d": hole_m["model"]},
+        "loads": {"torque_eff": T, "F_motor_bolt": F_mbolt,
+                  "chain_eff": F_chain},
+        "check": chk,
+        "geometry_warn": geom,
+        "auto_thickness": auto_t,
+        "basis": basis,
+        "buy": [f"{motor_bolt} 볼트 ×{n_motor_bolts} (모터 체결)",
+                f"{frame_bolt} 볼트 ×2 + 너트 ×2 + 와셔 ×4 (프레임, 슬롯)"],
+        "print_note": "판을 그대로 눕혀 출력. 모터축 ⊥ 층, 오버행 0. "
+                      "슬롯 방향 = 체인 장력 방향으로 조립하라",
+    }
+
+
+def check_motor_mount(pattern_square, pilot_d, motor_bolt, n_motor_bolts,
+                      T, F_chain, frame_bolt, thickness, total_h) -> dict:
+    """마운트 구조 검사.
+
+    ① 모터 볼트 지압 — 토크 반력의 접선력
+    ② 프레임 슬롯 지압 — 체인 장력 (슬롯은 선접촉이라 원형 구멍보다 불리:
+       같은 식을 쓰되 이 사실을 명시한다 ⚠️)
+    ③ 파일럿 순단면 — 파일럿 구멍 옆 살이 체인 장력을 받는다
+    """
+    sig_allow = data.CREEP["limit"]
+    mb_d = calc.BOLT[motor_bolt]["d"]
+    fb_d = calc.BOLT[frame_bolt]["d"]
+
+    r_pat = pattern_square / 2 * math.sqrt(2.0)
+    F_mbolt = T / (r_pat * n_motor_bolts) if r_pat else float("inf")
+    sig_motor = F_mbolt / (mb_d * thickness) if thickness else float("inf")
+
+    F_fbolt = F_chain / 2                      # 프레임 볼트 2개
+    sig_frame = F_fbolt / (fb_d * thickness) if thickness else 0.0
+
+    net = total_h - pilot_d
+    sig_net = F_chain / (net * thickness) if net > 0 and thickness else 0.0
+
+    def item(key, value, lim, desc):
+        okv = value <= lim
+        sf = lim / value if value else float("inf")
+        st = "ok" if okv else "bad"
+        if st == "ok" and sf < 1.2:
+            st = "warn"
+        return {"name": key, "value": value, "limit": lim, "unit": "MPa",
+                "pass": okv, "state": st, "sf": sf, "desc": desc}
+
+    tests = [
+        item("모터볼트 지압 (토크 반력)", sig_motor, sig_allow,
+             f"접선력 {F_mbolt:.0f} N = T/(r_패턴 {r_pat:.1f} × {n_motor_bolts}개), "
+             f"÷ ({mb_d:g} × {thickness:g})"),
+        item("프레임볼트 지압 (체인 장력)", sig_frame, sig_allow,
+             f"볼트 1개 {F_fbolt:.0f} N ÷ ({fb_d:g} × {thickness:g}). "
+             f"⚠️ 슬롯은 원형 구멍보다 접촉이 나쁘다 — 같은 식을 썼지만 "
+             f"낙관적일 수 있다. 와셔 필수"),
+        item("파일럿 순단면 (체인 장력)", sig_net, sig_allow,
+             f"장력 {F_chain:.0f} N ÷ (순폭 {net:.1f} × {thickness:g})"),
+    ]
+    return {"pass": all(t["pass"] for t in tests), "tests": tests,
+            "F_motor_bolt": F_mbolt, "F_frame_bolt": F_fbolt,
+            "caveat": "토크 반력을 볼트 접선력 균등 분배로 봤다. "
+                      "슬롯 지압은 원형 구멍 식의 전용이라 낙관적일 수 있다"}
+
+
+def build_motor_mount(spec: dict) -> dict:
+    d = spec["dims"]
+    w2, h2 = d["total_w"] / 2, d["total_h"] / 2
+    outer = [(-w2, -h2), (w2, -h2), (w2, h2), (-w2, h2)]
+
+    holes = [M.circle_poly(0, 0, d["pilot_hole_d"] / 2, ccw=False)]
+    half = d["pattern_square"] / 2
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            holes.append(M.circle_poly(sx * half, sy * half,
+                                       d["motor_hole_d"] / 2, ccw=False))
+    for side in (-1, 1):
+        holes.append(M.slot_poly(side * d["slot_cx"], 0.0,
+                                 d["slot_len"], d["slot_w"], ccw=False))
+
+    m = M.Mesh()
+    M.plate(m, outer, holes, 0, d["thickness"])
+    c = m.check()
+    return {"mesh": m,
+            "report": {"tri": len(m.f), "volume_mm3": c["volume"],
+                       "mass_g": c["volume"] / 1000 * 1.24,
+                       "watertight": c["watertight"], "problems": c["problems"],
+                       "genus": c["genus"]},
+            "bbox": {"x": d["total_w"], "y": d["total_h"], "z": d["thickness"]}}
+
+
+def motor_mount_stl(spec: dict) -> bytes:
+    built = build_motor_mount(spec)
+    if not built["report"]["watertight"]:
+        raise ValueError(f"메시 결함: {built['report']['problems']}")
+    tag = spec["input"]["motor"] or f"sq{spec['dims']['pattern_square']:g}"
+    return built["mesh"].to_stl_binary(f"motor mount {tag}")
+
+
+# ═════════════════════════════════════════════════════════════════════════
+# 부품 4 — 인벌류트 평기어
+# ═════════════════════════════════════════════════════════════════════════
+#
+# ⚠️ 체인 스프로킷은 만들지 않는다 — 이빨 프로파일이 ASA 규격품이고
+#    PLA 는 마모가 빠르다. 스프로킷·체인은 구매하라.
+#    기어는 Lewis 굽힘 검사(calc.gear, Shigley Table 14-2)가 있으므로
+#    감속·조향 등 저속 용도로 생성한다. 마모 수명은 검사하지 못한다.
+#
+# 프로파일: 표준 인벌류트, 압력각 20°, 어덴덤 m / 디덴덤 1.25 m.
+#   인벌류트:  P(t) = r_b · (cos t + t·sin t,  sin t − t·cos t)
+#   반각:      ψ(r) = s_p/(2 r_p) + inv(α) − inv(α_r),  inv(x) = tan x − x
+#              cos(α_r) = r_b / r
+# 언더컷(z < 17)은 프로파일을 보정하지 않는다 — 경고만 낸다.
+
+PRESSURE_ANGLE = 20.0       # 도. 표준
+
+
+def _inv(a):
+    return math.tan(a) - a
+
+
+def involute_gear_poly(module: float, z: int, points_per_flank: int = 12
+                       ) -> list:
+    """기어 바깥 윤곽 다각형 (반시계).
+
+    이빨 하나 = 오른쪽 플랭크(뿌리→끝) + 이끝 호 + 왼쪽 플랭크(끝→뿌리)
+              + 이뿌리 호. 이것을 z 번 회전 복제한다.
+    """
+    if z < 4:
+        raise ValueError("잇수는 4 이상")
+    if module <= 0:
+        raise ValueError("모듈은 양수")
+    a = math.radians(PRESSURE_ANGLE)
+    r_p = module * z / 2.0
+    r_b = r_p * math.cos(a)
+    r_add = r_p + module
+    r_ded = max(r_p - 1.25 * module, 0.2 * module)
+
+    # 피치원에서 이빨 반각 (백래시 0 의 이론값)
+    half_p = math.pi * module / (2 * 2 * r_p) * 2      # = π·m/(2·2r_p)·2
+    psi_p = (math.pi * module / 2) / (2 * r_p)          # s/(2 r_p), s = πm/2
+
+    def psi(r):
+        """반지름 r 에서의 이빨 중심선 기준 반각."""
+        if r <= r_b:
+            return psi_p + _inv(a)                      # 베이스 아래는 방사선
+        ar = math.acos(r_b / r)
+        return psi_p + _inv(a) - _inv(ar)
+
+    r_lo = max(r_ded, r_b)
+    flank = []                                          # (r, ψ) 뿌리→끝
+    if r_ded < r_b:
+        flank.append((r_ded, psi(r_b)))                 # 방사선 구간
+    for i in range(points_per_flank + 1):
+        r = r_lo + (r_add - r_lo) * i / points_per_flank
+        flank.append((r, psi(r)))
+
+    psi_tip = psi(r_add)
+    pitch_ang = 2 * math.pi / z
+
+    poly = []
+    for k in range(z):
+        c = k * pitch_ang                               # 이빨 중심각
+        # 오른쪽 플랭크: 뿌리 → 끝 (각도 c − ψ)
+        for r, p_ in flank:
+            poly.append((r * math.cos(c - p_), r * math.sin(c - p_)))
+        # 이끝 호: c − ψ_tip → c + ψ_tip
+        n_tip = 4
+        for i in range(1, n_tip):
+            ang = c - psi_tip + 2 * psi_tip * i / n_tip
+            poly.append((r_add * math.cos(ang), r_add * math.sin(ang)))
+        # 왼쪽 플랭크: 끝 → 뿌리 (각도 c + ψ)
+        for r, p_ in reversed(flank):
+            poly.append((r * math.cos(c + p_), r * math.sin(c + p_)))
+        # 이뿌리 호: c + ψ_root → (c + pitch) − ψ_root
+        psi_root = flank[0][1]
+        a0 = c + psi_root
+        a1 = c + pitch_ang - psi_root
+        n_root = 4
+        for i in range(1, n_root):
+            ang = a0 + (a1 - a0) * i / n_root
+            poly.append((r_ded * math.cos(ang), r_ded * math.sin(ang)))
+    return poly
+
+
+def spur_gear(module: float, z: int, face_w: float = None,
+              torque: float = 1000.0,
+              bore_d: float = 8.0, dcut_depth: float = None,
+              layer_h: float = 0.2, dynamic: bool = True) -> dict:
+    """평기어 치수 유도 + Lewis 굽힘 검사.
+
+    module : 모듈 [mm] — 물리는 기어와 반드시 같아야 한다
+    z      : 잇수
+    torque : 전달 토크 [N·mm]
+    face_w : 치폭 [mm]. None → Lewis 검사를 통과하는 최소값
+    bore_d : 축 구멍 [mm]. dcut_depth 주면 D컷
+    """
+    if z < 4:
+        raise ValueError("잇수는 4 이상")
+    T = torque * (calc.DYN_FACTOR if dynamic else 1.0)
+    basis = []
+
+    d_pitch = module * z
+    Wt = 2 * T / d_pitch                    # 접선력 = T / (d/2)
+
+    auto_w = face_w is None
+    if auto_w:
+        # Lewis: σ = Wt/(b·m·Y) ≤ 10  →  b ≥ Wt/(10·m·Y)
+        g0 = calc.gear(T, z, module, 1.0, "spur", 45.0)
+        Y = g0["Y"]
+        face_w = max(4.0, math.ceil(Wt / (data.CREEP["limit"] * module * Y) * 10) / 10)
+        _note(basis, "face_w", face_w,
+              f"Lewis σ = Wt/(b·m·Y) ≤ 10 MPa 를 만족하는 최소 치폭",
+              "Shigley Table 14-2 · 허용 Dogan 2022")
+
+    g = calc.gear(T, z, module, face_w, "spur", 45.0)
+
+    warn = []
+    if z < 17:
+        warn.append(f"잇수 {z} < 17 — 표준 인벌류트에 언더컷이 생긴다. "
+                    f"프로파일 보정을 안 했으므로 뿌리가 약하다. 잇수를 늘려라")
+    warn.append("PLA 기어의 마모 수명은 검사하지 못한다 — 실사용 데이터 없음. "
+                "고속·연속 구동은 금속 기어를 사라")
+
+    hole_corr = calc.HOLE_A + calc.HOLE_B * layer_h
+    return {
+        "part": "spur_gear",
+        "input": {"module": module, "z": z, "torque": torque,
+                  "bore_d": bore_d, "dcut_depth": dcut_depth,
+                  "dynamic": dynamic},
+        "dims": {"d_pitch": d_pitch, "d_tip": module * (z + 2),
+                 "d_root": module * (z - 2.5), "face_w": face_w,
+                 "bore_hole_d": bore_d + hole_corr,
+                 "dcut_depth": dcut_depth},
+        "loads": {"torque_eff": T, "Wt": Wt},
+        "check": {"pass": g["sigma"] <= data.CREEP["limit"],
+                  "tests": [{"name": "Lewis 이뿌리 굽힘", "value": g["sigma"],
+                             "limit": data.CREEP["limit"], "unit": "MPa",
+                             "pass": g["sigma"] <= data.CREEP["limit"],
+                             "sf": data.CREEP["limit"] / g["sigma"] if g["sigma"] else float("inf"),
+                             "desc": f"σ = Wt/(b·m·Y) = {Wt:.0f}/({face_w:g}·{module:g}·"
+                                     f"{g['Y']:.3f}). Shigley Table 14-2"}],
+                  "gear": g},
+        "geometry_warn": warn,
+        "auto_face": auto_w,
+        "basis": basis,
+        "buy": ["상대 기어(동일 모듈)는 금속품 구매를 권장 — PLA-PLA 는 마모 가속"],
+        "print_note": "그대로 눕혀 출력. 이빨이 XY 평면(최강 방향). 오버행 0",
+    }
+
+
+def build_spur_gear(spec: dict) -> dict:
+    d = spec["dims"]
+    inp = spec["input"]
+    outer = involute_gear_poly(inp["module"], inp["z"])
+
+    r_bore = d["bore_hole_d"] / 2
+    if inp["dcut_depth"]:
+        # D컷 구멍 — hub_coupler 와 같은 방식
+        r_sh = r_bore
+        flat_h = r_sh - inp["dcut_depth"]
+        n_arc = 40
+        a0 = math.asin(max(-1.0, min(1.0, flat_h / r_sh)))
+        a1 = math.pi - a0
+        span = 2 * math.pi - (a1 - a0)
+        hole = [(r_sh * math.cos(a1 + span * i / n_arc),
+                 r_sh * math.sin(a1 + span * i / n_arc)) for i in range(n_arc + 1)]
+        if M.signed_area(hole) > 0:
+            hole = hole[::-1]
+    else:
+        hole = M.circle_poly(0, 0, r_bore, ccw=False)
+
+    m = M.Mesh()
+    M.plate(m, outer, [hole], 0, d["face_w"])
+    c = m.check()
+    return {"mesh": m,
+            "report": {"tri": len(m.f), "volume_mm3": c["volume"],
+                       "mass_g": c["volume"] / 1000 * 1.24,
+                       "watertight": c["watertight"], "problems": c["problems"],
+                       "genus": c["genus"]},
+            "bbox": {"x": d["d_tip"], "y": d["d_tip"], "z": d["face_w"]}}
+
+
+def spur_gear_stl(spec: dict) -> bytes:
+    built = build_spur_gear(spec)
+    if not built["report"]["watertight"]:
+        raise ValueError(f"메시 결함: {built['report']['problems']}")
+    return built["mesh"].to_stl_binary(
+        f"spur gear m{spec['input']['module']:g} z{spec['input']['z']}")
