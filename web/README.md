@@ -20,7 +20,7 @@ uvicorn main:app --reload --port 8000
 cd web
 python test_calc.py    # 계산 엔진 208건
 python test_wheel.py   # 메시·휠 생성기 240건
-python test_parts.py   # 부품 생성기 83건
+python test_parts.py   # 부품 생성기 158건
 ```
 
 전부 **손계산 · 문헌 표값 · 해석해 · 독립 STL 파서**와 대조합니다.
@@ -31,7 +31,10 @@ python test_parts.py   # 부품 생성기 83건
 ```
 web/
   calc.py            계산 엔진 (순수 함수). 모든 수식이 여기 있다
-  parts.py           부품별 독립 생성기 (허브 커플러, …). 조립은 사용자가
+  parts.py           부품별 독립 생성기 8종. 조립은 사용자가
+                     (허브커플러·베어링하우징·모터마운트·평기어·조향너클·
+                      스티어링암+애커먼·핸들허브·디스크어댑터)
+  tpu.py             TPU 트레드 — 압축 σ-ε·접지·발열·계면
   stlcheck.py        STL 독립 검증기 — mesh.py 를 쓰지 않는 재파서
   mesh.py            삼각형 메시 · 바이너리 STL · 구멍 뚫린 판. 외부 의존 없음
   wheel.py           파라메트릭 NPT 휠 — 치수 유도 + 구조검사 + 메시

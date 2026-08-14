@@ -988,3 +988,624 @@ def spur_gear_stl(spec: dict) -> bytes:
         raise ValueError(f"메시 결함: {built['report']['problems']}")
     return built["mesh"].to_stl_binary(
         f"spur gear m{spec['input']['module']:g} z{spec['input']['z']}")
+
+
+# ═════════════════════════════════════════════════════════════════════════
+# 부품 5 — 조향 너클  ⚠️ 이 차에서 가장 위험한 부품
+# ═════════════════════════════════════════════════════════════════════════
+#
+# 역할: 킹핀(조향축)을 중심으로 돌며, 스터브 액슬(휠 축)을 물고,
+#       스티어링 암의 힘을 받는다.
+#
+#   프레임 ──킹핀 볼트── [너클 판] ──액슬 볼트── 휠(베어링)
+#                           │
+#                       스티어링 암 볼트 ×2
+#
+# 형상: **수평 판 1장** (2.5D, 눕혀 출력 — 모든 볼트축 ⊥ 층).
+#   킹핀 구멍 ←― arm ―→ 액슬 구멍.  암 볼트 구멍 2개는 킹핀 옆.
+#
+# 하중 (전부 액슬 구멍에 걸린다):
+#   ① 수직 W (휠하중) — 판이 눕혀 있으므로 **약축 굽힘** ← 이게 지배한다
+#   ② 제동 F = μ·W — 판면 안 방향, **강축 굽힘**
+#   ③ 지압 — 킹핀·액슬 구멍
+#
+# ⚠️ 축(액슬)은 **강재 볼트를 사서** 쓴다. PLA 축은 논외다.
+#   너클은 그 볼트를 물고 있는 판일 뿐이다.
+
+def steering_knuckle(load: float = 245.25,
+                     arm: float = 40.0,
+                     axle_bolt: str = "M6", kingpin_bolt: str = "M6",
+                     arm_bolt: str = "M4",
+                     mu_brake: float = None,
+                     thickness: float = None, height: float = None,
+                     layer_h: float = 0.2, dynamic: bool = True,
+                     hours: float = 3.0, aging_h: float = 5.0) -> dict:
+    """조향 너클 치수 유도 + 구조 검사.
+
+    load : 이 휠이 받는 수직 하중 [N]. 앞 2륜이면 총하중의 앞축 분담 ÷ 2
+    arm  : 킹핀 축 ↔ 액슬 축 거리 [mm] (스크럽 반경 성분 포함)
+    mu_brake : 제동 마찰계수. None → tpu 모듈의 건조 하한 0.24 를 쓰되
+               **수요 산정은 상한 0.57** (보수 — 제동력은 클수록 불리)
+    """
+    import tpu as _tpu
+    if load <= 0 or arm <= 0:
+        raise ValueError("하중·암 길이는 양수")
+    for b_ in (axle_bolt, kingpin_bolt, arm_bolt):
+        if b_ not in calc.BOLT:
+            raise ValueError(f"모르는 볼트: {b_}")
+
+    mu = _tpu.MU_DEMAND if mu_brake is None else mu_brake
+    dyn = calc.DYN_FACTOR if dynamic else 1.0
+    W = load * dyn
+    F_brake = mu * load * dyn        # 제동 수요 상한
+
+    ab = calc.BOLT[axle_bolt]
+    kb = calc.BOLT[kingpin_bolt]
+    basis = []
+    _note(basis, "mu", mu, "제동 수요 산정용 마찰 상한",
+          "⚠️ 40A 캐스팅 PU 실측(μs/μk 반영 0.57) 이식 — tpu.MU_DEMAND")
+
+    # 판 높이 — 구멍 지름의 6배(순단면 W/D ≥ 6)와 e/D ≥ 3 을 만족
+    Dmax = max(ab["hole"], kb["hole"])
+    auto_h = height is None
+    if auto_h:
+        height = math.ceil(6.0 * Dmax)
+        _note(basis, "height", height, "최대 구멍의 6배",
+              "W/D ≥ 6 (ASTM D5961 §2.1)")
+
+    auto_t = thickness is None
+    if auto_t:
+        thickness = _size_knuckle_t(W, F_brake, arm, height,
+                                    axle_bolt, kingpin_bolt)
+        _note(basis, "thickness", thickness,
+              f"수직 {W:.0f} N(약축)·제동 {F_brake:.0f} N(강축) 굽힘과 "
+              f"지압을 전부 통과하는 최소 두께",
+              "약축 굽힘이 지배한다 — 눕혀 출력하는 대가")
+
+    chk = check_knuckle(W, F_brake, arm, height, thickness,
+                        axle_bolt, kingpin_bolt, hours, aging_h)
+
+    # 전장 = 킹핀 e + arm + 액슬 e
+    e_k = 3.0 * kb["hole"]
+    e_a = 3.0 * ab["hole"]
+    total_l = e_k + arm + e_a
+
+    hole_a = calc.hole_size(axle_bolt, layer_h)
+    hole_k = calc.hole_size(kingpin_bolt, layer_h)
+    hole_m = calc.hole_size(arm_bolt, layer_h)
+
+    geom = []
+    if arm < e_k + e_a:
+        geom.append(f"암 {arm:g} mm 가 너무 짧다 — 구멍 여유(e/D)만으로 "
+                    f"{e_k + e_a:.0f} mm 가 필요하다")
+
+    return {
+        "part": "steering_knuckle",
+        "input": {"load": load, "arm": arm, "axle_bolt": axle_bolt,
+                  "kingpin_bolt": kingpin_bolt, "arm_bolt": arm_bolt,
+                  "mu": mu, "dynamic": dynamic},
+        "dims": {"total_l": total_l, "height": height, "thickness": thickness,
+                 "arm": arm, "e_kingpin": e_k, "e_axle": e_a,
+                 "axle_hole_d": hole_a["model"], "kingpin_hole_d": hole_k["model"],
+                 "arm_hole_d": hole_m["model"]},
+        "loads": {"W_eff": W, "F_brake": F_brake},
+        "check": chk,
+        "geometry_warn": geom,
+        "auto_thickness": auto_t,
+        "basis": basis,
+        "buy": [f"{axle_bolt} 장볼트(스터브 액슬) ×1 — **강재. PLA 축 금지**",
+                f"{kingpin_bolt} 볼트(킹핀) ×1 + 나일론 록너트",
+                f"{arm_bolt} 볼트 ×2 (스티어링 암)",
+                "와셔 각 볼트 양면"],
+        "print_note": "눕혀 출력(볼트축 전부 ⊥ 층). 약축 굽힘이 이 배치의 "
+                      "대가다 — 두께가 그만큼 두꺼워졌다",
+        "assembly_note": "좌우 대칭 2개 필요 — 같은 STL 을 뒤집어 쓰면 된다. "
+                         "킹핀은 나일론 록너트로, 회전이 부드럽되 유격 없게",
+    }
+
+
+def _size_knuckle_t(W, F_brake, arm, height, axle_bolt, kingpin_bolt,
+                    lo=3.0, hi=60.0) -> float:
+    def ok(t):
+        c = check_knuckle(W, F_brake, arm, height, t, axle_bolt, kingpin_bolt,
+                          3.0, 5.0, sized=True)
+        return c["pass"]
+    if not ok(hi):
+        return hi
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        if ok(mid):
+            hi = mid
+        else:
+            lo = mid
+        if hi - lo < 0.01:
+            break
+    return round(math.ceil(hi * 10) / 10, 1)
+
+
+def check_knuckle(W, F_brake, arm, height, thickness,
+                  axle_bolt, kingpin_bolt, hours, aging_h,
+                  sized=False) -> dict:
+    """너클 구조 검사. W·F_brake 는 동하중 배수 포함.
+
+    킹핀 단면(구멍 뺀 순단면)이 외팔보 뿌리다.
+      약축(수직 W):  σ = M/(S_weak),  S_weak = (h_net·t²)/6,  M = W·arm
+      강축(제동):    σ = M/(S_strong), S_strong = (t·h_net²)/6, M = F·arm
+      결합:          σ_sum = σ_약축 + σ_강축 ≤ 10 (선형 중첩)
+    지압: 액슬 W/(d·t), 킹핀 (W+F 합력)/(d·t)
+    """
+    sig_allow = data.CREEP["limit"]
+    ab = calc.BOLT[axle_bolt]
+    kb = calc.BOLT[kingpin_bolt]
+
+    h_net = height - kb["hole"]                  # 킹핀 구멍 뺀 순높이
+    if h_net <= 0 or thickness <= 0:
+        raise ValueError("치수가 성립하지 않는다")
+
+    M_w = W * arm
+    M_b = F_brake * arm
+    S_weak = h_net * thickness ** 2 / 6.0
+    S_strong = thickness * h_net ** 2 / 6.0
+    sig_w = M_w / S_weak
+    sig_b = M_b / S_strong
+    sig_sum = sig_w + sig_b
+
+    R_king = math.hypot(W, F_brake)              # 킹핀 반력 합력
+    sig_bear_a = W / (ab["d"] * thickness)
+    sig_bear_k = R_king / (kb["d"] * thickness)
+
+    def item(key, value, lim, desc, sizing=True):
+        okv = value <= lim
+        sf = lim / value if value else float("inf")
+        st = "ok" if okv else "bad"
+        if st == "ok" and sf < 1.2:
+            st = "warn"
+        return {"name": key, "value": value, "limit": lim, "unit": "MPa",
+                "pass": okv, "state": st, "sf": sf, "desc": desc,
+                "sizing": sizing}
+
+    tests = [
+        item("결합 굽힘 (약축+강축)", sig_sum, sig_allow,
+             f"약축(수직) {sig_w:.2f} + 강축(제동) {sig_b:.2f}. "
+             f"M_w = {M_w:.0f}, M_b = {M_b:.0f} N·mm, 순높이 {h_net:.1f}. "
+             f"눕혀 출력이라 수직하중이 약축을 때린다 — 이게 두께를 정한다"),
+        item("액슬 지압", sig_bear_a, sig_allow,
+             f"W {W:.0f} N ÷ ({ab['d']:g} × {thickness:g})"),
+        item("킹핀 지압 (합력)", sig_bear_k, sig_allow,
+             f"√(W²+F²) = {R_king:.0f} N ÷ ({kb['d']:g} × {thickness:g})"),
+    ]
+
+    out = {"pass": all(t["pass"] for t in tests), "tests": tests,
+           "sigma_weak": sig_w, "sigma_strong": sig_b, "sigma_sum": sig_sum,
+           "S_weak": S_weak, "S_strong": S_strong, "h_net": h_net,
+           "R_kingpin": R_king,
+           "caveat": "외팔보 뿌리 = 킹핀 순단면 가정. 결합응력은 선형 중첩. "
+                     "액슬 볼트의 굽힘은 강재라 검사 대상이 아니다(전단만 확인: "
+                     "M6 전단강도 ≫ 이 하중)"}
+    if not sized:
+        cr = calc.creep_deflection(
+            M_w * arm ** 2 / (2 * calc.material(100, 3)["E"] * (h_net * thickness ** 3 / 12)),
+            hours, aging_h, sigma=sig_sum)
+        out["creep"] = cr
+        out["tests"].append(item("크리프 처짐 ≤ 두께", cr["delta_t"], thickness,
+                                 f"{hours:g} h 후 액슬 끝 처짐 {cr['delta_t']:.2f} mm. "
+                                 f"모델 성립 조건", sizing=False))
+        out["pass"] = all(t["pass"] for t in out["tests"])
+    return out
+
+
+def build_knuckle(spec: dict) -> dict:
+    d = spec["dims"]
+    L, H, t = d["total_l"], d["height"], d["thickness"]
+    e_k = d["e_kingpin"]
+
+    outer = [(0.0, -H / 2), (L, -H / 2), (L, H / 2), (0.0, H / 2)]
+    x_king = e_k
+    x_axle = e_k + d["arm"]
+    holes = [M.circle_poly(x_king, 0, d["kingpin_hole_d"] / 2, ccw=False),
+             M.circle_poly(x_axle, 0, d["axle_hole_d"] / 2, ccw=False)]
+    # 암 볼트 2개 — 킹핀 위아래 (조향축에 가깝게)
+    dy = H / 2 - 1.5 * d["arm_hole_d"]
+    for sy in (-1, 1):
+        holes.append(M.circle_poly(x_king + 3.0 * d["arm_hole_d"], sy * dy,
+                                   d["arm_hole_d"] / 2, ccw=False))
+
+    m = M.Mesh()
+    M.plate(m, outer, holes, 0, t)
+    c = m.check()
+    return {"mesh": m,
+            "report": {"tri": len(m.f), "volume_mm3": c["volume"],
+                       "mass_g": c["volume"] / 1000 * 1.24,
+                       "watertight": c["watertight"], "problems": c["problems"],
+                       "genus": c["genus"]},
+            "bbox": {"x": L, "y": H, "z": t}}
+
+
+def knuckle_stl(spec: dict) -> bytes:
+    built = build_knuckle(spec)
+    if not built["report"]["watertight"]:
+        raise ValueError(f"메시 결함: {built['report']['problems']}")
+    return built["mesh"].to_stl_binary(
+        f"steering knuckle arm{spec['dims']['arm']:g}")
+
+
+# ═════════════════════════════════════════════════════════════════════════
+# 부품 6 — 스티어링 암 (타이로드 링크) + 애커먼 기하
+# ═════════════════════════════════════════════════════════════════════════
+#
+# 역할: 핸들 쪽 힘을 타이로드로 너클에 전달하는 **축력 링크**.
+#   인장일 땐 순단면·지압, 압축일 땐 **좌굴**이 지배한다.
+#
+# ⚠️ 타이로드 자체(긴 봉)는 강재 로드엔드+봉을 사라. 이 부품은
+#   너클/핸들에 볼트로 붙는 짧은 암 판이다.
+
+def ackermann(wheelbase: float, track: float, steer_outer_deg: float) -> dict:
+    """애커먼 조향 기하.
+
+    이상 조건: 두 앞바퀴 축 연장선이 뒷축 위 한 점에서 만난다.
+        cot(δ_내) = cot(δ_외) − track/wheelbase
+    반환: 내측 바퀴 각도, 회전 반경(뒷축 중심 기준).
+    """
+    if wheelbase <= 0 or track < 0:
+        raise ValueError("휠베이스는 양수, 트랙은 0 이상")
+    if not (0 < steer_outer_deg < 60):
+        raise ValueError("외측 조향각은 0–60°")
+    do = math.radians(steer_outer_deg)
+    cot_i = 1.0 / math.tan(do) - track / wheelbase
+    if cot_i <= 0:
+        raise ValueError("조향각이 너무 크다 — 이 트랙/휠베이스로는 기하가 안 나온다")
+    di = math.atan(1.0 / cot_i)
+    # 회전 반경: 뒷축 중심에서 외측 전륜까지
+    R_center = wheelbase / math.tan(do) + track / 2.0
+    return {"inner_deg": math.degrees(di), "outer_deg": steer_outer_deg,
+            "turn_radius": R_center,
+            "note": "이상 애커먼. 실차는 60–80 % 애커먼을 쓰기도 하나 "
+                    "저속 차량은 100 % 가 타이어 끌림이 없다"}
+
+
+def steering_arm(force: float = None,
+                 load: float = 245.25, scrub: float = 20.0, arm_r: float = 40.0,
+                 length: float = 60.0, bolt: str = "M4",
+                 thickness: float = None, width: float = None,
+                 layer_h: float = 0.2, dynamic: bool = True) -> dict:
+    """스티어링 암 치수 유도 + 구조 검사.
+
+    force : 타이로드 축력 [N]. None → 킹핀 모멘트에서 유도:
+            F = μ·W·scrub / arm_r  (정지 조향이 최악 — 구르면 훨씬 작다)
+    length: 볼트 구멍 중심간 거리 [mm]
+    """
+    import tpu as _tpu
+    if bolt not in calc.BOLT:
+        raise ValueError(f"모르는 볼트: {bolt}")
+    if length <= 0:
+        raise ValueError("길이는 양수")
+
+    dyn = calc.DYN_FACTOR if dynamic else 1.0
+    basis = []
+    if force is None:
+        force = _tpu.MU_DEMAND * load * scrub / arm_r
+        _note(basis, "force", round(force, 1),
+              f"정지 조향 킹핀 모멘트 μ{_tpu.MU_DEMAND}·W{load:g}·scrub{scrub:g} "
+              f"÷ 암반경 {arm_r:g}",
+              "⚠️ 정지 풀조향 최악 가정. μ 는 캐스팅 PU 이식")
+    F = force * dyn
+
+    b = calc.BOLT[bolt]
+    D = b["hole"]
+    auto_w = width is None
+    if auto_w:
+        width = math.ceil(6.0 * D)
+        _note(basis, "width", width, "구멍의 6배", "W/D ≥ 6")
+
+    auto_t = thickness is None
+    if auto_t:
+        # 지압과 좌굴 중 큰 쪽. 좌굴: P_cr = π²·E_c·(w·t³/12)/L² ≥ 2F
+        t_bear = F / (data.CREEP["limit"] * b["d"])
+        t_buck = (2.0 * F * length ** 2 * 12.0 /
+                  (math.pi ** 2 * data.E_COMPRESSIVE * width)) ** (1.0 / 3.0)
+        thickness = max(3.0, math.ceil(max(t_bear, t_buck) * 10) / 10)
+        _note(basis, "thickness", thickness,
+              f"지압 필요 {t_bear:.1f} / 좌굴 필요 {t_buck:.1f} mm 중 큰 쪽 (최소 3)",
+              "좌굴은 압축 E 1370.2 · 양단 핀 · SF 2")
+
+    chk = check_steering_arm(F, length, width, thickness, bolt)
+    hole = calc.hole_size(bolt, layer_h)
+    total_l = length + 6.0 * D
+
+    return {
+        "part": "steering_arm",
+        "input": {"force": force, "length": length, "bolt": bolt,
+                  "dynamic": dynamic},
+        "dims": {"total_l": total_l, "width": width, "thickness": thickness,
+                 "hole_span": length, "hole_model_d": hole["model"]},
+        "loads": {"F_eff": F},
+        "check": chk,
+        "auto_thickness": auto_t,
+        "basis": basis,
+        "buy": [f"{bolt} 볼트 ×2 + 나일론 록너트 ×2 (회전 조인트 — 꽉 조이지 마라)",
+                "타이로드: M6 로드엔드 ×2 + 강봉 — 구매. PLA 긴 봉 금지"],
+        "print_note": "눕혀 출력. 볼트축 ⊥ 층",
+    }
+
+
+def check_steering_arm(F, length, width, thickness, bolt) -> dict:
+    """암 검사 — 순단면 · 지압 · 좌굴(압축 대비)."""
+    sig_allow = data.CREEP["limit"]
+    b = calc.BOLT[bolt]
+    net = (width - b["hole"]) * thickness
+    sig_net = F / net if net > 0 else float("inf")
+    sig_bear = F / (b["d"] * thickness) if thickness else float("inf")
+    I_weak = width * thickness ** 3 / 12.0
+    P_cr = math.pi ** 2 * data.E_COMPRESSIVE * I_weak / length ** 2
+    sf_buck = P_cr / F if F else float("inf")
+
+    def item(key, value, lim, desc, higher=False):
+        okv = value >= lim if higher else value <= lim
+        sf = (value / lim) if higher else (lim / value if value else float("inf"))
+        st = "ok" if okv else "bad"
+        if st == "ok" and sf < 1.2:
+            st = "warn"
+        return {"name": key, "value": value, "limit": lim,
+                "unit": "배" if higher else "MPa",
+                "pass": okv, "state": st, "sf": sf, "desc": desc}
+
+    tests = [
+        item("순단면", sig_net, sig_allow, f"F {F:.0f} ÷ 순단면 {net:.0f} mm²"),
+        item("볼트 지압", sig_bear, sig_allow, f"F ÷ ({b['d']:g}×{thickness:g})"),
+        item("좌굴 안전율 (압축 방향)", sf_buck, 2.0,
+             f"P_cr {P_cr:.0f} N — 타이로드는 밀 때도 있다. 약축 좌굴, 압축 E",
+             higher=True),
+    ]
+    return {"pass": all(t["pass"] for t in tests), "tests": tests,
+            "P_cr": P_cr, "sigma_net": sig_net, "sigma_bear": sig_bear}
+
+
+def build_steering_arm(spec: dict) -> dict:
+    d = spec["dims"]
+    L, Wd, t = d["total_l"], d["width"], d["thickness"]
+    e = (L - d["hole_span"]) / 2
+    outer = [(0, -Wd / 2), (L, -Wd / 2), (L, Wd / 2), (0, Wd / 2)]
+    holes = [M.circle_poly(e, 0, d["hole_model_d"] / 2, ccw=False),
+             M.circle_poly(e + d["hole_span"], 0, d["hole_model_d"] / 2, ccw=False)]
+    m = M.Mesh()
+    M.plate(m, outer, holes, 0, t)
+    c = m.check()
+    return {"mesh": m,
+            "report": {"tri": len(m.f), "volume_mm3": c["volume"],
+                       "mass_g": c["volume"] / 1000 * 1.24,
+                       "watertight": c["watertight"], "problems": c["problems"],
+                       "genus": c["genus"]},
+            "bbox": {"x": L, "y": Wd, "z": t}}
+
+
+def steering_arm_stl(spec: dict) -> bytes:
+    built = build_steering_arm(spec)
+    if not built["report"]["watertight"]:
+        raise ValueError(f"메시 결함: {built['report']['problems']}")
+    return built["mesh"].to_stl_binary(f"steering arm L{spec['dims']['hole_span']:g}")
+
+
+# ═════════════════════════════════════════════════════════════════════════
+# 부품 7 — 핸들 허브
+# ═════════════════════════════════════════════════════════════════════════
+#
+# 핸들 토크는 사람 팔힘이다: 양손 50 N × 핸들 반폭 200 mm ≈ 20 N·m.
+# **PLA D컷 상한(수 N·m)을 한참 넘는다** — hub_coupler 가 자동으로
+# 강재 플랜지 모드를 처방한다. 이 함수는 그 래퍼 + 핸들 전용 안내다.
+
+def handlebar_hub(column_d: float = 12.0,
+                  hand_force: float = 50.0, half_width: float = 200.0,
+                  bolt: str = "M5", n_bolts: int = 4,
+                  layer_h: float = 0.2) -> dict:
+    """핸들 허브 — 조향 칼럼에 핸들바를 붙인다.
+
+    hand_force : 한 손 힘 [N]. ⚠️근거없음(관행 50 N)
+    half_width : 핸들 반폭 [mm]
+    """
+    torque = hand_force * half_width * 2         # 양손 짝힘
+    spec = hub_coupler(shaft_d=column_d, torque=torque, bolt=bolt,
+                       n_bolts=n_bolts, layer_h=layer_h)
+    spec["part"] = "handlebar_hub"
+    spec["input"]["hand_force"] = hand_force
+    spec["input"]["half_width"] = half_width
+    spec["basis"].append({"key": "torque", "value": torque,
+                          "why": f"양손 {hand_force:g} N × 반폭 {half_width:g} mm × 2",
+                          "src": "⚠️ 손힘 50 N 은 관행 — 근거없음"})
+    if spec["mode"]["kind"] == "steel_flange":
+        spec["buy"].insert(0, "권장: 자전거/킥보드용 강재 스템 클램프를 사서 "
+                              "칼럼에 물리고, 이 PLA 판은 스템에 볼트로")
+    return spec
+
+
+# ═════════════════════════════════════════════════════════════════════════
+# 부품 8 — 브레이크: 자전거 디스크 어댑터
+# ═════════════════════════════════════════════════════════════════════════
+#
+# 판단: **브레이크 시스템 전체(디스크 로터 + 캘리퍼 + 레버 + 케이블)는
+#       자전거용을 사서 쓴다.** 검증된 양산품이고, 마찰재를 PLA 근처에서
+#       자작하는 것은 발열·마모 데이터가 전무해 정당화가 안 된다.
+#       PLA 가 맡는 것은 **로터를 휠 허브에 붙이는 어댑터 판** 하나다.
+#
+#   자전거 로터 규격 (ISO 6볼트): BCD 44 mm, M5 ×6 — 국제 표준.
+#
+# 하중 경로:  캘리퍼 → 로터 → (6×M5, BCD44) → PLA 어댑터 → (n볼트) → 휠 허브
+#
+# 브레이크 토크 상한 = 바퀴가 잠기는 토크 = μ_타이어·W·R_휠.
+# 그 이상은 어차피 못 쓴다 — 이걸 설계 토크로 잡는 게 물리적 상한이다.
+
+ISO_ROTOR_BCD = 44.0        # mm — 국제 표준 6볼트
+ISO_ROTOR_BOLT = "M5"
+ISO_ROTOR_N = 6
+
+# 정지 에너지 검토용
+PLA_CP = 1800.0             # J/(kg·K) — PLA 비열(문헌 통상값 1200–2100의 중간)
+                            # ⚠️근거 등급 낮음. 단발 정지 검토에만 쓴다
+
+
+def disc_adapter(wheel_load: float = 490.5, wheel_od: float = 200.0,
+                 hub_bolt: str = "M5", n_hub_bolts: int = 4,
+                 hub_bcd: float = None,
+                 thickness: float = None,
+                 bore_d: float = 20.0,
+                 mu_tire: float = None,
+                 layer_h: float = 0.2, dynamic: bool = True) -> dict:
+    """자전거 디스크 로터(ISO 6볼트)를 휠 허브에 붙이는 어댑터.
+
+    설계 토크 = 바퀴 잠김 토크 μ·W·R — 물리적 상한이라 이보다 센 제동은 없다.
+    mu_tire : None → tpu.MU_DEMAND(0.57, 보수 상한)
+    """
+    import tpu as _tpu
+    if hub_bolt not in calc.BOLT:
+        raise ValueError(f"모르는 볼트: {hub_bolt}")
+    if wheel_load <= 0 or wheel_od <= 0:
+        raise ValueError("하중·외경은 양수")
+
+    mu = _tpu.MU_DEMAND if mu_tire is None else mu_tire
+    dyn = calc.DYN_FACTOR if dynamic else 1.0
+    T = mu * wheel_load * (wheel_od / 2.0) * dyn      # N·mm
+    basis = []
+    _note(basis, "torque", round(T, 0),
+          f"바퀴 잠김 토크 μ{mu:g}·W{wheel_load:g}·R{wheel_od / 2:g} × 동하중 {dyn:g}",
+          "물리적 상한 — 이보다 센 제동은 바퀴가 잠겨서 불가능")
+
+    rb = calc.BOLT[ISO_ROTOR_BOLT]
+    hb = calc.BOLT[hub_bolt]
+
+    if hub_bcd is None:
+        hub_bcd = round(ISO_ROTOR_BCD + 6.0 * max(rb["hole"], hb["hole"]) * 2, 0)
+        _note(basis, "hub_bcd", hub_bcd, "로터 BCD + 양쪽 e/D 여유",
+              "배치 규칙 e/D ≥ 3")
+
+    # 두께 — 로터 볼트 지압이 지배 (BCD 가 작아서 힘이 세다)
+    F_rotor = T / (ISO_ROTOR_BCD / 2.0 * ISO_ROTOR_N)
+    F_hub = T / (hub_bcd / 2.0 * n_hub_bolts)
+    auto_t = thickness is None
+    if auto_t:
+        t_r = F_rotor / (data.CREEP["limit"] * rb["d"])
+        t_h = F_hub / (data.CREEP["limit"] * hb["d"])
+        thickness = max(4.0, math.ceil(max(t_r, t_h) * 10) / 10)
+        _note(basis, "thickness", thickness,
+              f"로터볼트 지압 필요 {t_r:.1f} / 허브볼트 {t_h:.1f} mm 중 큰 쪽 (최소 4)",
+              "σ = F/(d·t) ≤ 10 MPa")
+
+    od = hub_bcd + 6.0 * hb["hole"]
+
+    chk = check_disc_adapter(T, thickness, hub_bolt, n_hub_bolts, hub_bcd)
+
+    hole_r = calc.hole_size(ISO_ROTOR_BOLT, layer_h)
+    hole_h = calc.hole_size(hub_bolt, layer_h)
+    geom = []
+    if bore_d / 2 + 3 * rb["hole"] > ISO_ROTOR_BCD / 2:
+        geom.append(f"축 구멍 {bore_d:g} 가 로터 BCD 44 에 너무 가깝다 — "
+                    f"e/D ≥ 3 이 안 나온다. 축 {ISO_ROTOR_BCD - 6 * rb['hole']:.0f} mm 이하 권장")
+
+    return {
+        "part": "disc_adapter",
+        "input": {"wheel_load": wheel_load, "wheel_od": wheel_od,
+                  "hub_bolt": hub_bolt, "n_hub_bolts": n_hub_bolts,
+                  "mu": mu, "dynamic": dynamic},
+        "dims": {"od": od, "thickness": thickness, "bore_d": bore_d,
+                 "rotor_bcd": ISO_ROTOR_BCD, "rotor_hole_d": hole_r["model"],
+                 "hub_bcd": hub_bcd, "hub_hole_d": hole_h["model"],
+                 "n_hub_bolts": n_hub_bolts},
+        "loads": {"torque_eff": T, "F_rotor_bolt": F_rotor, "F_hub_bolt": F_hub},
+        "check": chk,
+        "geometry_warn": geom,
+        "auto_thickness": auto_t,
+        "basis": basis,
+        "buy": ["자전거 디스크 로터 160 mm (ISO 6볼트) ×1",
+                "자전거 기계식 캘리퍼 + 레버 + 케이블 세트 ×1 — **마운트는 프레임 쪽**",
+                f"M5 ×{ISO_ROTOR_N} (로터, 로터 부속 볼트 사용 가능)",
+                f"{hub_bolt} ×{n_hub_bolts} + 너트 + 와셔 (허브 쪽)"],
+        "print_note": "눕혀 출력. 볼트축 ⊥ 층. "
+                      "⚠️ 로터 발열이 어댑터로 전도된다 — 아래 brake_energy 참조",
+    }
+
+
+def check_disc_adapter(T, thickness, hub_bolt, n_hub_bolts, hub_bcd) -> dict:
+    sig_allow = data.CREEP["limit"]
+    rb = calc.BOLT[ISO_ROTOR_BOLT]
+    hb = calc.BOLT[hub_bolt]
+    F_rotor = T / (ISO_ROTOR_BCD / 2.0 * ISO_ROTOR_N)
+    F_hub = T / (hub_bcd / 2.0 * n_hub_bolts)
+    sig_r = F_rotor / (rb["d"] * thickness) if thickness else float("inf")
+    sig_h = F_hub / (hb["d"] * thickness) if thickness else float("inf")
+
+    def item(key, value, lim, desc):
+        okv = value <= lim
+        sf = lim / value if value else float("inf")
+        st = "ok" if okv else "bad"
+        if st == "ok" and sf < 1.2:
+            st = "warn"
+        return {"name": key, "value": value, "limit": lim, "unit": "MPa",
+                "pass": okv, "state": st, "sf": sf, "desc": desc}
+
+    tests = [
+        item("로터볼트 지압 (BCD44)", sig_r, sig_allow,
+             f"볼트 1개 {F_rotor:.0f} N ÷ ({rb['d']:g}×{thickness:g}). "
+             f"BCD 가 작아 힘이 세다 — 이게 두께를 정한다"),
+        item("허브볼트 지압", sig_h, sig_allow,
+             f"볼트 1개 {F_hub:.0f} N ÷ ({hb['d']:g}×{thickness:g})"),
+    ]
+    return {"pass": all(t["pass"] for t in tests), "tests": tests,
+            "F_rotor": F_rotor, "F_hub": F_hub}
+
+
+def brake_energy(mass_kg: float = 100.0, v: float = 4.0,
+                 n_wheels_braked: int = 2,
+                 adapter_mass_g: float = 60.0) -> dict:
+    """단발 정지 에너지 검토 — 어댑터가 녹는가.
+
+    운동에너지가 전부 로터 마찰열이 된다. 로터(강재)가 대부분 흡수하지만
+    **연속 끌기 제동(내리막)은 로터가 200 °C 를 넘고 그 열이 볼트를 타고
+    PLA 어댑터로 온다** — 이건 계산으로 못 막는다. 운용 규칙으로 막아라.
+    """
+    if mass_kg <= 0 or v < 0 or n_wheels_braked < 1:
+        raise ValueError("질량·속도·바퀴 수 확인")
+    E = 0.5 * mass_kg * v * v / n_wheels_braked      # J/바퀴
+    # 최악: 에너지의 20 % 가 어댑터로 전도된다고 가정 (⚠️완전 임의 —
+    # 실제 로터/패드가 대부분 흡수. 상한 검토용)
+    frac = 0.20
+    dT = E * frac / (adapter_mass_g / 1000.0 * PLA_CP)
+    return {"E_per_wheel": E, "dT_adapter_worst": dT,
+            "assumed_fraction": frac,
+            "pass_single": dT < 20.0,
+            "warn": ["전도 분율 20 % 는 ⚠️완전 임의(상한 검토용). "
+                     "실제 단발 정지는 로터가 흡수한다",
+                     "**연속 끌기 제동 금지** — 내리막에서 잡고 내려오면 "
+                     "로터 수백 °C, PLA Tg 60 °C. 짧게 끊어 잡아라",
+                     "PLA 비열 1800 J/kgK 는 통상값(근거 등급 낮음)"],
+            "note": f"단발 {v:g} m/s 정지: 바퀴당 {E:.0f} J, "
+                    f"최악 가정에도 어댑터 +{dT:.1f} K"}
+
+
+def build_disc_adapter(spec: dict) -> dict:
+    d = spec["dims"]
+    outer = M.circle_poly(0, 0, d["od"] / 2)
+    holes = [M.circle_poly(0, 0, d["bore_d"] / 2, ccw=False)]
+    for i in range(ISO_ROTOR_N):
+        a = 2 * math.pi * i / ISO_ROTOR_N
+        holes.append(M.circle_poly(ISO_ROTOR_BCD / 2 * math.cos(a),
+                                   ISO_ROTOR_BCD / 2 * math.sin(a),
+                                   d["rotor_hole_d"] / 2, ccw=False))
+    for i in range(int(d["n_hub_bolts"])):
+        a = 2 * math.pi * (i + 0.5) / d["n_hub_bolts"]     # 로터 볼트와 엇갈리게
+        holes.append(M.circle_poly(d["hub_bcd"] / 2 * math.cos(a),
+                                   d["hub_bcd"] / 2 * math.sin(a),
+                                   d["hub_hole_d"] / 2, ccw=False))
+    m = M.Mesh()
+    M.plate(m, outer, holes, 0, d["thickness"])
+    c = m.check()
+    return {"mesh": m,
+            "report": {"tri": len(m.f), "volume_mm3": c["volume"],
+                       "mass_g": c["volume"] / 1000 * 1.24,
+                       "watertight": c["watertight"], "problems": c["problems"],
+                       "genus": c["genus"]},
+            "bbox": {"x": d["od"], "y": d["od"], "z": d["thickness"]}}
+
+
+def disc_adapter_stl(spec: dict) -> bytes:
+    built = build_disc_adapter(spec)
+    if not built["report"]["watertight"]:
+        raise ValueError(f"메시 결함: {built['report']['problems']}")
+    return built["mesh"].to_stl_binary("disc adapter ISO6 BCD44")

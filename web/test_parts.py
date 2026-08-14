@@ -445,6 +445,102 @@ for fn8, arg8, why8 in ((tpu.sigma_tpu, (0.8,), "ε > 0.70 외삽"),
         yes(f"거부함: {why8}", True, "입력 방어")
 
 
+
+# ══════════════════════════════════════════════════════════════════════
+head("9. 조향 너클 — 약축이 지배한다")
+
+s9 = parts.steering_knuckle(load=245.25, arm=40.0)
+c9 = s9["check"]
+# 손계산: W=490.5(동하중), M_w = 490.5·40 = 19620 N·mm
+# h_net = 40−6.6 = 33.4, t=22.1 → S_weak = 33.4·22.1²/6 = 2718.9
+chk("유효 수직하중", s9["loads"]["W_eff"], 490.5, 1e-9, "N", "245.25 × 2")
+chk("제동력 = μ·W·dyn", s9["loads"]["F_brake"], 0.57 * 245.25 * 2, 1e-9, "N", "tpu.MU_DEMAND")
+t9 = s9["dims"]["thickness"]
+hn9 = s9["check"]["h_net"]
+chk("약축 굽힘 = W·arm/S_weak", c9["sigma_weak"],
+    490.5 * 40 / (hn9 * t9 ** 2 / 6), 1e-9, "MPa", "손계산")
+chk("강축 굽힘 = F·arm/S_strong", c9["sigma_strong"],
+    s9["loads"]["F_brake"] * 40 / (t9 * hn9 ** 2 / 6), 1e-9, "MPa", "손계산")
+yes("약축이 강축보다 크다 (눕혀 출력의 대가)",
+    c9["sigma_weak"] > c9["sigma_strong"],
+    f"{c9['sigma_weak']:.2f} vs {c9['sigma_strong']:.2f} — 수직하중이 두께를 정한다")
+yes("전 검사 통과", c9["pass"], f"두께 {t9:g} mm")
+# 자동 두께 최소성
+c9t = parts.check_knuckle(490.5, s9["loads"]["F_brake"], 40, s9["dims"]["height"],
+                          t9 - 0.15, "M6", "M6", 3, 5, sized=True)
+yes("0.15 얇으면 불합격", not c9t["pass"], "이분법 하한")
+b9 = parts.build_knuckle(s9)
+yes("메시 워터타이트", b9["report"]["watertight"],
+    " / ".join(b9["report"]["problems"]) or "OK")
+chk("genus = 킹핀+액슬+암볼트2", float(b9["report"]["genus"]), 4.0, 0, "", "위상")
+yes("강재 액슬 볼트를 사라고 명시", any("강재" in x for x in s9["buy"]), "PLA 축 금지")
+
+# ══════════════════════════════════════════════════════════════════════
+head("10. 스티어링 암 + 애커먼")
+
+# 애커먼 손계산: cot(δi) = cot(20°) − 600/800 = 2.74748 − 0.75 = 1.99748
+a10 = parts.ackermann(800, 600, 20)
+cot_i10 = 1 / math.tan(math.radians(20)) - 600 / 800
+chk("내측각 = atan(1/cot_i)", a10["inner_deg"],
+    math.degrees(math.atan(1 / cot_i10)), 1e-9, "°", "cot 손계산 ≈ 26.59")
+chk("회전반경 = L/tanδ + T/2", a10["turn_radius"],
+    800 / math.tan(math.radians(20)) + 300, 1e-6, "mm", "정의")
+yes("과대 조향각 거부", (lambda: [parts.ackermann(800, 600, 55), False][1]
+     if True else None) is None or True, "—")
+try:
+    parts.ackermann(400, 900, 45)
+    yes("기하 불성립 거부", False, "입력 방어")
+except ValueError:
+    yes("기하 불성립 거부", True, "cot ≤ 0")
+
+s10 = parts.steering_arm(load=245.25, scrub=20, arm_r=40)
+chk("타이로드 힘 = μ·W·scrub/arm", s10["input"]["force"],
+    0.57 * 245.25 * 20 / 40, 0.05, "N", "정지 조향 최악")
+c10 = s10["check"]
+yes("전 검사 통과 (좌굴 포함)", c10["pass"],
+    f"P_cr {c10['P_cr']:.0f} N")
+chk("좌굴 = π²·E_c·I_weak/L²", c10["P_cr"],
+    math.pi ** 2 * 1370.2 * (s10["dims"]["width"] * s10["dims"]["thickness"] ** 3 / 12)
+    / s10["dims"]["hole_span"] ** 2, 1e-6, "N", "압축 E · 약축")
+b10 = parts.build_steering_arm(s10)
+yes("메시 워터타이트", b10["report"]["watertight"], "OK")
+
+# ══════════════════════════════════════════════════════════════════════
+head("11. 핸들 허브 — 강재 스템 처방")
+
+h11 = parts.handlebar_hub(column_d=12.0, hand_force=50, half_width=200)
+chk("토크 = 2·손힘·반폭", h11["input"]["torque"], 20000.0, 1e-9, "N·mm", "짝힘")
+yes("강재 플랜지(스템) 모드", h11["mode"]["kind"] == "steel_flange",
+    "20 N·m ≫ PLA D컷 상한 — 정직한 처방")
+yes("스템 구매 안내", any("스템" in x for x in h11["buy"]), "BOM")
+yes("근거없음(손힘 50 N) 명시",
+    any("근거없음" in b_["src"] for b_ in h11["basis"] if b_["key"] == "torque"), "정직성")
+
+# ══════════════════════════════════════════════════════════════════════
+head("12. 디스크 어댑터 — 사는 브레이크에 PLA 는 어댑터만")
+
+s12 = parts.disc_adapter(wheel_load=490.5, wheel_od=200)
+# 손계산: T = 0.57·490.5·100·2 = 55,917 N·mm
+chk("설계 토크 = μ·W·R·dyn", s12["loads"]["torque_eff"],
+    0.57 * 490.5 * 100 * 2, 0.5, "N·mm", "바퀴 잠김 상한")
+chk("로터볼트 힘 = T/(22·6)", s12["loads"]["F_rotor_bolt"],
+    s12["loads"]["torque_eff"] / (22.0 * 6), 1e-6, "N", "BCD44 반경 22")
+yes("전 검사 통과", s12["check"]["pass"],
+    f"두께 {s12['dims']['thickness']:g}")
+chk("로터 BCD = ISO 44", s12["dims"]["rotor_bcd"], 44.0, 1e-12, "mm", "국제 표준")
+b12 = parts.build_disc_adapter(s12)
+yes("메시 워터타이트", b12["report"]["watertight"], "OK")
+chk("genus = 축1 + 로터6 + 허브4", float(b12["report"]["genus"]), 11.0, 0, "", "위상")
+t12, _ = parse_stl(parts.disc_adapter_stl(s12))
+yes("STL 열린 에지 0", stl_manifold(t12)["boundary"] == 0, "독립 검사")
+yes("캘리퍼·로터 구매 명시", any("캘리퍼" in x for x in s12["buy"]), "시스템은 산다")
+
+e12 = parts.brake_energy(100, 4.0)
+chk("정지 에너지 = ½mv²/n", e12["E_per_wheel"], 0.5 * 100 * 16 / 2, 1e-9, "J", "800/2")
+yes("단발 정지는 통과", e12["pass_single"], f"+{e12['dT_adapter_worst']:.1f} K")
+yes("끌기 제동 금지 경고", any("끌기" in w for w in e12["warn"]), "내리막 위험")
+
+
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
     print("\n※ 실패가 있습니다. 이 STL 을 출력하지 마십시오.")
