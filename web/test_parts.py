@@ -1,0 +1,191 @@
+"""부품 생성기 검증.
+
+    PYTHONIOENCODING=utf-8 python test_parts.py
+
+기대값은 손계산 또는 독립 STL 재파싱과 대조한다.
+"""
+import math
+import sys
+
+sys.stdout.reconfigure(encoding="utf-8")
+
+import calc
+import data
+import mesh as M
+import parts
+from stlcheck import parse_stl, stl_manifold, stl_normals_ok, stl_volume
+
+PASS, FAIL = 0, 0
+
+
+def chk(name, got, want, tol, unit="", src=""):
+    global PASS, FAIL
+    ok = abs(got - want) <= tol
+    PASS, FAIL = PASS + ok, FAIL + (not ok)
+    print(f"  [{'PASS' if ok else 'FAIL'}] {name:52s} {got:>13.4f} vs {want:>12.4f} {unit:<5s} {src}")
+
+
+def yes(name, cond, src=""):
+    global PASS, FAIL
+    PASS, FAIL = PASS + bool(cond), FAIL + (not cond)
+    print(f"  [{'PASS' if cond else 'FAIL'}] {name:52s} {'':>13s}    {'':>12s}       {src}")
+
+
+def head(t):
+    print(f"\n{'─' * 104}\n{t}\n{'─' * 104}")
+
+
+# ══════════════════════════════════════════════════════════════════════
+head("1. 휠 허브 커플러 — D컷 지압 손계산")
+
+# 축 8, D컷 깊이 1.2 → 평면 반높이 h = 4 − 1.2 = 2.8
+# 평면 폭 w = 2·√(4² − 2.8²) = 2·√(16 − 7.84) = 2·2.857 = 5.713
+# 유효 반경 r_c = (4 + 2.8)/2 = 3.4
+r, dep = 4.0, 1.2
+h = r - dep
+w_hand = 2 * math.sqrt(r * r - h * h)
+rc_hand = (r + h) / 2
+c1 = parts.check_hub_coupler(8.0, 1.2, 10.0, 5000.0, "M5", 4, 41.0, od=74.0)
+chk("D컷 평면 폭 = 2·√(r²−h²)", c1["w_flat"], w_hand, 1e-9, "mm", "손계산 5.713")
+chk("유효 반경 r_c = (r+h)/2", c1["r_contact"], rc_hand, 1e-9, "mm", "손계산 3.4")
+chk("D컷 힘 F = T/r_c", c1["F_flat"], 5000.0 / rc_hand, 1e-9, "N", "손계산 1470.6")
+chk("D컷 지압 σ = F/(w·t)", c1["sigma_dcut"],
+    5000.0 / rc_hand / (w_hand * 10.0), 1e-9, "MPa", "손계산 25.74")
+chk("볼트 접선력 = T/(r_bc·n)", c1["F_bolt"], 5000.0 / (20.5 * 4), 1e-9, "N", "손계산 61.0")
+chk("볼트 지압 = F/(d·t)", c1["sigma_bolt"], 5000.0 / (20.5 * 4) / (5.0 * 10.0),
+    1e-9, "MPa", "손계산 1.22")
+
+# ══════════════════════════════════════════════════════════════════════
+head("2. 커플러 모드 판정 — PLA 직결 vs 강재 플랜지")
+
+# 고토크: 8 mm 축 + 10 N·m → PLA D컷 불가. 강재 플랜지 권고가 나와야 한다
+hi = parts.hub_coupler(shaft_d=8.0, torque=10000.0, bolt="M5", n_bolts=4)
+yes("10 N·m + 8 mm 축 → 강재 플랜지 모드", hi["mode"]["kind"] == "steel_flange",
+    "D컷 평면 5.7 mm 로는 물리적으로 못 받는다")
+yes("  구매 목록에 강재 플랜지가 들어간다",
+    any("강재 플랜지" in b for b in hi["buy"]), "정직한 처방")
+yes("  볼트 기준으로는 통과한다", hi["check"]["pass_as_flange_mount"],
+    "토크는 플랜지가, PLA 는 볼트만 받는 구성")
+yes("  D컷 정하중 상한을 수치로 낸다", 2.0 < hi["dcut_torque_cap_static_Nm"] < 3.0,
+    f"{hi['dcut_torque_cap_static_Nm']:.1f} N·m — 두께 상한 24 mm 기준")
+
+# 저토크: 1.5 N·m → PLA 직결 가능
+lo = parts.hub_coupler(shaft_d=8.0, torque=1500.0, bolt="M5", n_bolts=4)
+yes("1.5 N·m + 8 mm 축 → PLA 직결 모드", lo["mode"]["kind"] == "direct", "여유 안")
+yes("  직결 모드는 검사 전체 통과", lo["check"]["pass"], "D컷+볼트+배치")
+yes("  구매 목록에 플랜지가 없다", not any("플랜지" in b for b in lo["buy"]), "불필요")
+
+# 자동 두께가 진짜 최소인가
+t_auto = lo["dims"]["thickness"]
+c_thin = parts.check_hub_coupler(8.0, lo["dims"]["dcut_depth"], t_auto - 0.15,
+                                 lo["torque_eff"], "M5", 4,
+                                 lo["dims"]["bolt_circle_d"], sized=True)
+yes(f"직결 두께 {t_auto:.1f} 에서 0.15 얇게 하면 불합격", not c_thin["pass"], "이분법 하한")
+
+# 토크가 늘면 두께도 는다 (직결 범위 안에서)
+lo2 = parts.hub_coupler(shaft_d=8.0, torque=2000.0, bolt="M5", n_bolts=4)
+yes("토크 1.5 → 2.0 N·m 에서 두께 증가",
+    lo2["dims"]["thickness"] > t_auto,
+    f"{t_auto:.1f} → {lo2['dims']['thickness']:.1f} mm")
+
+# 동하중 배수 확인
+chk("유효 토크 = 입력 × 2.0", hi["torque_eff"], 20000.0, 1e-9, "N·mm", "DYN_FACTOR")
+nd = parts.hub_coupler(shaft_d=8.0, torque=1500.0, dynamic=False)
+chk("dynamic=False 면 배수 없음", nd["torque_eff"], 1500.0, 1e-9, "N·mm", "옵션")
+
+# ══════════════════════════════════════════════════════════════════════
+head("3. 커플러 배치 유도 — e/D ≥ 3 이 기본값에 녹아 있는가")
+
+s3 = parts.hub_coupler(shaft_d=8.0, torque=1500.0, bolt="M5", n_bolts=4)
+d3 = s3["dims"]
+D5 = calc.BOLT["M5"]["hole"]
+chk("볼트원 = 2·(축반경 + 3D)", d3["bolt_circle_d"],
+    round(2 * (4.0 + 3 * D5), 0), 1e-9, "mm", "e/D ≥ 3 안쪽")
+chk("외경 = 볼트원 + 6D", d3["od"], round(d3["bolt_circle_d"] + 6 * D5, 0),
+    1e-9, "mm", "e/D ≥ 3 바깥")
+lay3 = s3["check"]["layout"]
+yes("자동 유도 배치가 전 항목 통과", lay3["pass"],
+    " · ".join(f"{r['key']} {r['value']:.2f}" for r in lay3["rows"]))
+chk("구멍 모델 지름 = ISO 홀 + Δ(0.2)", d3["hole_model_d"],
+    D5 + 0.1067 + 1.2 * 0.2, 1e-9, "mm", "Zhu 2017 보정")
+
+# 볼트가 너무 많으면 원주 간격 경고
+crowd = parts.hub_coupler(shaft_d=8.0, torque=1500.0, bolt="M5", n_bolts=6)
+yes("볼트 6개면 원주간격 p/D < 4 경고", len(crowd["geometry_warn"]) > 0,
+    f"피치 {crowd['dims']['bolt_pitch_mm']:.1f} mm")
+
+# 입력 방어
+for kw, why in ((dict(shaft_d=-1, torque=1000), "축 지름 음수"),
+                (dict(shaft_d=8, torque=1000, n_bolts=1), "볼트 1개"),
+                (dict(shaft_d=8, torque=1000, bolt="M8"), "모르는 볼트"),
+                (dict(shaft_d=8, torque=1000, dcut_depth=9.0), "D컷 > 축")):
+    try:
+        parts.hub_coupler(**kw)
+        yes(f"거부해야 함: {why}", False, "입력 방어")
+    except ValueError:
+        yes(f"거부함: {why}", True, "입력 방어")
+
+# ══════════════════════════════════════════════════════════════════════
+head("4. 커플러 메시 — 부피 해석해 + STL 독립 재파싱")
+
+s4 = parts.hub_coupler(shaft_d=8.0, torque=1500.0, bolt="M5", n_bolts=4)
+b4 = parts.build_hub_coupler(s4)
+r4 = b4["report"]
+d4 = s4["dims"]
+yes("워터타이트", r4["watertight"], " / ".join(r4["problems"]) or "매니폴드")
+chk("genus = 구멍 수 (축 1 + 볼트 4)", float(r4["genus"]), 5.0, 0, "", "위상")
+
+# 부피 해석해: 원판 − D컷구멍 − 볼트구멍 4개.
+# 전부 다각형 근사라 각각 정n각형 해석해로 계산한다.
+def ngon_area(r_, n_):
+    return (n_ / 2) * r_ * r_ * math.sin(2 * math.pi / n_)
+
+r_out4 = d4["od"] / 2
+n_out4 = len(M.circle_poly(0, 0, r_out4))
+a_out = ngon_area(r_out4, n_out4)
+
+# D컷 구멍 넓이 = 원 − 활꼴(segment). 메시와 같은 이산화로 계산해야 정확히 맞으므로
+# 여기서는 signed_area 로 다각형 넓이를 직접 잰다 (독립 손계산은 아래 근사 대조)
+r_sh = d4["shaft_d"] / 2
+h4 = r_sh - d4["dcut_depth"]
+theta = 2 * math.acos(h4 / r_sh)                      # 활꼴 중심각
+seg = 0.5 * r_sh * r_sh * (theta - math.sin(theta))   # 활꼴 넓이 (연속해)
+a_dcut_cont = math.pi * r_sh * r_sh - seg             # 연속해 기준 D컷 구멍 넓이
+
+r_h4 = d4["hole_model_d"] / 2
+n_h4 = len(M.circle_poly(0, 0, r_h4))
+a_holes = 4 * ngon_area(r_h4, n_h4)
+
+v_cont = (a_out - a_dcut_cont - a_holes) * d4["thickness"]
+chk("부피 ≈ 연속 해석해 (0.2 % 이내)", r4["volume_mm3"], v_cont,
+    abs(v_cont) * 2e-3, "mm³", "원판 − D컷 − 볼트구멍")
+chk("질량 = 부피 × 1.24", r4["mass_g"], r4["volume_mm3"] / 1000 * 1.24,
+    1e-9, "g", "PLA 밀도")
+chk("bbox = 외경 × 외경 × 두께", b4["bbox"]["z"], d4["thickness"], 1e-9, "mm", "정의")
+
+# STL 왕복 — 독립 파서
+stl4 = parts.hub_coupler_stl(s4)
+t4, n4 = parse_stl(stl4)
+yes("STL 열린 에지 0", stl_manifold(t4)["boundary"] == 0, "독립 검사")
+chk("STL 법선 불일치", float(stl_normals_ok(t4)), 0.0, 0, "개", "오른손 법칙")
+chk("STL 재파싱 부피 = 메시 부피", stl_volume(t4), r4["volume_mm3"],
+    abs(r4["volume_mm3"]) * 1e-5, "mm³", "왕복")
+
+# D컷 형상이 실제로 잘렸는가 — 정점의 최대 y 가 평면 높이(h)여야 한다
+mesh4 = b4["mesh"]
+shaft_verts = [p for p in mesh4.v
+               if math.hypot(p[0], p[1]) < r_sh + 0.01]
+y_max_shaft = max(p[1] for p in shaft_verts)
+chk("D컷 평면: 축 구멍 정점 최대 y = r − 깊이", y_max_shaft, h4, 0.02, "mm",
+    "평면이 실제로 깎였다")
+
+# 모드가 달라도 메시는 항상 유효해야 한다
+b_hi = parts.build_hub_coupler(parts.hub_coupler(shaft_d=8.0, torque=10000.0))
+yes("강재 플랜지 모드도 메시는 유효", b_hi["report"]["watertight"], "출력 가능")
+
+
+head(f"결과:  통과 {PASS}  실패 {FAIL}")
+if FAIL:
+    print("\n※ 실패가 있습니다. 이 STL 을 출력하지 마십시오.")
+    sys.exit(1)
+print("\n전부 통과.")
