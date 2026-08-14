@@ -37,9 +37,10 @@
 1. ~~PLA·TPU 물성을 문헌에서 수집해 마크다운 대장으로 정리~~ → **완료** (`docs/01~08`)
 2. ~~그 데이터로 계산기를 만들어 검증~~ → **완료** (`web/`, 검증 334건)
 3. ~~변수를 넣으면 휠 STL 이 나오는 생성기~~ → **완료** (`web/wheel.py`, `/wheel`)
-4. **TPU 트레드 물성 확보 → 트레드 압축 모델** ← **지금 여기**
-5. 휠 제원 확정 (사용자 결정 필요)
-6. 시제품 출력 → 50 kg 정하중 시험 (**문헌으로 대체 불가. 반드시 해야 한다**)
+4. ~~TPU 트레드 물성 확보 → 트레드 압축 모델~~ → **완료** (`web/tpu.py`)
+5. ~~차량 부품 8종 생성기~~ → **완료** (`web/parts.py`, `/parts`)
+6. 휠 제원 확정 (사용자 결정 — 생성기로 돌려보고 고르면 된다)
+7. **시제품 출력 → 50 kg 정하중 시험** (**문헌으로 대체 불가. 이제 이게 최우선**)
 
 ## 1-4. 설계 조건 (사용자 확정, 2026-07-27)
 
@@ -92,14 +93,18 @@ Everything_About_PLA/
 │   ├─ 08-design-guide.md    FDM 설계팁 330건 ⚠️ **전부 미검증**
 │   └─ 99-sources.md     출처 대장 (등급 A/B/C/D/X)
 ├─ web/                  FastAPI 워크벤치
-│   ├─ calc.py           계산 엔진 (순수 함수). 모든 수식이 여기 있다
-│   ├─ mesh.py           삼각형 메시 + 바이너리 STL. 외부 의존 0
+│   ├─ calc.py           계산 엔진 (+볼트 체결 절). 모든 수식이 여기 있다
+│   ├─ mesh.py           삼각형 메시 · 구멍 뚫린 판(슬랩 분해) · 변환 · STL. 의존 0
 │   ├─ wheel.py          파라메트릭 NPT 휠
+│   ├─ parts.py          차량 부품 8종 (derive/check/build 3단)
+│   ├─ tpu.py            TPU 트레드 — σ-ε·접지·발열·계면
+│   ├─ stlcheck.py       독립 STL 재파서 (mesh.py 를 안 쓴다)
 │   ├─ data.py           문헌 데이터셋 (docs/07 을 옮긴 것)
-│   ├─ main.py           FastAPI 엔드포인트
-│   ├─ test_calc.py      계산 검증 142건
-│   ├─ test_wheel.py     메시·휠 검증 192건
-│   └─ static/           index.html(워크벤치) · wheel.html(휠 생성기)
+│   ├─ main.py           FastAPI — /wheel /parts /api/…
+│   ├─ test_calc.py      계산 검증 208건
+│   ├─ test_wheel.py     메시·휠 검증 240건
+│   ├─ test_parts.py     부품·TPU 검증 158건
+│   └─ static/           index(워크벤치) · wheel(휠) · parts(부품 8종)
 └─ out/                  생성된 STL 샘플
 ```
 
@@ -118,8 +123,9 @@ uvicorn main:app --reload --port 8000
 
 ```bash
 cd web
-PYTHONIOENCODING=utf-8 python test_calc.py     # 142건
-PYTHONIOENCODING=utf-8 python test_wheel.py    # 192건
+PYTHONIOENCODING=utf-8 python test_calc.py     # 208건
+PYTHONIOENCODING=utf-8 python test_wheel.py    # 240건
+PYTHONIOENCODING=utf-8 python test_parts.py    # 158건
 ```
 Windows 콘솔은 cp949 라 `PYTHONIOENCODING=utf-8` 이 필요하다.
 **실패가 하나라도 있으면 STL 을 출력하지 마라.**
