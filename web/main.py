@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 import calc
 import data
+import tpu
 import wheel as wheelmod
 
 BASE = Path(__file__).parent
@@ -203,6 +204,8 @@ class WheelIn(BaseModel):
     build_x: float = Field(256, gt=0, description="프린터 빌드 사이즈 X [mm]")
     build_y: float = Field(256, gt=0)
     build_z: float = Field(256, gt=0)
+    speed_ms: float = Field(1.4, ge=0, le=15, description="주행 속도 [m/s] — 트레드 발열 판정")
+    tread_infill: float = Field(100, ge=0, le=100)
 
 
 def _spec(inp: WheelIn) -> dict:
@@ -242,6 +245,15 @@ def wheel_calc(inp: WheelIn) -> dict:
         "check": spec["check"],
         "check_worst": spec["check_worst"],
         "stiffness": spec["stiffness"],
+        "tread": {
+            "deflection": tpu.tread_deflection(
+                inp.load, inp.od, inp.width, spec["dims"]["tread_t"],
+                derate=tpu.MULLINS_DERATE, infill=inp.tread_infill),
+            "heat": tpu.tread_heat(inp.load, inp.od, inp.width,
+                                   spec["dims"]["tread_t"], inp.speed_ms),
+            "interface": tpu.interface_check(inp.load, inp.od, inp.width,
+                                             spec["dims"]["tread_t"]),
+        },
         "basis": spec["basis"],
         "geometry_warn": spec["geometry_warn"],
         "auto_thickness": spec["auto_thickness"],

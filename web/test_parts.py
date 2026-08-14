@@ -13,6 +13,7 @@ import calc
 import data
 import mesh as M
 import parts
+import tpu
 from stlcheck import parse_stl, stl_manifold, stl_normals_ok, stl_volume
 
 PASS, FAIL = 0, 0
@@ -347,6 +348,101 @@ chk("genus = 축 구멍 1", float(b7["report"]["genus"]), 1.0, 0, "", "위상")
 t7s, _ = parse_stl(parts.spur_gear_stl(s7))
 yes("기어 STL 열린 에지 0", stl_manifold(t7s)["boundary"] == 0, "독립 검사")
 chk("기어 STL 법선 불일치", float(stl_normals_ok(t7s)), 0.0, 0, "개", "오른손 법칙")
+
+
+
+# ══════════════════════════════════════════════════════════════════════
+head("8. TPU 트레드 — σ-ε 앵커 · 접지 · 발열 · 계면 (조사 스펙 F 절)")
+
+# F-1: 앵커 정확
+for e8, s8 in ((0.10, 5.4), (0.20, 9.4), (0.50, 23.9), (0.70, 60.9)):
+    chk(f"σ({e8:.2f})", tpu.sigma_tpu(e8), s8, 1e-9, "MPa", "Sardinha Table 6 앵커")
+# F-2: 단조증가
+mono8 = all(tpu.sigma_tpu(0.01 * i) < tpu.sigma_tpu(0.01 * (i + 1))
+            for i in range(1, 69))
+yes("σ-ε 전 구간 단조증가", mono8, "0.01–0.69 전수")
+# F-3: 보간 손계산  9.4·1.25^1.0185
+chk("σ(0.25) 보간", tpu.sigma_tpu(0.25), 11.80, 0.05, "MPa", "9.4·(0.25/0.2)^1.0185")
+# F-4: 역산 왕복
+chk("ε(5.4) 역산", tpu.strain_from_sigma(5.4), 0.10, 1e-9, "", "왕복")
+for sig8 in (2.0, 7.0, 15.0, 40.0):
+    chk(f"왕복 σ→ε→σ ({sig8:g})", tpu.sigma_tpu(tpu.strain_from_sigma(sig8)),
+        sig8, 1e-9, "MPa", "역함수 정합")
+
+# F-5,6: 접지 손계산 (기본 케이스 OD200 w40 t4 E46 490.5N)
+ct8 = tpu.contact_half_width(490.5, 200, 40, 4)
+chk("a_Hertz = √(4P'R/(πE*))", ct8["a_hertz"], 5.045, 0.01, "mm", "스펙 손계산")
+chk("a_Johnson = (30P'Rt³/E*)^0.2", ct8["a_johnson"], 8.259, 0.01, "mm", "스펙")
+yes("t=4 는 half_space (a_J > a_H)", ct8["regime"] == "half_space", "min 규칙")
+# F-7: 얇은 층 케이스
+ct8b = tpu.contact_half_width(490.5, 200, 40, 2, e_mpa=13.24)
+yes("E=13.24·t=2 는 thin_layer", ct8b["regime"] == "thin_layer", "기판 강화")
+
+# F-8~11: 처짐과 접지압
+d8 = tpu.tread_deflection(490.5, 200, 40, 4)
+chk("δ_hybrid 폐형식", d8["estimates"]["hybrid"], 0.0780, 0.0005, "mm",
+    "(1962/90141)^(2/3) 손계산")
+chk("δ 최종 (보수 브래킷)", d8["delta"], 0.106, 0.002, "mm", "시컨트 46 추정이 최대")
+chk("변형률", d8["strain"], 0.0264, 0.001, "", "δ/t")
+chk("p_mean", d8["p_mean"], 1.215, 0.01, "MPa", "P/(2aw)")
+chk("p_max/p_mean (half_space)", d8["p_max"] / d8["p_mean"], 4 / math.pi,
+    1e-6, "", "타원 분포")
+yes("기본 케이스 전 판정 통과", d8["pass"], "ε 2.6 % ≤ 10 %")
+
+# F-9: 고정점 수렴 · 선형 구간 일치
+fp8 = tpu.tread_contact_fixed_point(490.5, 200, 40, 4)
+yes(f"고정점 수렴 ({fp8['iters']}회)", fp8["converged"] and fp8["iters"] <= 200, "비선형 해법")
+yes("선형 구간에서 폐형식과 일치 (차 < 0.01)",
+    abs(fp8["delta"] - d8["estimates"]["hybrid"]) < 0.01, "자기일관성")
+
+# F-13~15: 멱 스케일링
+d8x2 = tpu.tread_deflection(981.0, 200, 40, 4)
+chk("하중 2배 → δ_hybrid 2^(2/3)배", d8x2["estimates"]["hybrid"] / d8["estimates"]["hybrid"],
+    2 ** (2 / 3), 0.001, "", "멱법칙")
+chk("하중 2배 → a_J 2^0.2배",
+    tpu.contact_half_width(981.0, 200, 40, 4)["a_johnson"] / ct8["a_johnson"],
+    2 ** 0.2, 0.001, "", "멱법칙")
+d8m = tpu.tread_deflection(490.5, 200, 40, 4, derate=0.7)
+chk("Mullins 0.7 → δ_hybrid 0.7^(−2/3)배",
+    d8m["estimates"]["hybrid"] / d8["estimates"]["hybrid"], 0.7 ** (-2 / 3),
+    0.001, "", "감가")
+
+# F-16: 저인필 가드
+d8i = tpu.tread_deflection(490.5, 200, 40, 4, infill=50)
+yes("인필 < 100 % 는 불합격", not d8i["pass"], "저인필 즉시 밀도화")
+yes("  사유에 플래토 대비 배수가 있다",
+    any("밀도화" in t["desc"] for t in d8i["tests"] if not t["pass"]), "정직성")
+
+# F-17~19: 발열 손계산
+h8 = tpu.tread_heat(490.5, 200, 40, 4, v=4.0)
+chk("구름저항 F = b·W/R", h8["F_roll"], 5.857, 0.01, "N", "1.194 mm·490.5/100")
+chk("표면적", h8["A_surf"], 0.030059, 1e-5, "m²", "원통 + 측면 고리")
+chk("ΔT 상한 (k=2, h=35)", h8["dT"][1], 44.5, 0.5, "K", "P/(hA)")
+h8b = tpu.tread_heat(490.5, 200, 40, 4, v=1.4)
+chk("ΔT 하한 (v=1.4, k=1.5, h=20)", h8b["dT"][0], 20.5, 0.5, "K", "보행 속도")
+# F-20: 판정 방향
+yes("4 m/s 는 PLA Tg 판정에서 불합격 (58–70 °C)", not h8["pass"],
+    "지속 주행 불허가 기본값")
+yes("  HDT 미검증 경고가 있다", any("HDT" in w for w in h8["warn"]), "정직성")
+yes("보행 1.4 m/s 도 Tg 판정 경계", h8b["T"][1] > 45, f"{h8b['T'][1]:.0f} °C")
+
+# F-21: 계면
+i8 = tpu.interface_check(490.5, 200, 40, 4)
+chk("계면 전단응력", i8["tau"], 0.01159, 0.0002, "MPa", "μ0.57·W ÷ π·192·40")
+chk("계면 SF (정적)", i8["sf"], 31.9, 0.5, "", "최약 실측 0.37 대비")
+yes("피로 미검증 경고", any("피로" in w for w in i8["warn"]), "SF 는 정적 한정")
+# F-22
+chk("경도 치환 상수 82A", tpu.HARDNESS_STRAIN_RATIO_82A, 2.2, 1e-9, "배", "León-Calero")
+
+# 입력 방어
+for fn8, arg8, why8 in ((tpu.sigma_tpu, (0.8,), "ε > 0.70 외삽"),
+                        (tpu.strain_from_sigma, (70.0,), "σ > 측정 최대"),
+                        (tpu.sigma_tpu, (-0.1,), "음수 변형률")):
+    try:
+        fn8(*arg8)
+        yes(f"거부해야 함: {why8}", False, "입력 방어")
+    except ValueError:
+        yes(f"거부함: {why8}", True, "입력 방어")
 
 
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
