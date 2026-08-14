@@ -82,6 +82,7 @@
       <div class="fld"><label for="i-wall">벽 개수</label><input type="number" id="i-wall" value="3" min="1" max="12" step="1"></div>
       <div class="fld"><label for="i-hours">하중 유지 <span class="u">h</span></label><input type="number" id="i-hours" value="3" min="0" max="24" step="0.5"></div>
       <div class="fld"><label for="i-aging">출력 후 방치 <span class="u">h</span></label><input type="number" id="i-aging" value="20" min="0.1" step="1"></div>
+      <div class="fld"><label for="i-speed_ms">주행 속도 <span class="u">m/s</span></label><input type="number" id="i-speed_ms" value="1.4" min="0" max="15" step="0.2"></div>
       <div class="fld"><label for="i-nozzle">노즐 <span class="u">mm</span></label><input type="number" id="i-nozzle" value="0.4" min="0.1" max="2" step="0.1"></div>
       <div class="fld"><label for="i-line_w">선폭 <span class="u">mm</span></label><input type="number" id="i-line_w" value="0.42" min="0.1" max="2" step="0.02"></div>
       <div class="fld"><label for="i-layer">레이어 <span class="u">mm</span></label><input type="number" id="i-layer" value="0.2" min="0.04" max="1" step="0.02"></div>
@@ -131,6 +132,12 @@
         <div class="chartbox"><h4>좌굴 안전율 · 유효 스포크 수</h4><canvas id="ch-sw-b" style="height:230px"></canvas></div>
         <div class="chartbox"><h4>3 h 후 처짐 · 휠 강성</h4><canvas id="ch-sw-d" style="height:230px"></canvas></div>
       </div>
+    </section>
+
+    <section><div class="sec-h"><h2>TPU 트레드 — 완충·발열·계면</h2>
+        <span class="tag t-meas">Sardinha RPJ σ-ε 실측</span></div>
+      <div class="cards" id="c-tread"></div>
+      <div class="stack" id="c-tread-checks" style="margin-top:10px"></div>
     </section>
 
     <section><div class="sec-h"><h2>휠 수직강성 — 문헌 대조</h2><span class="tag t-meas">실측 139 / 150 / 164.9 N/mm</span></div>

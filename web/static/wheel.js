@@ -8,7 +8,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 
 const NUM = ["od", "width", "bore", "spokes", "spoke_curve", "hub_ratio", "load",
   "contact_deg", "infill", "wall", "hours", "aging",
-  "nozzle", "line_w", "layer", "build_x", "build_y", "build_z"];
+  "nozzle", "line_w", "layer", "build_x", "build_y", "build_z", "speed_ms"];
 const OPT = ["spoke_t", "fillet", "hub_t", "band_t", "tread_t"];   // 비면 null → 자동
 
 function payload() {
@@ -93,6 +93,25 @@ function render(j) {
       `${j.printability.layers}층 · 오버행 0`, j.printability.pass ? "" : "hi") +
     card("프린터", j.fits_printer ? "들어감" : "안 들어감", "",
       `${f(d.r_out * 2, 0)}×${f(d.r_out * 2, 0)}×${f(d.width, 0)} mm`, j.fits_printer ? "" : "hi");
+
+  /* TPU 트레드 */
+  const tr = j.tread, td = tr.deflection, th = tr.heat, ti = tr.interface;
+  $("c-tread").innerHTML =
+    card("트레드 눌림", f(td.delta, 3), "mm", `ε ${f(td.strain * 100, 1)} % · Mullins 감가 포함`, "hi") +
+    card("접지 길이 2a", f(2 * td.a, 1), "mm", td.regime === "half_space" ? "Hertz" : "얇은층") +
+    card("접지압", f(td.p_mean, 2), "MPa", `최대 ${f(td.p_max, 2)}`) +
+    card("트레드 온도", `${f(th.T[0], 0)}–${f(th.T[1], 0)}`, "°C",
+      `${f(Number($("i-speed_ms").value), 1)} m/s 정상상태`, th.pass ? "" : "hi") +
+    card("계면 SF", f(ti.sf, 0), "", "PLA-TPU 전단 (정적)");
+  let trh = "";
+  for (const t of [...td.tests, ...th.tests]) {
+    trh += `<div class="chk ${t.pass ? "ok" : "bad"}-s"><div class="stripe"></div><div class="body">` +
+      `<div class="t">${esc(t.name)}</div><div class="d"><strong>${f(t.value)}</strong> / ${f(t.limit)} — ${esc(t.desc)}</div>` +
+      `</div><span class="pill">${t.pass ? "통과" : "초과"}</span></div>`;
+  }
+  for (const w of [...(td.warn || []), ...(th.warn || []), ...(ti.warn || [])])
+    trh += box("warn", "트레드 주의", w);
+  $("c-tread-checks").innerHTML = trh;
 
   /* 휠 강성 */
   const st = j.stiffness;
