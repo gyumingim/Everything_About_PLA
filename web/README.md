@@ -46,6 +46,7 @@ web/
     index.html       페이지
     app.js           UI 로직. 입력 → POST /api/calc → 렌더
     wheel.html       휠 생성기 페이지 (/wheel)
+    parts.html/js    부품 생성기 8종 (/parts)
     wheel.js         휠 UI + 단면 미리보기 + 설계 스윕 차트 + STL 내려받기
     chart.js         캔버스 차트 (외부 의존 없음, 테마 연동)
     style.css

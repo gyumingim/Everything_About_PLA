@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>부품 생성기 — PLA 차량 부품 8종</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .partsel{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0}
+  .partsel button{padding:8px 13px;border-radius:var(--r);border:1px solid var(--line-2);
+    background:var(--surface);color:var(--ink);cursor:pointer;font-size:12.5px;font-family:inherit}
+  .partsel button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .dl button{padding:9px 14px;border-radius:var(--r);border:1px solid var(--accent);
+    background:var(--accent);color:#fff;cursor:pointer;font-size:12.5px;font-weight:600;font-family:inherit}
+  .dl button:disabled{opacity:.45;cursor:not-allowed}
+  table.dims{border-collapse:collapse;width:100%;font-size:12.5px;min-width:0}
+  table.dims td{padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  table.dims td:first-child{text-align:left;color:var(--ink-2)}
+  table.dims td:last-child{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+  .stack > * + *{margin-top:8px}
+  ul.buy{margin:0;padding-left:18px;font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hd">
+  <p class="eyebrow">FDM · PLA · Vehicle parts</p>
+  <h1>부품 생성기 — 차량 부품 8종</h1>
+  <p class="lede">부품마다 독립 파라메트릭입니다. 변수를 넣으면 구조 검사와 STL 이 나옵니다.
+    조립·프레임은 사용자 몫이고, 인터페이스 치수(축·볼트)는 전부 입력입니다.
+    <a href="/">← 워크벤치</a> · <a href="/wheel">휠 생성기</a></p>
+  <div class="caveat"><p><strong>공통 원칙</strong> — 모든 부품은 2.5D(눕혀 출력, 볼트축 ⊥ 층),
+    모든 조인트는 지압형(마찰 전달 불가 확정), 허용응력 10 MPa(크리프),
+    동하중 배수 2(⚠️근거없음). 토크 전달·완충·마찰재가 필요한 곳은
+    <strong>강재 표준품 구매를 자동 처방</strong>합니다. 사람이 타는 물건입니다 —
+    시제품 하중 시험 없이 쓰지 마십시오.</p></div>
+</header>
+
+<div id="err"></div>
+<div class="partsel" id="psel"></div>
+
+<div class="cols">
+  <aside class="panel">
+    <details class="grp" open><summary id="f-title">입력</summary>
+      <div class="fieldset" id="fields"></div>
+    </details>
+    <div style="padding:14px" class="dl">
+      <button id="dl-stl" disabled>STL 내려받기</button>
+    </div>
+  </aside>
+
+  <main>
+    <section><div class="sec-h"><h2>판정</h2><span class="tag t-meas">허용 10 MPa</span>
+      <span class="tag t-calc" id="tag-mesh"></span></div>
+      <div class="cards" id="c-verdict"></div>
+    </section>
+
+    <section><div class="sec-h"><h2>구조 검사</h2></div>
+      <div class="stack" id="c-checks"></div>
+    </section>
+
+    <section><div class="sec-h"><h2>치수</h2></div>
+      <table class="dims" id="t-dims"></table>
+    </section>
+
+    <section><div class="sec-h"><h2>구매 목록</h2><span class="tag t-model">이 부품에 필요한 것</span></div>
+      <ul class="buy" id="c-buy"></ul>
+    </section>
+
+    <section><div class="sec-h"><h2>값의 근거</h2></div>
+      <div class="stack" id="c-basis"></div>
+    </section>
+  </main>
+</div>
+</div>
+
+<script src="/static/parts.js"></script>
+</body>
+</html>

@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 import calc
 import data
+import parts as partsmod
 import tpu
 import wheel as wheelmod
 
@@ -303,6 +304,73 @@ def wheel_stl(inp: WheelIn, part: str = "all") -> Response:
 @app.get("/wheel", include_in_schema=False)
 def wheel_page() -> FileResponse:
     return FileResponse(STATIC / "wheel.html")
+
+
+# ── 부품별 독립 생성기 ────────────────────────────────────────────────────
+# 조립은 사용자가 한다. 각 부품은 derive(검사 포함) / build / stl 3단.
+# 입력은 자유 dict — 각 derive 함수가 자체 검증하고 ValueError 로 거부한다.
+
+PARTS = {
+    "hub_coupler":     (partsmod.hub_coupler, partsmod.build_hub_coupler,
+                        partsmod.hub_coupler_stl, "휠 허브 커플러"),
+    "bearing_housing": (partsmod.bearing_housing, partsmod.build_bearing_housing,
+                        partsmod.bearing_housing_stl, "베어링 하우징"),
+    "motor_mount":     (partsmod.motor_mount, partsmod.build_motor_mount,
+                        partsmod.motor_mount_stl, "모터 마운트"),
+    "spur_gear":       (partsmod.spur_gear, partsmod.build_spur_gear,
+                        partsmod.spur_gear_stl, "평기어 (인벌류트)"),
+    "steering_knuckle": (partsmod.steering_knuckle, partsmod.build_knuckle,
+                         partsmod.knuckle_stl, "조향 너클"),
+    "steering_arm":    (partsmod.steering_arm, partsmod.build_steering_arm,
+                        partsmod.steering_arm_stl, "스티어링 암"),
+    "handlebar_hub":   (partsmod.handlebar_hub, partsmod.build_hub_coupler,
+                        partsmod.hub_coupler_stl, "핸들 허브"),
+    "disc_adapter":    (partsmod.disc_adapter, partsmod.build_disc_adapter,
+                        partsmod.disc_adapter_stl, "브레이크 디스크 어댑터"),
+}
+
+
+@app.post("/api/part/{name}", tags=["parts"])
+def part_calc(name: str, body: dict) -> dict:
+    if name not in PARTS:
+        raise HTTPException(404, f"모르는 부품: {name}. 가능: {', '.join(PARTS)}")
+    derive, build, _, label = PARTS[name]
+    try:
+        spec = derive(**(body or {}))
+        built = build(spec)
+    except (ValueError, TypeError) as e:
+        raise HTTPException(422, str(e))
+    spec_out = {k: v for k, v in spec.items()}
+    return {"label": label, "spec": spec_out,
+            "mesh": built["report"], "bbox": built["bbox"]}
+
+
+@app.post("/api/part/{name}/stl", tags=["parts"])
+def part_stl(name: str, body: dict) -> Response:
+    if name not in PARTS:
+        raise HTTPException(404, f"모르는 부품: {name}")
+    derive, _, stl_fn, _ = PARTS[name]
+    try:
+        spec = derive(**(body or {}))
+        blob = stl_fn(spec)
+    except (ValueError, TypeError) as e:
+        raise HTTPException(422, str(e))
+    return Response(blob, media_type="model/stl",
+                    headers={"Content-Disposition":
+                             f'attachment; filename="{name}.stl"'})
+
+
+@app.get("/api/ackermann", tags=["parts"])
+def ackermann_calc(wheelbase: float, track: float, steer_outer_deg: float) -> dict:
+    try:
+        return partsmod.ackermann(wheelbase, track, steer_outer_deg)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+@app.get("/parts", include_in_schema=False)
+def parts_page() -> FileResponse:
+    return FileResponse(STATIC / "parts.html")
 
 
 @app.get("/api/health", tags=["data"])
