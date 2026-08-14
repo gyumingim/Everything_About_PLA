@@ -63,7 +63,7 @@
 
 # 2. 지금 상태 요약 — 4줄 (2026-08-14 갱신)
 
-1. **휠 + 차량 부품 8종 생성기가 전부 동작한다.** `/wheel` `/parts`. 검증 606건 통과.
+1. **휠 + 차량 부품 8종 생성기가 전부 동작한다.** `/wheel` `/parts`. 검증 607건 통과.
    부품: 허브커플러 · 베어링하우징 · 모터마운트 · 평기어 · 조향너클 · 스티어링암(+애커먼) · 핸들허브 · 디스크어댑터
 2. **TPU 트레드 모델 완성** (`web/tpu.py`) — 압축 σ-ε 실측 앵커(Sardinha RPJ, 반대심문 통과),
    접지·눌림·발열·계면. **4 m/s 지속 주행은 발열(58–70 °C)로 불허가 기본값.**
@@ -103,7 +103,7 @@ Everything_About_PLA/
 │   ├─ main.py           FastAPI — /wheel /parts /api/…
 │   ├─ test_calc.py      계산 검증 208건
 │   ├─ test_wheel.py     메시·휠 검증 240건
-│   ├─ test_parts.py     부품·TPU 검증 158건
+│   ├─ test_parts.py     부품·TPU 검증 159건
 │   └─ static/           index(워크벤치) · wheel(휠) · parts(부품 8종)
 └─ out/                  생성된 STL 샘플
 ```
@@ -125,7 +125,7 @@ uvicorn main:app --reload --port 8000
 cd web
 PYTHONIOENCODING=utf-8 python test_calc.py     # 208건
 PYTHONIOENCODING=utf-8 python test_wheel.py    # 240건
-PYTHONIOENCODING=utf-8 python test_parts.py    # 158건
+PYTHONIOENCODING=utf-8 python test_parts.py    # 159건
 ```
 Windows 콘솔은 cp949 라 `PYTHONIOENCODING=utf-8` 이 필요하다.
 **실패가 하나라도 있으면 STL 을 출력하지 마라.**
