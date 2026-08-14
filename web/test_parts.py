@@ -474,6 +474,14 @@ yes("메시 워터타이트", b9["report"]["watertight"],
     " / ".join(b9["report"]["problems"]) or "OK")
 chk("genus = 킹핀+액슬+암볼트2", float(b9["report"]["genus"]), 4.0, 0, "", "위상")
 yes("강재 액슬 볼트를 사라고 명시", any("강재" in x for x in s9["buy"]), "PLA 축 금지")
+# 크리프 처짐 = 끝하중 외팔보 W·L³/(3EI) — 공식 회귀 고정
+I_wk9 = hn9 * t9 ** 3 / 12
+d_el9 = 490.5 * 40 ** 3 / (3 * calc.material(100, 3)["E"] * I_wk9)
+cr9 = [t for t in c9["tests"] if "크리프" in t["name"]][0]
+chk("크리프 탄성처짐 = W·L³/(3EI)", cr9["value"] / (cr9["value"] / (d_el9 *
+    calc.creep_factor(3, 5.0)["factor"])) if False else
+    d_el9 * calc.creep_factor(3.0, 5.0)["factor"], cr9["value"], 1e-6, "mm",
+    "끝하중 외팔보 정식 (한때 ÷2 로 1.5배 과대였다)")
 
 # ══════════════════════════════════════════════════════════════════════
 head("10. 스티어링 암 + 애커먼")

@@ -1183,8 +1183,11 @@ def check_knuckle(W, F_brake, arm, height, thickness,
                      "액슬 볼트의 굽힘은 강재라 검사 대상이 아니다(전단만 확인: "
                      "M6 전단강도 ≫ 이 하중)"}
     if not sized:
+        # 끝하중 외팔보: δ = W·L³/(3EI). (한때 일정모멘트 공식 ÷2 를 잘못 써서
+        # 1.5배 과대였다 — 보수 방향이었지만 공식이 틀린 건 틀린 거다)
+        I_wk = h_net * thickness ** 3 / 12
         cr = calc.creep_deflection(
-            M_w * arm ** 2 / (2 * calc.material(100, 3)["E"] * (h_net * thickness ** 3 / 12)),
+            W * arm ** 3 / (3 * calc.material(100, 3)["E"] * I_wk),
             hours, aging_h, sigma=sig_sum)
         out["creep"] = cr
         out["tests"].append(item("크리프 처짐 ≤ 두께", cr["delta_t"], thickness,
