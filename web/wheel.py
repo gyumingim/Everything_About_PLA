@@ -895,6 +895,15 @@ def build(spec: dict) -> dict:
                     "합친 부피는 겹침만큼 과대평가된다",
         },
         "bbox": {"x": d["r_out"] * 2, "y": d["r_out"] * 2, "z": w},
+        # **부분별 외피.** 익스포트가 PLA/TPU 로 나눠 내보내는데 전체 기준
+        # bbox 하나만 주면 PLA 부의 선언이 트레드 두께만큼 크게 나온다
+        # (⌀200 선언 vs 실측 ⌀196). 치수 대조 검사가 그것을 잡았다(D-41).
+        "bbox_by_part": {
+            "all": {"x": d["r_out"] * 2, "y": d["r_out"] * 2, "z": w},
+            "pla": {"x": (d["r_out"] - d["tread_t"]) * 2,
+                    "y": (d["r_out"] - d["tread_t"]) * 2, "z": w},
+            "tread": {"x": d["r_out"] * 2, "y": d["r_out"] * 2, "z": w},
+        },
     }
 
 

@@ -849,6 +849,57 @@ yes("붙임말 수식어는 잡는다", _bm._variant_of("펜더와셔 M6", "와�
 yes("띄어 쓴 수식어도 잡는다",
     _bm._variant_of("나일론 록너트 ×2", "너트") == "나일론 록", "앞 낱말까지")
 
+head("§빌더가 선언한 치수 = STL 실측 치수인가 (2026-08-16, D-41)")
+# bbox 는 지금까지 **베드핏·인쇄시간에만** 쓰였고 스펙과 한 번도 대조되지
+# 않았다 — 빌더가 분석된 것과 다른 형상을 만들어도 아무도 몰랐다.
+# D-35 가 FEA 쪽에서 잡은 "분석한 것과 다른 것을 검증" 과 같은 부류다.
+import parts_export as _PX                                       # noqa: E402
+import mesh as _MS                                               # noqa: E402
+import wheel as _WH                                              # noqa: E402
+
+_bad41 = []
+for _k, _l, _g, _b, _kw, _y in _PX._specs():
+    _r = _PX.export_one(_k, _l, _g, _b, _kw, _y, write=False)
+    _m = _r.get("bbox_match") or {}
+    if _m.get("ok") is False:
+        _bad41.append((_k, _m.get("why", "")))
+for _r in _PX.export_wheel(write=False):
+    _m = _r.get("bbox_match") or {}
+    if _m.get("ok") is False:
+        _bad41.append((_r["key"], _m.get("why", "")))
+chk("선언 ≠ 실측 부품 수", float(len(_bad41)), 0.0, 0, "종",
+    " · ".join("%s: %s" % (k, w[:40]) for k, w in _bad41) or "전 10종 일치")
+
+# 허용오차는 **유도**한다 — 추측한 숫자가 아니다
+chk("현 오차 상수", _MS.CHORD_TOL, 0.1, 1e-12, "mm",
+    "n = π√(r/CHORD_TOL) → 새그 = CHORD_TOL/2, 반지름 무관")
+import math as _mh                                               # noqa: E402
+for _R in (22.0, 44.0):
+    _n = len(_MS.circle_poly(0, 0, _R))
+    _sag = 2 * _R * (1 - _mh.cos(_mh.pi / _n))
+    yes(f"R={_R:.0f} 지름 축소 {_sag:.4f} ≤ CHORD_TOL", _sag <= _MS.CHORD_TOL + 1e-9,
+        f"{_n}각형 — 반지름이 달라도 축소량은 거의 같다")
+
+# 방향이 비대칭이다 — 작아지는 건 다각형 근사, 커지는 건 결함
+_ok_small = _PX._bbox_match({"x": 10.0, "y": 10.0, "z": 5.0},
+                            [10.0 - _MS.CHORD_TOL + 1e-9, 10.0, 5.0])
+yes("다각형만큼 작은 것은 통과", _ok_small["ok"], "내접 다각형")
+_bad_small = _PX._bbox_match({"x": 10.0, "y": 10.0, "z": 5.0},
+                             [10.0 - 2 * _MS.CHORD_TOL, 10.0, 5.0])
+yes("그보다 더 작으면 불합격", not _bad_small["ok"], _bad_small["why"][:44])
+_bad_big = _PX._bbox_match({"x": 10.0, "y": 10.0, "z": 5.0}, [10.05, 10.0, 5.0])
+yes("**커지는 것은 허용하지 않는다**", not _bad_big["ok"],
+    "메시가 자기 선언 외피를 넘으면 베드핏·간섭 판정이 어긋난다")
+
+# 휠은 부분별 외피를 쓴다 — 전체 기준 하나면 PLA 부가 트레드만큼 크게 선언된다
+_wb = _WH.build(_WH.derive(od=200.0, width=40.0, bore=20.0, spokes=12))
+yes("휠이 부분별 bbox 를 선언한다", "bbox_by_part" in _wb,
+    "PLA 부는 트레드를 뺀 ⌀196 이다 — 전체 기준이면 ⌀200 으로 4 mm 틀린다")
+chk("PLA 외경 = 전체 − 트레드×2", _wb["bbox_by_part"]["pla"]["x"],
+    _wb["bbox_by_part"]["all"]["x"]
+    - 2 * _WH.derive(od=200.0, width=40.0, bore=20.0,
+                       spokes=12)["dims"]["tread_t"], 1e-9, "mm", "정의")
+
 sections.dump("test_parts")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

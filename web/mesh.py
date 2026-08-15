@@ -666,11 +666,20 @@ def plate(mesh: Mesh, outer: list[tuple[float, float]],
         mesh.strip(vb, vt)
 
 
+# 원을 다각형으로 근사할 때 허용하는 **현 오차**. `n = π√(r/CHORD_TOL)` 이면
+# 새그(sagitta) ≈ r·(π/n)²/2 = CHORD_TOL/2 = 0.05 mm 로 **반지름과 무관하게**
+# 일정하다. 따라서 **지름은 최대 CHORD_TOL 만큼 작게** 나온다.
+#
+# 이 값이 선언돼 있어야 `parts_export` 가 "빌더가 선언한 치수 vs STL 실측"을
+# 대조할 때 **허용오차를 추측하지 않고 유도**할 수 있다(D-41).
+CHORD_TOL = 0.1              # mm — 지름 기준 최대 축소량
+
+
 def circle_poly(cx: float, cy: float, r: float, n: int = 0,
                 ccw: bool = True) -> list[tuple[float, float]]:
-    """원 다각형. n=0 이면 현 오차 0.05 mm 기준으로 자동."""
+    """원 다각형. n=0 이면 현 오차 `CHORD_TOL` 기준으로 자동."""
     if n <= 0:
-        n = max(12, int(math.ceil(math.pi * math.sqrt(r / 0.1))))
+        n = max(12, int(math.ceil(math.pi * math.sqrt(r / CHORD_TOL))))
     n += n % 2          # 짝수라야 ±x 극점이 정확히 샘플링된다
     pts = [(cx + r * math.cos(2 * math.pi * i / n),
             cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)]

@@ -9,7 +9,7 @@
 
 | 노드 | 수 | 엣지 | 수 |
 |---|---|---|---|
-| const (모듈수준 UPPER 대입) | 129 | defines (module→const) | 129 |
+| const (모듈수준 UPPER 대입) | 130 | defines (module→const) | 130 |
 | module (web/*.py, 테스트 제외) | 12 | member_of (const→quantity) | 15 |
 | req (requirements.json) | 36 | retires (quantity→폐기값) | 4 |
 | check (checks + result_probe) | 73 | verifies (req→check) | 49 |
@@ -17,11 +17,11 @@
 | doc (스캔한 .md) | 20 | ran (check→validation_runs) | 72 |
 | fact (문서 앵커 유도값) | 12 | artifact (매니페스트 / 실재) | 12 / 7 |
 
-정적평가 커버리지 **96.1%** (124/129) — `ast.literal_eval` 단독 91.5% 대비 +4.7%p. 그중 수치 스칼라 68개.
+정적평가 커버리지 **96.2%** (125/130) — `ast.literal_eval` 단독 91.5% 대비 +4.6%p. 그중 수치 스칼라 69개.
 
-실행 5.240s (파싱 0.671s + 평가 0.001s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 5.364s (파싱 0.675s + 평가 0.002s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `49d211a803a77023ed67ba03ecb942c3b93b95af881b73d4a05b6fd01f17c903`
+`content_sha256` = `bd8f7b8ddfc9cc91ab171ae26b665e0a2348851145456d203eef527123c7d4e5`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라
@@ -61,8 +61,8 @@
 | pla.creep_limit | 10 | `const:data.CREEP#limit` |
 | tests.calc | 347 | `run:suite:test_calc.passed` |
 | tests.fea | 75 | `run:suite:test_fea.passed` |
-| tests.parts | 239 | `run:suite:test_parts.passed` |
-| tests.total | 995 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
+| tests.parts | 248 | `run:suite:test_parts.passed` |
+| tests.total | 1004 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
 | tests.wheel | 334 | `run:suite:test_wheel.passed` |
 
 ## 위반 상세 (파일::라인)

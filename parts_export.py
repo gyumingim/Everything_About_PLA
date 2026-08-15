@@ -43,6 +43,7 @@ sys.path.insert(0, WEB)
 sys.path.insert(0, os.path.join(WEB, "pdg"))
 
 import calc                      # noqa: E402
+import mesh as M                 # noqa: E402
 import data                      # noqa: E402
 import parts as P                # noqa: E402
 import scan as _scan             # noqa: E402
@@ -149,6 +150,42 @@ def _print_estimate(volume_mm3, size, rho):
     return volume_mm3 * rho, sec / 3600.0
 
 
+def _bbox_match(declared, size):
+    """**빌더가 선언한 치수 vs STL 실측 치수.**
+
+    지금까지 bbox 는 베드핏·인쇄시간에만 쓰였고 **스펙과 한 번도 대조되지
+    않았다** — 빌더가 분석된 것과 다른 형상을 만들어도 아무도 몰랐다(D-41).
+    D-35 가 FEA 쪽에서 잡은 *"분석한 것과 다른 것을 검증"* 과 같은 부류다.
+
+    허용오차는 **유도한다.** 원을 다각형으로 근사하므로 지름이 최대
+    `mesh.CHORD_TOL` 만큼 **작게** 나온다(새그 ≈ CHORD_TOL/2, 반지름 무관).
+    반대로 **커지는 것은 허용하지 않는다** — 메시가 자기 선언 외피를 넘으면
+    베드핏·간섭 판정이 전부 어긋난다.
+    """
+    if not declared:
+        return {"ok": None, "why": "빌더가 bbox 를 선언하지 않는다"}
+    dec = [declared.get("x"), declared.get("y"), declared.get("z")]
+    bad = []
+    for i, ax in enumerate("xyz"):
+        d, m = dec[i], size[i]
+        if d is None:
+            bad.append("%s 축 선언 없음" % ax)
+            continue
+        # 이진 STL 은 좌표를 **float32** 로 담는다 — 왕복하면 치수당
+        # `크기 × 2⁻²³ ≈ 1.2e-7` 의 반올림이 생긴다. 137 mm 에서 1.6e-5 mm 다.
+        # 이것을 초과로 세면 정상 부품이 불합격한다(초판이 그랬다).
+        f32 = max(abs(d), abs(m)) * 2.0 ** -23 * 4.0
+        if m > d + f32:
+            bad.append("%s: 실측 %.3f > 선언 %.3f — 외피를 넘는다" % (ax, m, d))
+        elif d - m > M.CHORD_TOL + f32:
+            bad.append("%s: 실측 %.3f 가 선언 %.3f 보다 %.3f 작다 "
+                       "(다각형 근사 한계 %.2f 초과)"
+                       % (ax, m, d, d - m, M.CHORD_TOL))
+    return {"ok": not bad, "why": " · ".join(bad),
+            "declared": dec, "measured": [round(v, 3) for v in size],
+            "tol": M.CHORD_TOL}
+
+
 def export_one(key, label, gen, build, kw, why, write=True):
     """부품 1종 생성 + 전 검사. 실패해도 죽지 않고 사유를 담아 돌려준다 —
     한 부품이 깨졌다고 나머지 보고서가 사라지면 사람이 전체를 못 본다."""
@@ -182,6 +219,7 @@ def export_one(key, label, gen, build, kw, why, write=True):
         rec["volume_mm3"] = v
         lo, hi, size = _bbox(tris)
         rec["size"] = [round(s, 2) for s in size]
+        rec["bbox_match"] = _bbox_match(built.get("bbox"), size)
         fit, how = _bed_fit(size)
         rec["bed_fit"], rec["bed_note"] = fit, how
         rho = RHO_TPU if "tpu" in key else RHO_PLA
@@ -194,6 +232,7 @@ def export_one(key, label, gen, build, kw, why, write=True):
                 f.write(blob)
             rec["file"] = os.path.relpath(path, ROOT).replace("\\", "/")
         rec["ok"] = (rec["structural_pass"] and rec["watertight_self"]
+                     and rec["bbox_match"].get("ok") is not False
                      and rec["watertight_indep"] and fit
                      and rec["header_count_ok"])
     except Exception as ex:                       # noqa: BLE001 — 보고서는 살아야 한다
@@ -227,6 +266,11 @@ def export_wheel(write=True):
             rec["volume_mm3"] = v
             _lo, _hi, size = _bbox(tris)
             rec["size"] = [round(s, 2) for s in size]
+            # 부분별 외피를 쓴다 — `which="all"` 은 PLA 3종이라 트레드가 없다.
+            _bbp = (built.get("bbox_by_part") or {})
+            _decl = _bbp.get("pla" if which == "all" else which) \
+                or built.get("bbox")
+            rec["bbox_match"] = _bbox_match(_decl, size)
             fit, how = _bed_fit(size)
             rec["bed_fit"], rec["bed_note"] = fit, how
             g, h = _print_estimate(v, size, rho)
@@ -237,7 +281,8 @@ def export_wheel(write=True):
                 with open(path, "wb") as f:
                     f.write(blob)
                 rec["file"] = os.path.relpath(path, ROOT).replace("\\", "/")
-            rec["ok"] = (rec["structural_pass"] and rec["watertight_indep"] and fit
+            rec["ok"] = (rec["structural_pass"] and rec["watertight_indep"]
+                         and rec["bbox_match"].get("ok") is not False and fit
                          and rec["header_count_ok"])
         except Exception as ex:                   # noqa: BLE001
             rec["ok"] = False

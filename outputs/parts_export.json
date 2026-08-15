@@ -2,6 +2,21 @@
  "_note": "derived cache",
  "parts": [
   {
+   "bbox_match": {
+    "declared": [
+     88.0,
+     88.0,
+     4.3
+    ],
+    "measured": [
+     88.0,
+     87.9,
+     4.3
+    ],
+    "ok": true,
+    "tol": 0.1,
+    "why": ""
+   },
    "bed_fit": true,
    "bed_note": "그대로",
    "file": "out/hub_coupler.stl",
@@ -31,6 +46,21 @@
    "why": "축 ⌀12 · 토크 = 트랙션 캡 11.77 N·m · 볼트원 ⌀55 (살 ⌀20.0~⌀90.0 에 M5 볼트원은 ⌀53.0~⌀57.0 (e ≥ 16.5))"
   },
   {
+   "bbox_match": {
+    "declared": [
+     117.8967,
+     51.896699999999996,
+     11.4
+    ],
+    "measured": [
+     117.896,
+     51.896,
+     11.4
+    ],
+    "ok": true,
+    "tol": 0.1,
+    "why": ""
+   },
    "bed_fit": true,
    "bed_note": "그대로",
    "file": "out/bearing_housing.stl",
@@ -61,6 +91,21 @@
    "why": "6001 · 하중 = 최악 케이스 981.0 N · M5×4 (기본 2본은 마운트 볼트 지압 17.2 MPa 로 초과했다)"
   },
   {
+   "bbox_match": {
+    "declared": [
+     137.4,
+     51.4,
+     9.0
+    ],
+    "measured": [
+     137.4,
+     51.4,
+     9.0
+    ],
+    "ok": true,
+    "tol": 0.1,
+    "why": ""
+   },
    "bed_fit": true,
    "bed_note": "그대로",
    "file": "out/motor_mount.stl",
@@ -88,6 +133,21 @@
    "why": "NEMA17 · 토크 = 트랙션 캡"
   },
   {
+   "bbox_match": {
+    "declared": [
+     132.0,
+     132.0,
+     20.4
+    ],
+    "measured": [
+     132.0,
+     132.0,
+     20.4
+    ],
+    "ok": true,
+    "tol": 0.1,
+    "why": ""
+   },
    "bed_fit": true,
    "bed_note": "그대로",
    "file": "out/spur_gear.stl",
@@ -117,6 +177,21 @@
    "why": "m6 — 트랙션 캡에서 성립하는 최소 모듈(D-17) · 보어 ⌀12 = 구동축"
   },
   {
+   "bbox_match": {
+    "declared": [
+     79.6,
+     40,
+     53.2
+    ],
+    "measured": [
+     79.6,
+     40.0,
+     53.2
+    ],
+    "ok": true,
+    "tol": 0.1,
+    "why": ""
+   },
    "bed_fit": true,
    "bed_note": "그대로",
    "file": "out/steering_knuckle.stl",
@@ -142,6 +217,21 @@
    "why": "하중 = 최악 케이스 981.0 N (D-16)"
   },
   {
+   "bbox_match": {
+    "declared": [
+     87.0,
+     27,
+     14.0
+    ],
+    "measured": [
+     87.0,
+     27.0,
+     14.0
+    ],
+    "ok": true,
+    "tol": 0.1,
+    "why": ""
+   },
    "bed_fit": true,
    "bed_note": "그대로",
    "file": "out/steering_arm.stl",
@@ -167,6 +257,21 @@
    "why": "하중 = 최악 케이스"
   },
   {
+   "bbox_match": {
+    "declared": [
+     78.0,
+     78.0,
+     8.9
+    ],
+    "measured": [
+     78.0,
+     78.0,
+     8.9
+    ],
+    "ok": true,
+    "tol": 0.1,
+    "why": ""
+   },
    "bed_fit": true,
    "bed_note": "그대로",
    "file": "out/handlebar_hub.stl",
@@ -192,6 +297,21 @@
    "why": "손힘 50 N × 반폭 200 → 20 N·m (⚠️근거없음)"
   },
   {
+   "bbox_match": {
+    "declared": [
+     88.0,
+     88.0,
+     10.2
+    ],
+    "measured": [
+     88.0,
+     87.9,
+     10.2
+    ],
+    "ok": true,
+    "tol": 0.1,
+    "why": ""
+   },
    "bed_fit": true,
    "bed_note": "그대로",
    "file": "out/disc_adapter.stl",
@@ -219,6 +339,21 @@
    "why": "ISO 6볼트 BCD44 · 휠하중 = 헌법값 · 허브 볼트원 ⌀55 (휠 허브 살 계약)"
   },
   {
+   "bbox_match": {
+    "declared": [
+     196.0,
+     196.0,
+     40.0
+    ],
+    "measured": [
+     196.0,
+     196.0,
+     40.0
+    ],
+    "ok": true,
+    "tol": 0.1,
+    "why": ""
+   },
    "bed_fit": true,
    "bed_note": "그대로",
    "file": "out/wheel_pla.stl",
@@ -245,6 +380,21 @@
    "why": "⌀200 · 폭 40 · 스포크 12 · 밴드 13.3(자동) · 스포크 13.50(자동)"
   },
   {
+   "bbox_match": {
+    "declared": [
+     200.0,
+     200.0,
+     40.0
+    ],
+    "measured": [
+     200.0,
+     200.0,
+     40.0
+    ],
+    "ok": true,
+    "tol": 0.1,
+    "why": ""
+   },
    "bed_fit": true,
    "bed_note": "그대로",
    "file": "out/wheel_tread.stl",
