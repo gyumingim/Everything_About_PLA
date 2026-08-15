@@ -678,6 +678,45 @@ yes("옛 어댑터 볼트원 ⌀110 은 살 경계에 정확히 놓였다", not 
 yes("기어 보어 = 구동축", _sp["spur_gear"]["input"]["bore_d"] == IF.AXLE_D,
     f"⌀{IF.AXLE_D:.0f} — 옛 기본값 ⌀8 은 안 들어갔다")
 
+
+head("§STL 뷰어 라우트 — 자족 WebGL (2026-08-15 신설, W6-V1)")
+# 뷰어는 **판정 도구가 아니다** — 워터타이트·베드핏은 parts_export 가 숫자로 검사하고
+# 이 화면은 사람이 보는 산출물이다. 여기서 검사하는 것은 **라우트가 옳게 동작하는가**뿐.
+import main as _main                                            # noqa: E402
+from fastapi import HTTPException as _HTTPExc                   # noqa: E402
+
+_rep = _main.parts_export_report()
+yes("뷰어가 읽는 캐시가 존재한다", len(_rep["parts"]) > 0,
+    f"{len(_rep['parts'])}종 — parts_export.py 산출")
+yes("전 부품이 파일 경로를 갖는다", all(p.get("file") for p in _rep["parts"]),
+    "뷰어가 fetch 할 대상")
+yes("전 부품이 검사 결과를 갖는다",
+    all("watertight_indep" in p and "bed_fit" in p for p in _rep["parts"]),
+    "화면 칩이 숫자 검사를 옮긴다")
+_f = _main.stl_file("steering_knuckle.stl")
+yes("STL 을 media_type 과 함께 낸다", _f.media_type == "model/stl", "model/stl")
+yes("뷰어 페이지가 존재한다", _main.viewer_page().path.name == "viewer.html", "/viewer")
+
+# **경로 조작 방어** — 파일명만 받는다
+for _bad, _code in (("../main.py", 400), ("../../etc/passwd", 400),
+                    ("a b.stl", 400), ("nope.stl", 404)):
+    try:
+        _main.stl_file(_bad)
+        yes(f"거부함: {_bad}", False, "경로 조작")
+    except _HTTPExc as _e:
+        yes(f"거부함: {_bad} ({_e.status_code})", _e.status_code == _code, "경로 조작 방어")
+
+# 자족성 — 외부 CDN 을 참조하지 않는다
+import os as _os                                                # noqa: E402
+_vjs = open(_os.path.join("static", "viewer.js"), encoding="utf-8").read()
+_vht = open(_os.path.join("static", "viewer.html"), encoding="utf-8").read()
+yes("뷰어 JS 가 외부 호스트를 참조하지 않는다",
+    "http://" not in _vjs and "https://" not in _vjs, "CDN 금지")
+yes("뷰어 HTML 이 외부 호스트를 참조하지 않는다",
+    "http://" not in _vht and "https://" not in _vht, "CDN 금지")
+yes("뷰어가 자체 STL 파서를 갖는다", "function parseSTL" in _vjs,
+    "파이썬 파서와 독립 구현")
+
 sections.dump("test_parts")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

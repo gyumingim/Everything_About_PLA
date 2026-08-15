@@ -308,9 +308,9 @@ AST 정적 평가기가 값을 못 푼 모듈수준 상수다. 대부분 **경�
 
 | 심볼 | 위치 | 사유 | 우변 |
 |---|---|---|---|
-| `main.BASE` | `web/main.py:25` | 미해결 속성 | `Path(__file__).parent` |
-| `main.PARTS` | `web/main.py:314` | 별칭 심볼 미상: parts.hub_coupler | `{     "hub_coupler":     (partsmod.hub_coupler, ` |
-| `main.STATIC` | `web/main.py:26` | <-main.BASE: 미해결 속성 | `BASE / "static"` |
+| `main.BASE` | `web/main.py:27` | 미해결 속성 | `Path(__file__).parent` |
+| `main.PARTS` | `web/main.py:316` | 별칭 심볼 미상: parts.hub_coupler | `{     "hub_coupler":     (partsmod.hub_coupler, ` |
+| `main.STATIC` | `web/main.py:28` | <-main.BASE: 미해결 속성 | `BASE / "static"` |
 | `sections.ENABLED` | `web/sections.py:26` | 비지원 노드:Compare | `os.environ.get("PDG_SECTIONS") == "1"` |
 | `sections.OUT_DIR` | `web/sections.py:27` | 비허용 호출 | `os.path.join(os.path.dirname(os.path.abspath(__f` |
 

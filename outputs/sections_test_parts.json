@@ -83,6 +83,13 @@
   "result": "PASS",
   "script": "web/test_parts.py"
  },
+ "suite:test_parts§STL 뷰어 라우트 — 자족 WebGL (2026-08-15 신설, W6-V1)": {
+  "desc": "STL 뷰어 라우트 — 자족 WebGL (2026-08-15 신설, W6-V1)",
+  "failed": 0,
+  "passed": 12,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ },
  "suite:test_parts§부품 간 치수 계약 — 조립 정합 (2026-08-15 신설, D-20)": {
   "desc": "부품 간 치수 계약 — 조립 정합 (2026-08-15 신설, D-20)",
   "failed": 0,

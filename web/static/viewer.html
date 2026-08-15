@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STL 뷰어 — 인쇄할 부품을 눈으로 확인</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .vwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+  @media (max-width:860px){.vwrap{grid-template-columns:1fr}}
+  #gl{width:100%;aspect-ratio:4/3;display:block;border:1px solid var(--line-2);
+      border-radius:var(--r);background:var(--surface);cursor:grab;touch-action:none}
+  #gl:active{cursor:grabbing}
+  select{width:100%;padding:9px 11px;border-radius:var(--r);border:1px solid var(--line-2);
+    background:var(--surface);color:var(--ink);font-family:inherit;font-size:12.5px}
+  .chip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;
+    font-weight:600;margin:3px 3px 0 0}
+  .chip.ok{background:var(--ok-soft,#E6F4EA);color:var(--ok,#1E7B34)}
+  .chip.bad{background:var(--crit-soft);color:var(--crit)}
+  .note{font-size:12px;color:var(--ink-2);line-height:1.6}
+  #err{color:var(--crit);font-size:13px;margin-top:10px}
+  #meta{font-size:13px;line-height:1.7;margin:12px 0 8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hd">
+  <p class="eyebrow">FDM · STL · self-contained WebGL</p>
+  <h1>STL 뷰어</h1>
+  <p class="lede">
+    <code>parts_export.py</code> 가 만든 부품을 슬라이서 없이 돌려 봅니다.
+    외부 라이브러리를 쓰지 않습니다 — 원시 WebGL 과 자체 STL 파서뿐입니다.
+  </p>
+</header>
+
+<p class="note" style="max-width:80ch">
+  ⚠️ <b>이 화면은 판정 도구가 아닙니다.</b> 이 저장소의 규칙은 <b>“3D 인식은 사진 금지,
+  기하로만”</b> 입니다 — 워터타이트·베드핏·부피·구조검사는 <code>parts_export.py</code> 가
+  <b>숫자로</b> 검사하고, 이 화면은 사람이 보는 산출물일 뿐입니다.
+  <b>화면이 멀쩡해 보이는 것은 근거가 아닙니다.</b> 아래 칩은 그 숫자 검사의 결과를 옮긴 것입니다.
+</p>
+
+<div class="vwrap">
+  <div>
+    <canvas id="gl"></canvas>
+    <p class="note">끌어서 회전 · 휠로 확대. 모델은 원점 중심·단위 크기로 정규화해 띄웁니다.</p>
+  </div>
+  <aside>
+    <label for="part" class="note">부품</label>
+    <select id="part"></select>
+    <div id="meta"></div>
+    <div id="checks"></div>
+    <p id="err" hidden></p>
+    <p class="note" style="margin-top:14px">
+      물량·인쇄 조건은 <a href="/static/../../PRINT_PLAN.md">PRINT_PLAN.md</a>,
+      구매·조립은 <code>BOM.md</code> · <code>ASSEMBLY.md</code> 에 있습니다.
+    </p>
+  </aside>
+</div>
+
+</div>
+<script src="/static/viewer.js"></script>
+</body>
+</html>

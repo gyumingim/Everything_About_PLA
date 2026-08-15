@@ -112,7 +112,7 @@ PLA 레포가 더 나은 것(보존): 문헌 정독 깊이 · 검증 607건 · �
 - [x] **I2** ✅ `regen.py` 에 `gate:interfaces` 상시 편입. 초기 불일치 3건 청산.
 
 ### W6 — 사이트/뷰어
-- [ ] **V1** 자족 WebGL STL 오빗 뷰어 (CDN 금지, 커스텀 JS).
+- [x] **V1** ✅ 자족 WebGL STL 뷰어 — 원시 WebGL + 자체 STL 파서. 외부 호스트 참조 0.
 - [ ] **V2** onepager — 결정카드(휠 제원·bottom/top loader)·REQ 상태·정직한 한계 노출.
 
 ### W7 — 문헌 공백 좁히기 (멀티에이전트 병렬)

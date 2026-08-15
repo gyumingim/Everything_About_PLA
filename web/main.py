@@ -8,6 +8,8 @@
 계산은 전부 calc.py(서버측)에서 한다. test_calc.py 가 그 수식을 검증한다.
 데이터 출처는 docs/07-dataset.md.
 """
+import json
+import re
 from pathlib import Path
 from typing import Literal
 
@@ -378,6 +380,37 @@ def parts_page() -> FileResponse:
 def health() -> dict:
     return {"ok": True, "infill_points": len(data.INFILL),
             "wall_points": len(data.WALL), "gaps": len(data.GAPS)}
+
+
+@app.get("/viewer", include_in_schema=False)
+def viewer_page() -> FileResponse:
+    return FileResponse(STATIC / "viewer.html")
+
+
+@app.get("/api/parts-export", tags=["data"])
+def parts_export_report() -> dict:
+    """`parts_export.py` 의 마지막 실행 결과. **캐시를 읽을 뿐 생성하지 않는다.**
+
+    생성은 `python parts_export.py`(또는 `regen.py`)가 한다 — API 요청이 STL 10종을
+    다시 만들면 응답이 수 초가 되고, 더 나쁘게는 **화면이 파일과 다른 것을 보여줄 수
+    있다.** 뷰어는 디스크에 있는 그 파일을 그대로 읽어야 한다."""
+    p = BASE.parent / "outputs" / "parts_export.json"
+    if not p.exists():
+        raise HTTPException(
+            status_code=503,
+            detail="parts_export.json 이 없다. `python parts_export.py` 를 먼저 돌려라")
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+@app.get("/out/{name}", include_in_schema=False)
+def stl_file(name: str) -> FileResponse:
+    """생성된 STL 을 뷰어에 넘긴다. 경로 조작을 막기 위해 **파일명만** 받는다."""
+    if not re.fullmatch(r"[A-Za-z0-9_]+\.stl", name):
+        raise HTTPException(status_code=400, detail="파일명이 유효하지 않다")
+    p = BASE.parent / "out" / name
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="없는 파일: %s" % name)
+    return FileResponse(p, media_type="model/stl")
 
 
 @app.get("/", include_in_schema=False)
