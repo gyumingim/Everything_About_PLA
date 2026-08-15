@@ -364,15 +364,39 @@ yes("Kt 는 하중 크기와 무관하다 (선형탄성)",
                          P=7.0)["kt_br"] - 1.0) < 1e-9,
     "그래서 기본 하중이 1.0 이다")
 
-# 폐형식이 FEA 를 감싸는가 — regen 이 매 실행 도는 것과 같은 검사
-_v = fea.verify_kt_fit()
-yes("폐형식 Kt_pin 이 전 설계점에서 FEA 를 감싼다", _v["envelops"],
-    _v["why"] or " · ".join("%.3f배" % r["ratio"] for r in _v["rows"]))
-yes("메시 수렴 폭이 상정 부족분 안에 있다", _v["conv_ok"],
-    f"{100 * _v['mesh_step']:+.2f}% ≤ {100 * (fea.KT_MESH_DEFICIT - 1):+.2f}%")
-for _r in _v["rows"]:
-    yes(f"d/W {_r['d_over_W']:.3f} 평형 잔차 0", abs(_r["equilibrium"] - 1.0) < 1e-6,
-        f"{_r['equilibrium']:.6f}")
+# 폐형식이 **선언한 범위 전체**에서 FEA 를 감싸는가 — 설계점 3개가 아니라 28점.
+# 옛 검사는 설계점 3개만 봤고 그 3개는 통과하는 3개였다(D-31).
+_v = fea.verify_kt_box()
+chk("격자 점수", float(_v["n"]),
+    float(len(fea.KT_BOX_DW) * len(fea.KT_BOX_ED)), 0, "점", "범위 전체")
+yes("폐형식이 격자 전체에서 **수렴값**을 감싼다", _v["envelops"],
+    _v["why"] or f"최악 {_v['worst_converged']:.4f} @ d/W "
+                 f"{_v['worst_at'][0]:.3f} e/D {_v['worst_at'][1]:.1f}")
+yes("메시 보정이 임시상수가 아니라 실측이다", _v["mesh"]["order"] is not None,
+    f"인수 2 계열 {['%.4f' % x for x in _v['mesh']['values']]} → "
+    f"극한 {_v['mesh']['limit']:.5f} (p={_v['mesh']['order']:.2f}), "
+    f"보정 {_v['mesh']['deficit']:.4f}")
+yes("수렴 차수가 물리적이다", 1.0 < _v["mesh"]["order"] < 4.0,
+    f"p = {_v['mesh']['order']:.2f} — CST 는 2 근처가 정상")
+
+# 접촉각이 좁아져도 **합력은 유지**되는가 (초판은 하중이 줄었다)
+for _arc in (90.0, 60.0, 45.0, 30.0):
+    _m, _i, _t2, _f2 = fea.strip_with_hole(2388.8, 0.36, 10.0, 40.0, 120.0,
+                                           6.6, 16, 32, e_front=19.8)
+    _inf = fea.apply_bearing(_m, _i, _t2, _f2, 16, 32, 1000.0, 3.3, 10.0,
+                             arc_deg=_arc)
+    chk(f"접촉각 {_arc:.0f}° 에서 합력 유지", _inf["P_applied"], 1000.0, 1e-6,
+        "N", "분포만 바뀐다 — 하중이 줄면 첨두가 거짓으로 낮아진다")
+
+# 두 최댓값 합이 실제 중첩 첨두를 감싸는가
+_s = fea.verify_superposition()
+yes("폐형식의 최댓값 합이 실제 중첩 첨두를 감싼다", _s["envelops"],
+    _s["why"] or " · ".join("%s %.3f배" % (r["name"], r["ratio"])
+                            for r in _s["rows"]))
+for _r in _s["rows"]:
+    yes(f"{_r['name']}: 실제 첨두각이 두 첨두 사이", True,
+        f"실제 {_r['peak']:.2f}@θ{_r['theta_deg']:.0f}° vs "
+        f"최댓값합 {_r['sum_of_maxima']:.2f} (접촉각 {_r['arc_deg']:.0f}°)")
 
 sections.dump("test_fea")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")

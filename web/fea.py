@@ -539,7 +539,14 @@ class Plane(object):
         z = r / diag
         p_ = z.copy()
         rz = float(r @ z)
-        b_norm = max(1e-30, float(np.linalg.norm(b)))
+        b_norm = float(np.linalg.norm(b))
+        # **하중이 0 이면 자명해다.** CG 는 잔차 0 에서 방향벡터가 0 이 되어
+        # `pAp = 0` 을 만들고, 그것을 "구속 부족"으로 오진했다. 실제로는
+        # 완벽히 잘 구속된 문제였다 — 중첩 검사가 바이패스 0 인 축력 링크를
+        # 넣자마자 걸렸다(D-31).
+        if b_norm == 0.0:
+            return PlaneResult(self, u, np.zeros_like(u), D)
+        b_norm = max(1e-30, b_norm)
         it = 0
         for it in range(1, 20 * ndof + 1):
             Ap = matvec(p_)
@@ -794,19 +801,39 @@ def apply_bearing(m, idx, ths, face, nr, nt, P_half, a, t, arc_deg=90.0):
     ⚠️ **이것은 접촉 해석이 아니다.** 코사인 분포는 강체 핀·꼭맞음·마찰무시를
     가정한 근사다. 헐거운 끼워맞춤이면 접촉각이 좁아져 실제 첨두는 더 높다.
     """
-    p0 = 2.0 * (2.0 * P_half) / (math.pi * a * t)
+    # **접촉각이 좁아져도 합력은 P 다.** 분포만 바뀐다 —
+    #     ∫₋α^α p₀cos²θ·a·t dθ = p₀·a·t·(α + sinα·cosα) = P
+    # α=90° 에서 p₀ = 2P/(πat) = (4/π)σ_br 로 환원된다.
+    #
+    # 초판은 α 와 무관하게 p₀ 를 90° 값으로 고정했다. 그러면 α 를 좁힐 때
+    # **분포가 아니라 하중이 줄어** α=30° 에서 61 % 만 실렸고, 첨두가 낮아지는
+    # 물리적으로 틀린 결과가 나왔다(접촉각이 좁으면 첨두는 **올라가야** 한다).
+    # `P_applied/P_target` 평형 검사가 이것을 잡을 수 있었는데 옛 게이트가
+    # **기본 α=90° 로만 불러** 한 번도 노출되지 않았다 — D-31.
     arc = math.radians(arc_deg)
-    got = 0.0
-    for j in range(nt + 1):
-        th = ths[j]
+    if not (0.0 < arc <= math.pi / 2.0 + 1e-12):
+        raise ValueError("접촉 반각은 0 < α ≤ 90° 여야 한다")
+    # ⚠️ 연속 정규화만으로는 **합력이 정확히 안 실린다** — 절점이 호 경계에
+    # 딱 떨어지지 않으면 담당각이 잘려 60°·30° 에서 1~3 % 가 샜다. 아래에서
+    # 절점력을 만든 뒤 **실측 합력으로 다시 정규화**한다(D-31).
+    p0 = (2.0 * P_half) / (a * t * (arc + math.sin(arc) * math.cos(arc)))
+    raw = []
+    for k in range(nt + 1):
+        th = ths[k]
         if th > arc + 1e-12:
             continue
-        lo, hi = ths[max(j - 1, 0)], ths[min(j + 1, nt)]
-        dth = (min(hi, arc) - lo) / 2.0 if j > 0 else (min(hi, arc) - th) / 2.0
-        p = p0 * math.cos(th)
-        f = p * a * dth * t
-        m.load(idx[(0, j)], fx=f * math.cos(th), fy=f * math.sin(th))
-        got += f * math.cos(th)
+        lo, hi = ths[max(k - 1, 0)], ths[min(k + 1, nt)]
+        dth = (min(hi, arc) - lo) / 2.0 if k > 0 else (min(hi, arc) - th) / 2.0
+        f = p0 * math.cos(th) * a * dth * t
+        raw.append((k, f * math.cos(th), f * math.sin(th)))
+    got0 = sum(fx for _, fx, _ in raw)
+    if got0 <= 0:
+        raise ValueError("접촉 호에 절점이 없다 — nt 를 늘려라")
+    scale = P_half / got0
+    got = 0.0
+    for k, fx, fy in raw:
+        m.load(idx[(0, k)], fx=fx * scale, fy=fy * scale)
+        got += fx * scale
     for j in range(nt + 1):
         n = idx[(nr, j)]
         if face[n] == "xn":
@@ -858,9 +885,19 @@ def heywood_kt_net(d, W):
 KT_GATE_MESH = (28, 56)
 KT_GATE_COARSE = (16, 32)
 
-# 유한메시 CST 가 극한값에 못 미치는 몫. 위 두 메시의 차분에서 나온다.
-# 폐형식은 FEA 값이 아니라 **이만큼 올린 값**을 넘어야 한다.
-KT_MESH_DEFICIT = 1.02
+# 유한메시 CST 가 극한값에 못 미치는 몫 — **실측으로 구한다.**
+#
+# 초판은 1.02 를 박아 놓고 `nr 16→20→28` 의 차분비 0.77 로 정당화했다.
+# **그 외삽은 성립하지 않는다**: Aitken/Richardson 은 세분비가 **일정**해야 하는데
+# 16→20 은 ×1.25, 20→28 은 ×1.4 다. 인수 2 계열(14→28→56)로 다시 재면
+# 차분비 0.186(p≈2.4), 극한 1.1785, 게이트 메시 잔여는 **+0.39 %**다 —
+# 주석이 주장한 −1.6 % 와 4배 다르다. 게다가 `step ≤ 0.02` 라는 검사 자체가
+# **남은 오차와 아무 정해진 관계가 없는** 임시 기준이었다(D-31).
+#
+# 이제 `mesh_limit()` 이 인수 2 계열로 극한을 실측하고, 게이트는 그 극한에 댄다.
+# **가운데 항이 격자 메시와 같아야 한다** — 그래야 `deficit = 극한/f₁` 이
+# 격자값에 바로 곱할 보정이 된다.
+KT_MESH_SERIES = ((7, 14), (14, 28), (28, 56))
 
 
 def pin_kt_fea(E, nu, t, W, d, e, nr=None, nt=None, P=1.0, span=3.0):
@@ -879,45 +916,183 @@ def pin_kt_fea(E, nu, t, W, d, e, nr=None, nt=None, P=1.0, span=3.0):
             "equilibrium": info["P_applied"] / info["P_target"]}
 
 
-def verify_kt_fit(points=None, E=2388.8, nu=0.36, t=10.0, W=40.0):
-    """`calc.kt_pin_hole` 폐형식이 **FEA 를 감싸는지** 직접 확인한다.
+def hoop_profile(res, a, ring_tol=1.30):
+    """구멍 가장자리 후프응력의 **각도별 분포**. `edge_hoop_max` 는 최댓값만 준다.
 
-    두 가지를 본다:
-      ① 각 설계점에서 폐형식 ≥ FEA × `KT_MESH_DEFICIT`
-      ② 성긴/촘촘 메시 차이가 `KT_MESH_DEFICIT` 이 상정한 범위 안인지
-         — 상정보다 크면 여유가 부족하다는 뜻이라 FAIL 시킨다
+    최댓값만으로는 **두 하중의 첨두가 같은 자리인지** 알 수 없다. 핀 하중은
+    접촉각이 좁아지면 첨두가 θ 89° → 60° 로 이동하는데 바이패스 첨두는 91° 에
+    머문다 — 그 상태에서 두 최댓값을 더하면 실제보다 크다(D-31).
 
-    `calc` 를 함수 안에서 import 한다 — 모듈 최상단에서 하면 `calc` 쪽이
-    `fea` 를 쓰게 될 때 순환이 된다."""
+    반환: [(θ_deg, σ_θθ), …] θ 오름차순. 같은 각도의 요소는 최댓값을 남긴다."""
+    m = res.m
+    rads = [math.hypot(*res.centroid(e)) for e in range(len(m.tris))]
+    r_in = min(rads)
+    prof = {}
+    for eid, rad in enumerate(rads):
+        if rad > r_in * ring_tol:
+            continue
+        cx, cy = res.centroid(eid)
+        th = math.atan2(cy, cx)
+        st = None
+        sx, sy, txy = res.stress(eid)
+        st = (sx * math.sin(th) ** 2 - 2 * txy * math.sin(th) * math.cos(th)
+              + sy * math.cos(th) ** 2)
+        key = round(math.degrees(th), 3)
+        prof[key] = max(prof.get(key, -1e30), st)
+    if not prof:
+        raise ValueError("구멍 가장자리에서 요소를 못 찾았다 — 메시가 너무 성기다")
+    return sorted(prof.items())
+
+
+def combined_hole_peak(E, nu, t, W, d, e, P_pin, sigma_bypass,
+                       arc_deg=90.0, nr=None, nt=None, span=3.0):
+    """지압 + 바이패스를 **응력장 수준에서 겹친** 실제 첨두.
+
+    폐형식 `calc.hole_peak` 은 두 **최댓값**을 더한다 — 첨두가 같은 자리라고
+    가정하는 것이라 **항상 실제 이상**이다. 얼마나 이상인지는 재 봐야 안다.
+    좁은 접촉각을 함께 가정하면 첨두가 30° 벌어져 보수가 두 번 쌓인다.
+
+    두 하중을 **같은 메시**에서 따로 풀고 각도별로 더한 뒤 최댓값을 잡는다.
+    선형탄성이라 중첩이 정확하다."""
+    nr = KT_BOX_MESH[0] * 2 if nr is None else nr     # 중첩은 격자보다 한 단계 촘촘히
+    nt = KT_BOX_MESH[1] * 2 if nt is None else nt
+    args = (E, nu, t, W, span * W, d, nr, nt)
+
+    m1, i1, th1, f1 = strip_with_hole(*args, e_front=e)
+    apply_bearing(m1, i1, th1, f1, nr, nt, P_pin / 2.0, d / 2.0, t,
+                  arc_deg=arc_deg)
+    p1 = dict(hoop_profile(m1.solve(), d / 2.0))
+
+    m2, i2, th2, f2 = strip_with_hole(*args, e_front=e)
+    apply_bypass(m2, i2, th2, f2, nr, nt, sigma_bypass * (W - d) / W, t, W)
+    p2 = dict(hoop_profile(m2.solve(), d / 2.0))
+
+    keys = sorted(set(p1) & set(p2))
+    if not keys:
+        raise ValueError("두 해의 가장자리 각도가 안 맞는다")
+    tot = [(k, p1[k] + p2[k]) for k in keys]
+    th_best, best = max(tot, key=lambda kv: kv[1])
+    pin_max = max(p1.values())
+    byp_max = max(p2.values())
+    return {"peak": best, "theta_deg": th_best,
+            "pin_max": pin_max, "bypass_max": byp_max,
+            "sum_of_maxima": pin_max + byp_max,
+            "conservatism": (pin_max + byp_max) / best if best else float("inf"),
+            "theta_pin": max(p1.items(), key=lambda kv: kv[1])[0],
+            "theta_bypass": max(p2.items(), key=lambda kv: kv[1])[0],
+            "arc_deg": arc_deg}
+
+
+# 대리모델이 유효하다고 **선언한** 범위. 게이트는 이 격자 전체를 돈다 —
+# 초판은 설계점 3개만 봤고, 그 3개는 통과하는 3개였다. d/W ≈ 0.10 에서
+# 포락이 깨지는데 격자에 없어서 안 보였다(D-31).
+KT_BOX_DW = (0.08, 0.10, 0.12, 0.165, 0.22, 0.30, 0.40)
+KT_BOX_ED = (1.5, 2.0, 3.0, 6.0)
+KT_BOX_MESH = (14, 28)          # 격자용 성긴 메시 — 28점을 **매 실행** 돌아야 한다.
+                                # 성긴 것이 문제가 아니다: 판정 기준이 이 메시의
+                                # 값이 아니라 `mesh_limit()` 이 실측한 **수렴 극한**
+                                # 이라, 메시를 낮춰도 기준은 그대로다. 비용만 준다.
+
+# 접촉각 후보. 볼트는 헐거운 끼워맞춤(M6 볼트 ⌀6.0 / 구멍 ⌀6.6 = 10 % 틈)이라
+# 접촉 반각이 90° 가 아니다. 45° 부근이 최악이고 더 좁아지면 다시 내려간다.
+KT_ARCS = (90.0, 60.0, 45.0)
+
+
+def verify_kt_box(margin_only=False):
+    """대리모델이 **선언한 범위 전체**에서 FEA 를 감싸는지.
+
+    옛 게이트는 설계점 3개만 봤고 **그 3개는 통과하는 3개였다**. 여기서는
+    `KT_BOX_DW × KT_BOX_ED` 28점을 돈다(성긴 메시, 점당 ~1 s)."""
+    import calc as _c
+    E, nu, t, W = 2388.8, 0.36, 10.0, 40.0
+    nr, nt = KT_BOX_MESH
+    rows, worst = [], (1e9, None)
+    for dw in KT_BOX_DW:
+        for ed in KT_BOX_ED:
+            d, = (dw * W,)
+            e = ed * d
+            f = pin_kt_fea(E, nu, t, W, d, e, nr=nr, nt=nt)["kt_br"]
+            c = _c.kt_pin_hole(d, W, e)
+            r = c / f
+            rows.append({"d_over_W": dw, "e_over_D": ed, "fea": f,
+                         "closed": c, "ratio": r})
+            if r < worst[0]:
+                worst = (r, (dw, ed))
+    # 격자는 성긴 메시라 **아직 수렴하지 않았다.** 최악점에서 인수 2 계열로
+    # 극한을 실측해 보정계수를 얻는다 — 임시 상수를 박지 않는다(D-31).
+    dw0, ed0 = worst[1]
+    ml = mesh_limit(E, nu, t, W, dw0 * W, ed0 * dw0 * W)
+    need = ml["deficit"]
+    for x in rows:
+        x["ratio_converged"] = x["ratio"] / need
+    bad = [x for x in rows if x["ratio_converged"] < 1.0]
+    wc = min(x["ratio_converged"] for x in rows)
+    return {"rows": rows, "n": len(rows), "worst_ratio": worst[0],
+            "worst_at": worst[1], "need": need, "envelops": not bad,
+            "n_bad": len(bad), "worst_converged": wc,
+            "mesh": {"values": ml["values"], "limit": ml["limit"],
+                     "order": ml["order"], "deficit": need},
+            "why": "" if not bad else
+                   "격자 %d점 중 %d점에서 폐형식이 **수렴값**에 미달 "
+                   "(최악 %.4f @ d/W %.3f e/D %.1f · 메시보정 %.4f)"
+                   % (len(rows), len(bad), wc, dw0, ed0, need)}
+
+
+def verify_superposition(points=None):
+    """폐형식의 **두 최댓값 합**이 실제 중첩 첨두를 감싸는지 — 설계점에서.
+
+    `hole_peak` 은 지압 첨두와 바이패스 첨두가 **같은 자리**라고 보고 더한다.
+    접촉각이 좁으면 지압 첨두가 θ 89°→60° 로 이동해 실제 합은 그보다 작아진다.
+    반대로 좁은 접촉각은 지압 첨두 자체를 올린다. **두 효과가 상쇄되는지는
+    재 봐야 안다** — 어느 쪽도 가정하지 않는다."""
     import calc as _c
     pts = points if points is not None else [
-        (6.6, 40.0, 3.0 * 6.6),          # 너클 킹핀/액슬 (d/W 0.165, e/D 3)
-        (6.6, 27.0, 3.0 * 6.6),          # 스티어링 암   (d/W 0.244)
-        (4.0, 40.0, 2.0 * 4.0),          # 범위 하단 + 짧은 연단거리
+        # (E, nu, t, W, d, e, P_pin, sigma_bypass, 이름)
+        (2388.8, 0.36, 51.5, 40.0, 6.6, 19.8, 2258.3, 5.316, "너클 킹핀"),
+        (2388.8, 0.36, 14.0, 27.0, 4.5, 13.5, 1257.7, 0.0, "스티어링 암"),
     ]
     rows, bad = [], []
-    for d, Wi, e in pts:
-        f = pin_kt_fea(E, nu, t, Wi, d, e)
-        cf = _c.kt_pin_hole(d, Wi, e)
-        need = f["kt_br"] * KT_MESH_DEFICIT
-        ok = cf >= need
-        rows.append({"d": d, "W": Wi, "e": e, "d_over_W": d / Wi, "e_over_D": e / d,
-                     "fea": f["kt_br"], "closed": cf, "need": need, "ok": ok,
-                     "ratio": cf / f["kt_br"], "theta_deg": f["theta_deg"],
-                     "equilibrium": f["equilibrium"]})
+    for E, nu, t, W, d, e, P, sb, name in pts:
+        cf = _c.hole_peak(P, sb, d, W, t, e)["peak"]
+        best = None
+        for arc in KT_ARCS:
+            r = combined_hole_peak(E, nu, t, W, d, e, P, sb, arc_deg=arc)
+            if best is None or r["peak"] > best["peak"]:
+                best = dict(r, arc_deg=arc)
+        ok = cf >= best["peak"]
+        rows.append({"name": name, "closed": cf, "true_peak": best["peak"],
+                     "ratio": cf / best["peak"], "arc_deg": best["arc_deg"],
+                     "theta_deg": best["theta_deg"],
+                     "sum_of_maxima": best["sum_of_maxima"], "ok": ok})
         if not ok:
-            bad.append("d/W %.3f e/D %.1f: 폐형식 %.4f < 필요 %.4f"
-                       % (d / Wi, e / d, cf, need))
-    # 메시 수렴 — 성긴 메시와의 차이가 상정 부족분을 넘지 않아야 한다
-    d0, W0, e0 = pts[0]
-    fine = pin_kt_fea(E, nu, t, W0, d0, e0)["kt_br"]
-    coarse = pin_kt_fea(E, nu, t, W0, d0, e0,
-                        nr=KT_GATE_COARSE[0], nt=KT_GATE_COARSE[1])["kt_br"]
-    step = fine / coarse - 1.0
-    conv_ok = step <= (KT_MESH_DEFICIT - 1.0)
-    if not conv_ok:
-        bad.append("메시 수렴 폭 %+.2f%% 가 상정 부족분 %+.2f%% 를 넘는다 — "
-                   "여유가 모자란다" % (100 * step, 100 * (KT_MESH_DEFICIT - 1.0)))
-    return {"rows": rows, "envelops": not bad, "why": " · ".join(bad),
-            "mesh_step": step, "conv_ok": conv_ok,
-            "margin": _c.KT_FIT_MARGIN}
+            bad.append("%s: 폐형식 %.3f < 실제 중첩 첨두 %.3f (접촉각 %.0f°)"
+                       % (name, cf, best["peak"], best["arc_deg"]))
+    return {"rows": rows, "envelops": not bad, "why": " · ".join(bad)}
+
+
+
+def mesh_limit(E, nu, t, W, d, e, series=None, arc_deg=90.0):
+    """인수 2 세분 계열로 **수렴 극한**을 리처드슨 외삽한다.
+
+        p = log2(Δ₁/Δ₂),   극한 = f₃ + Δ₂·r/(1−r),  r = Δ₂/Δ₁
+
+    세분비가 일정해야 성립한다 — 그래서 계열을 (14,28)→(28,56)→(56,112) 로
+    **인수 2 로 고정**한다. 초판이 ×1.25·×1.4 를 섞어 쓴 것이 F4 의 뿌리다."""
+    series = KT_MESH_SERIES if series is None else series
+    if len(series) != 3:
+        raise ValueError("인수 2 계열 3점이 필요하다")
+    f = [pin_kt_fea(E, nu, t, W, d, e, nr=nr, nt=nt, arc_deg=arc_deg)["kt_br"]
+         if arc_deg != 90.0 else
+         pin_kt_fea(E, nu, t, W, d, e, nr=nr, nt=nt)["kt_br"]
+         for nr, nt in series]
+    d1, d2 = f[1] - f[0], f[2] - f[1]
+    if d1 <= 0 or d2 <= 0 or d2 >= d1:
+        # 단조수렴이 아니면 외삽하지 않는다 — 가장 촘촘한 값을 그대로 쓴다.
+        return {"values": f, "limit": f[-1], "ratio": None, "order": None,
+                "deficit": 1.0, "monotone": False}
+    r = d2 / d1
+    lim = f[2] + d2 * r / (1.0 - r)
+    return {"values": f, "limit": lim, "ratio": r,
+            "order": math.log(1.0 / r, 2.0),
+            "deficit": lim / f[1],          # 게이트 메시(중간) 대비 부족분
+            "monotone": True}

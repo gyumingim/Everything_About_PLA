@@ -134,9 +134,9 @@
  },
  "suite:test_calc§구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)": {
   "desc": "구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)",
-  "failed": 0,
-  "passed": 20,
-  "result": "PASS",
+  "failed": 5,
+  "passed": 15,
+  "result": "FAIL",
   "script": "web/test_calc.py"
  },
  "suite:test_calc§단일 선언 — 게이트가 지키는 것만 지켜진다 (2026-08-15, D-28)": {

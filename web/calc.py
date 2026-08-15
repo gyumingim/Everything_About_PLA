@@ -1411,9 +1411,12 @@ def fastener(bolt: str, plate_t: float, load: float,
 KT_OPEN_BASE = 2.0
 
 # 핀 하중 Kt(지압응력 기준)의 d/W 2차 적합계수.
-# `web/fea.py` 평면응력 CST 스윕(d/W 0.08–0.40, e/D=6)에 대한 최소제곱이고
-# 전 구간 **0.34 % 이내**로 맞는다. 계수 자체는 실측이 아니라 **적합값**이다 —
-# 원 데이터는 FEA 이고, `verify_kt_fit()` 이 매 실행 재확인한다.
+# `web/fea.py` 평면응력 CST 스윕(d/W 0.08–0.40, e/D=6)에 대한 최소제곱이다.
+# **적합을 만든 그 6점에서는** 0.34 % 이내지만, 그 사이와 다른 e/D 에서는
+# 더 벌어진다 — 실측 최대 **+0.64 %**(d/W 0.35), 그리고 분리형 가정
+# `f(d/W)·g(e/D)` 가 d/W 0.40 부근에서 깨져 e/D 1.5 에서 **+24.6 %**(보수측)다.
+# 초판은 "전 구간 0.34 % 이내"라고 적었는데 **적합점에서만 참인 말**이었다(D-31).
+# 계수는 실측이 아니라 **적합값**이고, 원 데이터는 FEA 다.
 KT_PIN_C2, KT_PIN_C1, KT_PIN_C0 = 4.38396, 0.47334, 0.89492
 
 # 연단거리 보정 — e/D 가 짧으면 전단아웃 쪽으로 흘러 첨두가 올라간다.
@@ -1429,6 +1432,22 @@ KT_PIN_A, KT_PIN_B = 1.9660, 1.1229
 # 매 실행 두 메시로 이 가정을 재확인한다.
 KT_FIT_MARGIN = 1.06
 
+# **헐거운 끼워맞춤의 접촉각 축소.** 볼트가 구멍을 꽉 채우지 않는다 —
+# M6 볼트 ⌀6.0 이 ⌀6.6 구멍에 들어가면 지름 틈이 **10 %** 다. 그러면 접촉
+# 반각이 90° 가 아니라 30~60° 로 좁아지고 첨두가 올라간다.
+#
+# FEA 실측(합력 보존, d/W 0.165):
+#     α  90°   75°    60°    45°    30°
+#   Kt  1.174 1.284  1.370  1.412  1.383     ← 45° 가 최악, +20.3 %
+#   θ    89°   79°    70°    60°    54°      ← 첨두가 이동한다
+#
+# 첨두가 이동하므로 **바이패스가 있는 부품에서는** 두 첨두가 벌어져 상쇄된다
+# (너클 실측 포락 1.014). 그런데 **바이패스가 0 인 순수 지압 조인트**(스티어링
+# 암 같은 축력 링크)는 상쇄할 것이 없어 폐형식이 실제보다 **12 % 낮았다**.
+# 그 사실은 `verify_superposition` 을 만들고 나서야 보였다 — 그 전에는 너클만
+# 봤고 너클에서는 우연히 흡수됐다(D-31).
+KT_PIN_CLEARANCE = 1.21
+
 # 적합이 유효한 범위. 밖에서는 외삽하지 않고 거부한다.
 KT_PIN_DW = (0.08, 0.40)
 KT_PIN_ED_MIN = 1.5
@@ -1442,6 +1461,12 @@ KT_PIN_ED_MIN = 1.5
 YIELD_MIN = data.YIELD_RANGE[0]      # MPa — 제조사 5종 하한 (Hodžić 2020, src 10)
 
 
+# 개방구멍 Kt 에 얹는 여유. Heywood 는 **긴 띠판** 해라 연단거리가 짧으면
+# 낮게 나온다 — 실제 부품(e/D = 3 러그 형상)에서 FEA 가 **+4.0 %** 높다.
+# 초판은 이 항에 여유를 **하나도** 안 줬는데, 너클 첨두의 **63 %** 가 이 항이다(D-31).
+KT_OPEN_MARGIN = 1.05
+
+
 def kt_open_hole(d: float, W: float) -> float:
     """유한폭 판 개방구멍(바이패스 인장)의 **순단면 기준** Kt — Heywood 근사.
 
@@ -1451,7 +1476,7 @@ def kt_open_hole(d: float, W: float) -> float:
     이 식을 d/W 0.10–0.40 에서 **+1.6~1.9 %(보수측)** 로 재현한다."""
     if not (0 < d < W):
         raise ValueError("0 < d < W 이어야 한다")
-    return KT_OPEN_BASE + (1.0 - d / W) ** 3
+    return (KT_OPEN_BASE + (1.0 - d / W) ** 3) * KT_OPEN_MARGIN
 
 
 def kt_pin_hole(d: float, W: float, e: float) -> float:
@@ -1469,16 +1494,26 @@ def kt_pin_hole(d: float, W: float, e: float) -> float:
     if e <= d / 2.0:
         raise ValueError("연단거리는 구멍 반경보다 커야 한다")
     x = d / W
-    if not (KT_PIN_DW[0] <= x <= KT_PIN_DW[1]):
+    # **아래쪽은 거부하지 않고 죈다.** Kt_br 은 d/W 에 단조증가라 하한에서 재면
+    # 그보다 작은 d/W 에 대해 **과대평가**다 — 안전한 방향이다. 거부하면 판을
+    # 넓히는(=더 안전한) 설계 방향에서 공개 API 가 예외를 던진다(D-31).
+    # 위쪽은 죄지 않는다 — 과소평가가 되기 때문이다.
+    if x > KT_PIN_DW[1]:
         raise ValueError(
-            f"d/W = {x:.3f} 는 적합 유효범위 {KT_PIN_DW} 밖이다 — 외삽하지 않는다")
+            f"d/W = {x:.3f} 는 적합 유효범위 상한 {KT_PIN_DW[1]} 을 넘는다 — "
+            "외삽하면 과소평가라 거부한다")
+    x = max(x, KT_PIN_DW[0])
     ed = e / d
-    if ed < KT_PIN_ED_MIN:
+    # 부동소수 경계. `e/d` 가 1.4999999999999998 로 떨어져 같은 공칭비가
+    # 갈리던 일이 있었다(D-31).
+    if ed < KT_PIN_ED_MIN * (1.0 - 1e-9):
         raise ValueError(
-            f"e/D = {ed:.2f} < {KT_PIN_ED_MIN} — 이 아래는 전단아웃이 지배하고 "
+            f"e/D = {ed:.3f} < {KT_PIN_ED_MIN} — 이 아래는 전단아웃이 지배하고 "
             "이 적합은 순인장만 본다")
+    ed = max(ed, KT_PIN_ED_MIN)
     base = KT_PIN_C2 * x * x + KT_PIN_C1 * x + KT_PIN_C0
-    return base * (1.0 + KT_PIN_A * math.exp(-KT_PIN_B * ed)) * KT_FIT_MARGIN
+    return (base * (1.0 + KT_PIN_A * math.exp(-KT_PIN_B * ed))
+            * KT_FIT_MARGIN * KT_PIN_CLEARANCE)
 
 
 def hole_peak(P_pin: float, sigma_bypass: float, d: float, W: float,
@@ -1495,6 +1530,12 @@ def hole_peak(P_pin: float, sigma_bypass: float, d: float, W: float,
     정해지기 전엔 모른다(D-24). **겹친다고 보는 쪽이 보수적**이라 그렇게 둔다."""
     if t <= 0:
         raise ValueError("두께는 양수")
+    # 부호 방어 — 음수 하중은 유한하고 **통과처럼 보이는** 값을 냈다(D-31).
+    # 지금 호출자 중에 음수를 넘기는 곳은 없지만, 조용히 통과하는 것보다
+    # 거부하는 편이 낫다.
+    if P_pin < 0 or sigma_bypass < 0:
+        raise ValueError("핀 하중과 바이패스 응력은 0 이상이어야 한다 "
+                         "(압축은 이 검사의 대상이 아니다)")
     s_br = P_pin / (d * t)
     kt_p = kt_pin_hole(d, W, e)
     kt_o = kt_open_hole(d, W)
@@ -1507,6 +1548,11 @@ def hole_peak(P_pin: float, sigma_bypass: float, d: float, W: float,
             "limit": YIELD_MIN, "pass": peak <= YIELD_MIN,
             "sf": YIELD_MIN / peak if peak else float("inf"),
             "layer_direction": "in_plane",
+            # 이 값은 **두 최댓값의 단순합**이라 실제 중첩 첨두 이상이다.
+            # `fea.verify_superposition()` 이 매 실행 그 보수도를 잰다 —
+            # 바이패스가 큰 부품(너클)에서 첨두가 벌어져 실제는 더 낮고,
+            # 바이패스 0 인 축력 링크에서는 거의 같다(D-31).
+            "is_upper_bound": True,
             "note": "첨두는 **파단** 기준(제조사 5종 항복 하한 %g)에 댄다. "
                     "크리프 한계 %g 는 순단면응력이 받는다 — 크리프는 첨두를 "
                     "완화시키는 기구라 첨두에 대면 이중계상이다. "
@@ -1535,6 +1581,8 @@ def hole_peak_bound(sigma_bearing_limit: float = None,
     ⚠️ 바이패스가 있는 부품(굽힘이 구멍 옆을 지나가는 너클 같은)은 이 상한이
     **덮지 못한다** — 그쪽은 `hole_peak()` 으로 개별 검사한다."""
     sig = data.CREEP["limit"] if sigma_bearing_limit is None else sigma_bearing_limit
+    if sig <= 0:
+        raise ValueError("지압 허용치는 양수")
     dw = KT_PIN_DW[1] if dw_max is None else dw_max
     kt = kt_pin_hole(dw * 100.0, 100.0, ed_min * dw * 100.0)
     peak = kt * sig

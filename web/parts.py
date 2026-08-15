@@ -1120,7 +1120,10 @@ def steering_knuckle(load: float = None,
         "buy": [f"{axle_bolt} 장볼트(스터브 액슬) ×1 — **강재. PLA 축 금지**",
                 f"{kingpin_bolt} 볼트(킹핀) ×1 + 나일론 록너트",
                 f"{arm_bolt} 볼트 ×2 (스티어링 암)",
-                "와셔 각 볼트 양면"],
+                f"**펜더와셔 {axle_bolt}×⌀{WASHER_FENDER_OD:g} ×4** — 킹핀·액슬 "
+                f"양면. **표준와셔 금지**: 볼트축 하중의 좌면압이 "
+                f"허용치를 2.5배 넘는다(D-31)",
+                "와셔 각 볼트 양면(암 볼트는 표준와셔로 충분)"],
         "print_note": "눕혀 출력(볼트축 전부 ⊥ 층). 약축 굽힘이 이 배치의 "
                       "대가다 — 두께가 그만큼 두꺼워졌다",
         "assembly_note": "좌우 대칭 2개 필요 — 같은 STL 을 뒤집어 쓰면 된다. "
@@ -1151,9 +1154,16 @@ def pk_fmt(v):
     return f"{v:.2f}"
 
 
+# 펜더와셔 외경 [mm]. 표준와셔(M6 ⌀12)로는 볼트축 하중의 좌면압이 허용치를
+# **2.5배** 넘는다(D-31). 최소 필요 ⌀17.1 인데 ⌀25 를 쓴다 — 펜더와셔는 싸고
+# 흔하며, 사람이 타는 하중경로에서 SF 1.4 는 얇다(⌀20 이면 SF 1.43, ⌀25 는 2.33).
+WASHER_FENDER_OD = 25.0
+
+
 def check_knuckle(W, F_brake, arm, height, thickness,
                   axle_bolt, kingpin_bolt, hours, aging_h,
                   e_kingpin=None, e_axle=None,
+                  washer_od_kingpin=None, washer_od_axle=None,
                   sized=False) -> dict:
     """너클 구조 검사. W·F_brake 는 동하중 배수 포함.
 
@@ -1173,6 +1183,9 @@ def check_knuckle(W, F_brake, arm, height, thickness,
     # 연단거리 기본값 — 인터페이스 계약의 e/D ≥ 3 을 못 받았을 때만 쓴다.
     e_kingpin = E_D_MIN * kb["hole"] if e_kingpin is None else e_kingpin
     e_axle = E_D_MIN * ab["hole"] if e_axle is None else e_axle
+    washer_od_kingpin = WASHER_FENDER_OD if washer_od_kingpin is None \
+        else washer_od_kingpin
+    washer_od_axle = WASHER_FENDER_OD if washer_od_axle is None else washer_od_axle
 
     M_w = W * arm
     M_b = F_brake * arm
@@ -1214,6 +1227,35 @@ def check_knuckle(W, F_brake, arm, height, thickness,
     # 강축(제동) 굽힘은 **구멍이 중립축에 있어** 구멍 가장자리 공칭이 외단
     # 첨두의 d/height 배(여기선 ~17 %)뿐이다. 게다가 코드가 쓰는 S_strong 은
     # 정확 순단면계수보다 1.4배 보수라 그 몫을 이미 덮는다 — 그래서 안 더한다.
+    # 와셔 좌면 — **볼트축 방향 하중은 구멍 벽이 아니라 좌면이 받는다.**
+    #
+    # 눕혀 출력이라 두 구멍 축이 모두 두께(수직) 방향이다. 수직하중 W 는 그
+    # 축과 **나란하므로 구멍 벽에 지압을 만들지 않는다** — 볼트를 타고 내려가
+    # 와셔 좌면에서 PLA 를 누른다. 그런데 2026-08-16 이전에는 이 경로가
+    # **어디에서도 검사되지 않았다.** `calc.washer_bearing` 은 있었지만
+    # `calc.fastener` 가 **체결 예하중**에만 쓰고 외부 축하중에는 안 썼다.
+    #
+    # 실측하니 M6 표준와셔(⌀12)에서 **24.9 MPa vs 허용 10** — SF 0.40 이었다.
+    # 저장소에서 가장 크게 초과한 검사다. 펜더와셔로 좌면을 넓혀 해결한다(D-31).
+    #
+    # ⚠️ 이 판정은 **코드 자신의 하중 모델**(W ∥ 두께 ∥ 볼트축) 위에서 성립한다.
+    # 실제 조립 기하가 다르면 달라진다 — 그 기하는 사용자 소관이다(D-24).
+    # 다만 모델이 2.5배 초과라고 말하는데 검사하지 않는 것은 다른 문제다.
+    for _nm, _bolt, _od in (("킹핀", kingpin_bolt, washer_od_kingpin),
+                            ("액슬", axle_bolt, washer_od_axle)):
+        _wb = calc.washer_bearing(_bolt, W, washer_od=_od)
+        _sf = sig_allow / _wb["pressure"] if _wb["pressure"] else float("inf")
+        _ok = _wb["pressure"] <= sig_allow
+        tests.append({
+            "name": f"{_nm} 와셔 좌면 (볼트축 하중)", "value": _wb["pressure"],
+            "limit": sig_allow, "unit": "MPa", "pass": _ok, "sf": _sf,
+            "state": "ok" if _ok and _sf >= 1.2 else ("warn" if _ok else "bad"),
+            "sizing": False,
+            "desc": f"W {W:.0f} N ÷ 좌면 {_wb['A_P']:.0f} mm² (와셔 ⌀{_od:g}). "
+                    f"볼트축과 나란한 하중은 구멍 벽이 아니라 **좌면**이 받는다. "
+                    f"표준와셔 ⌀{calc.BOLT[_bolt]['w_od']:g} 였으면 "
+                    f"{W / (math.pi / 4 * (calc.BOLT[_bolt]['w_od'] ** 2 - calc.BOLT[_bolt]['hole'] ** 2)):.1f} MPa"})
+
     # 층간전단 — FDM 고유의 약면. **눕혀 출력하므로 층은 두께 방향으로 쌓인다.**
     # 수직하중 W 가 평판을 가로지르는 전단력이고, 그 상보전단이 **층면 위에서**
     # 작용한다 → 층간전단이다. 제동력 F 의 전단은 높이 방향이라 층면이 아니다
@@ -1237,11 +1279,21 @@ def check_knuckle(W, F_brake, arm, height, thickness,
     # 층법선이라 그렇다. 따라서 `K_DIR_PARA`(층을 가로지를 때의 감쇄) 를 적용하지
     # 않는다. **적용하지 않는다는 것도 판단이라 여기 적어 둔다** — 침묵은 "처리됨"
     # 으로 읽힌다(D-29). 층을 가로지르는 성분은 바로 위 층간전단이 받는다.
-    peak_k = calc.hole_peak(R_king, sig_w, kb["hole"], height, thickness, e_kingpin)
+    # 강축(제동) 굽힘도 구멍 가장자리를 지나간다. 2026-08-16 이전에는 빼면서
+    # *"S_strong 이 정확 순단면계수보다 1.4배 보수라 그 몫을 이미 덮는다"* 고
+    # 적었다 — **틀린 정당화다.** 그 보수는 순단면응력 ≤ 10 MPa 검사 안에 있고,
+    # 누락은 첨두 ≤ 26 MPa 검사에 있다. **한 검사의 여유가 다른 검사의 부족을
+    # 대신 갚지 못한다.** D-25 와 같은 부류의 오류다(D-31).
+    #
+    # 구멍이 중립축에 있으므로 가장자리 공칭은 외단 첨두의 d/height 배다.
+    sig_b_hole = sig_b * (kb["hole"] / height)
+    peak_k = calc.hole_peak(R_king, sig_w + sig_b_hole, kb["hole"], height,
+                            thickness, e_kingpin)
     peak_a = calc.hole_peak(W, 0.0, ab["hole"], height, thickness, e_axle)
     for nm, pk, extra in (("킹핀 구멍 첨두 (지압+바이패스)", peak_k,
-                           f"지압 {pk_fmt(peak_k['sigma_pin'])} + "
-                           f"바이패스 Kt {peak_k['kt_open']:.2f}×{sig_w:.2f}"),
+                           f"지압 {pk_fmt(peak_k['sigma_pin'])} + 바이패스 "
+                           f"Kt {peak_k['kt_open']:.2f}×({sig_w:.2f} 약축 + "
+                           f"{sig_b_hole:.2f} 강축@구멍)"),
                           ("액슬 구멍 첨두 (지압)", peak_a,
                            f"Kt_pin {peak_a['kt_pin']:.2f} × 지압 "
                            f"{peak_a['sigma_bearing']:.2f}")):

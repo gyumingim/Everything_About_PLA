@@ -121,22 +121,22 @@
    "bed_note": "그대로",
    "file": "out/steering_knuckle.stl",
    "header_count_ok": true,
-   "hours": 2.6504743618683966,
+   "hours": 2.680965247765118,
    "key": "steering_knuckle",
    "label": "조향 너클",
-   "mass_g": 196.27301486319277,
+   "mass_g": 198.55968494919455,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
     79.6,
     40.0,
-    51.5
+    52.1
    ],
    "spec": {},
    "structural_pass": true,
    "triangles": 564,
-   "volume_mm3": 158284.68940580063,
+   "volume_mm3": 160128.77818483431,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "하중 = 최악 케이스 981.0 N (D-16)"

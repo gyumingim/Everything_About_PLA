@@ -101,8 +101,8 @@
 
 | | 값 |
 |---|---|
-| 필라멘트 | **<!-- pdg:fact bom.total_g -->6080<!-- /pdg --> g** |
-| 인쇄 시간 | **<!-- pdg:fact bom.total_h -->82.1<!-- /pdg --> h** (≈ 3.6 일 연속) |
+| 필라멘트 | **<!-- pdg:fact bom.total_g -->6085<!-- /pdg --> g** |
+| 인쇄 시간 | **<!-- pdg:fact bom.total_h -->82.2<!-- /pdg --> h** (≈ 3.6 일 연속) |
 | 체결류 | 8종 222개 |
 | 강재 강제 | 허브커플러 · 핸들허브 (PLA D컷 토크 상한 초과) |
 
@@ -452,7 +452,7 @@ PLA 는 1370 MPa 로 13배 이상이다. **PLA 스포크는 부드럽게 좌굴�
 | **무결성 하네스** | `web/pdg/`(그래프 게이트 G1~G8) · `regen.py`(9단계) · `validation.py`(REQ) |
 | **제조 패키지** | `parts_export.py` · `bom.py` → `PRINT_PLAN` · `BOM` · `ASSEMBLY` |
 | **인터페이스 계약** | `web/interfaces.py` — 부품 간 치수 정합 |
-| 검증 | **<!-- pdg:fact tests.total -->906<!-- /pdg -->건** (calc <!-- pdg:fact tests.calc -->299<!-- /pdg --> · wheel <!-- pdg:fact tests.wheel -->310<!-- /pdg --> · parts <!-- pdg:fact tests.parts -->228<!-- /pdg --> · fea <!-- pdg:fact tests.fea -->69<!-- /pdg -->) |
+| 검증 | **<!-- pdg:fact tests.total -->906<!-- /pdg -->건** (calc <!-- pdg:fact tests.calc -->294<!-- /pdg --> · wheel <!-- pdg:fact tests.wheel -->310<!-- /pdg --> · parts <!-- pdg:fact tests.parts -->228<!-- /pdg --> · fea <!-- pdg:fact tests.fea -->69<!-- /pdg -->) |
 
 > 다음에 할 일은 **§13-5** 에 있다. 이 절과 중복되지 않게 한 곳에만 둔다.
 

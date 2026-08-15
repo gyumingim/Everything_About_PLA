@@ -290,15 +290,23 @@ def main(argv=None):
     # 구멍 응력집중 폐형식이 FEA 를 감싸는가 (D-26). 5회 해석 ~13 s.
     _kv = _wf and None
     import fea as _fe                            # noqa: E402
-    _kt = _fe.verify_kt_fit()
-    say("  Kt_pin 폐형식 vs FEA: " + " · ".join(
-        "d/W %.3f %.2f배" % (r["d_over_W"], r["ratio"]) for r in _kt["rows"])
-        + " · 메시수렴 %+.2f%%" % (100 * _kt["mesh_step"])
-        + ("" if _kt["envelops"] else "  **미달**"))
-    runs["gate:interfaces"]["kt_fit_envelops"] = _kt["envelops"]
-    if not _kt["envelops"]:
+    _kt = _fe.verify_kt_box()
+    say("  Kt_pin 격자 %d점 · 최악 포락 %.4f @ d/W %.3f e/D %.1f · "
+        "메시보정 %.4f(p=%.2f, 실측)%s"
+        % (_kt["n"], _kt["worst_converged"], _kt["worst_at"][0],
+           _kt["worst_at"][1], _kt["mesh"]["deficit"],
+           _kt["mesh"]["order"] or 0.0,
+           "" if _kt["envelops"] else "  **미달 %d점**" % _kt["n_bad"]))
+    _sp = _fe.verify_superposition()
+    say("  중첩 첨두: " + " · ".join(
+        "%s 폐형식/실제 %.3f배(접촉각 %.0f°)"
+        % (r["name"], r["ratio"], r["arc_deg"]) for r in _sp["rows"])
+        + ("" if _sp["envelops"] else "  **미달**"))
+    runs["gate:interfaces"]["kt_box_envelops"] = _kt["envelops"]
+    runs["gate:interfaces"]["superposition_envelops"] = _sp["envelops"]
+    if not (_kt["envelops"] and _sp["envelops"]):
         runs["gate:interfaces"]["result"] = "FAIL"
-        say("  ⚠️ " + _kt["why"])
+        say("  ⚠️ " + (_kt["why"] or "") + " " + (_sp["why"] or ""))
     # 볼트원 부품을 개별 해석 없이 닫는 전역 상한
     import calc as _ca                            # noqa: E402
     _bd = _ca.hole_peak_bound(ed_min=3.0)
