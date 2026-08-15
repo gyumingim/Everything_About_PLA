@@ -90,6 +90,13 @@
   "result": "PASS",
   "script": "web/test_parts.py"
  },
+ "suite:test_parts§금지 조항이 조립하는 손에 닿는가 (2026-08-16, D-42)": {
+  "desc": "금지 조항이 조립하는 손에 닿는가 (2026-08-16, D-42)",
+  "failed": 0,
+  "passed": 7,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ },
  "suite:test_parts§부품 간 치수 계약 — 조립 정합 (2026-08-15 신설, D-20)": {
   "desc": "부품 간 치수 계약 — 조립 정합 (2026-08-15 신설, D-20)",
   "failed": 0,

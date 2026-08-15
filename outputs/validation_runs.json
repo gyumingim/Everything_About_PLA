@@ -4,6 +4,7 @@
   "fastener_kinds": 10,
   "fasteners": 218,
   "onepager_all_pass": true,
+  "prohibitions_reach_assembly": true,
   "result": "PASS",
   "script": "bom.py",
   "total_g": 6476.0,
@@ -55,7 +56,7 @@
   "exit": 0,
   "result": "PASS",
   "script": "web/pdg/gate.py",
-  "wall_ms": 10511
+  "wall_ms": 10252
  },
  "gate:regen": {
   "anchors_unknown": 0,
@@ -65,7 +66,7 @@
   "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
   "result": "PASS",
   "script": "regen.py",
-  "wall_ms": 110596
+  "wall_ms": 111391
  },
  "suite:test_calc": {
   "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
@@ -74,7 +75,7 @@
   "passed": 347,
   "result": "PASS",
   "script": "web/test_calc.py",
-  "wall_ms": 488
+  "wall_ms": 493
  },
  "suite:test_calc§1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84": {
   "desc": "1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84",
@@ -326,7 +327,7 @@
   "passed": 75,
   "result": "PASS",
   "script": "web/test_fea.py",
-  "wall_ms": 60119
+  "wall_ms": 60461
  },
  "suite:test_fea§1  축력 — δ = P·L/(A·E)": {
   "desc": "1  축력 — δ = P·L/(A·E)",
@@ -431,10 +432,10 @@
   "desc": "부품 8종 · TPU 트레드",
   "exit": 0,
   "failed": 0,
-  "passed": 248,
+  "passed": 255,
   "result": "PASS",
   "script": "web/test_parts.py",
-  "wall_ms": 1978
+  "wall_ms": 2022
  },
  "suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산": {
   "desc": "1. 휠 허브 커플러 — D컷 지압 손계산",
@@ -553,6 +554,15 @@
   "section_of": "suite:test_parts",
   "wall_ms": null
  },
+ "suite:test_parts§금지 조항이 조립하는 손에 닿는가 (2026-08-16, D-42)": {
+  "desc": "금지 조항이 조립하는 손에 닿는가 (2026-08-16, D-42)",
+  "failed": 0,
+  "passed": 7,
+  "result": "PASS",
+  "script": "web/test_parts.py",
+  "section_of": "suite:test_parts",
+  "wall_ms": null
+ },
  "suite:test_parts§부품 간 치수 계약 — 조립 정합 (2026-08-15 신설, D-20)": {
   "desc": "부품 간 치수 계약 — 조립 정합 (2026-08-15 신설, D-20)",
   "failed": 0,
@@ -623,7 +633,7 @@
   "passed": 334,
   "result": "PASS",
   "script": "web/test_wheel.py",
-  "wall_ms": 10798
+  "wall_ms": 10935
  },
  "suite:test_wheel§1. 메시 프리미티브 — 해석해 대조": {
   "desc": "1. 메시 프리미티브 — 해석해 대조",

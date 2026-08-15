@@ -362,6 +362,18 @@ def main(argv=None):
         say("  체결류 수식어 전부 선언됨 (펜더와셔·록너트·장볼트 분리 집계)")
     runs["gate:bom"]["variants_declared"] = not _ud
 
+    # 금지 조항이 **조립 순서서까지** 닿는가 (D-42). 구매 목록에만 있으면
+    # 조립하는 손에 안 닿는다 — 사용자는 단계를 보며 움직인다.
+    _pro = [(i["spec"].get("part", "?"), x)
+            for i in _items for x in _bom._prohibitions(i["spec"])]
+    _unreached = [(p_, x) for p_, x in _pro if x[:18] not in _asm_md]
+    say("  금지 조항 %d건 · 조립서 도달 %d건%s"
+        % (len(_pro), len(_pro) - len(_unreached),
+           "  **미도달 %d**" % len(_unreached) if _unreached else ""))
+    runs["gate:bom"]["prohibitions_reach_assembly"] = not _unreached
+    if _unreached:
+        runs["gate:bom"]["result"] = "FAIL"
+
     say("[6/9] 유도값 앵커 동기화")
     g = _scan.scan()
     reg = _scan.load_registry()

@@ -900,6 +900,29 @@ chk("PLA 외경 = 전체 − 트레드×2", _wb["bbox_by_part"]["pla"]["x"],
     - 2 * _WH.derive(od=200.0, width=40.0, bore=20.0,
                        spokes=12)["dims"]["tread_t"], 1e-9, "mm", "정의")
 
+head("§금지 조항이 조립하는 손에 닿는가 (2026-08-16, D-42)")
+# D-40 이 처방을 BOM 집계까지 보냈다. 그런데 **사용자는 조립 단계를 보며
+# 손을 움직인다** — 그 순간에 "표준와셔 금지" 가 눈앞에 없으면 표준와셔를 쓴다.
+# 실측 3건이 그 상태였다: 스터브 액슬 강재 · 펜더와셔 · 타이로드 구매.
+# 셋 다 **PLA 로 대체하면 위험한 것**이다.
+_items42 = _bm._collect()
+_asm42 = _bm.build_assembly(_items42, [])
+_pro42 = [(i["spec"].get("part", "?"), x)
+          for i in _items42 for x in _bm._prohibitions(i["spec"])]
+yes("금지 조항이 존재한다", len(_pro42) >= 3,
+    f"{len(_pro42)}건 — 표지: {_bm.PROHIBITION_MARKERS}")
+_un42 = [(p_, x) for p_, x in _pro42 if x[:18] not in _asm42]
+chk("조립서에 안 닿는 금지", float(len(_un42)), 0.0, 0, "건",
+    " · ".join("%s: %s" % (a, b[:30]) for a, b in _un42) or "전건 도달")
+for _p, _x in _pro42:
+    yes(f"[{_p}] 금지가 조립서에 있다", _x[:18] in _asm42, _x[:44])
+yes("금지 표시가 눈에 띈다", "🚫" in _asm42,
+    "주의 칸에 합칠 때 표시를 붙인다")
+# 금지가 아닌 줄까지 끌어오지 않는가
+yes("금지 표지가 없는 줄은 안 끌어온다",
+    not any("나일론 록너트" == x for _, x in _pro42),
+    "'나일론 록너트' 같은 평범한 구매 줄은 주의 칸을 어지럽히지 않는다")
+
 sections.dump("test_parts")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

@@ -250,6 +250,27 @@ def build_bom(items, export):
     return "\n".join(L) + "\n"
 
 
+# 금지·필수 조항을 알아보는 표지. `buy` 문장에 이런 말이 들어 있으면
+# **대체하면 안 되는 것**을 지시하는 것이다.
+PROHIBITION_MARKERS = ("금지", "반드시", "필수")
+
+
+def _prohibitions(spec):
+    """부품의 `buy` 에서 **금지 조항**만 뽑아 한 줄씩 돌려준다.
+
+    2026-08-16 이전에는 금지 조항이 `buy`(구매 목록)에만 있고 **조립 순서서에
+    닿지 않았다**(D-42). 사용자는 조립 단계를 보며 손을 움직이는데, 그 순간에
+    *"표준와셔 금지"* 가 눈앞에 없으면 표준와셔를 쓴다.
+
+    실측 3건이 그 상태였다 — 스터브 액슬 강재 · 펜더와셔 · 타이로드 구매.
+    **셋 다 PLA 로 대체하면 위험한 것**이다."""
+    out = []
+    for line in (spec.get("buy") or []):
+        if any(m in line for m in PROHIBITION_MARKERS):
+            out.append(line.replace("**", "").strip())
+    return out
+
+
 def build_assembly(items, export):
     by_key = {r["key"]: r for r in export}
     L, A = [], None
@@ -334,8 +355,17 @@ def build_assembly(items, export):
 
     A("## 3. 부품별 조립 주의")
     A("")
-    notes = [(it["key"], it["spec"]["assembly_note"]) for it in items
-             if it["spec"].get("assembly_note")]
+    # 금지 조항을 **주의 칸에 합친다.** 구매 목록에만 있으면 조립하는 손에
+    # 닿지 않는다(D-42).
+    notes = []
+    for it in items:
+        base = it["spec"].get("assembly_note") or ""
+        pro = _prohibitions(it["spec"])
+        if pro:
+            base = ((base + " ") if base else "") + " ".join(
+                "🚫 **%s**" % x for x in pro)
+        if base:
+            notes.append((it["key"], base))
     if notes:
         A(_md(notes, ["부품", "주의"]))
     else:
