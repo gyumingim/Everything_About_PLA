@@ -11,7 +11,7 @@
 |---|---|---|---|
 | const (모듈수준 UPPER 대입) | 91 | defines (module→const) | 91 |
 | module (web/*.py, 테스트 제외) | 10 | member_of (const→quantity) | 9 |
-| req (requirements.json) | 26 | retires (quantity→폐기값) | 3 |
+| req (requirements.json) | 26 | retires (quantity→폐기값) | 4 |
 | check (checks + result_probe) | 7 | verifies (req→check) | 33 |
 | quantity (registry 등가클래스) | 8 | evidences (req→const\|module\|artifact) | 61 |
 | doc (스캔한 .md) | 17 | ran (check→validation_runs) | 6 |
@@ -19,9 +19,9 @@
 
 정적평가 커버리지 **96.7%** (88/91) — `ast.literal_eval` 단독 93.4% 대비 +3.3%p. 그중 수치 스칼라 46개.
 
-실행 3.299s (파싱 0.384s + 평가 0.001s). 무거운 패키지 임포트: **0개** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 3.371s (파싱 0.390s + 평가 0.001s). 무거운 패키지 임포트: **0개** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `77caf1baf15f298ead156f8b4f5f31361951d982b59e1adf780220c14ac58927`
+`content_sha256` = `562b1bd7d1763a3a7392b786faf1b4285d23847fd81f26d1058189d7b0094f39`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라
@@ -57,8 +57,8 @@
 | pla.creep_limit | 10 | `const:data.CREEP#limit` |
 | tests.calc | 251 | `run:suite:test_calc.passed` |
 | tests.fea | 43 | `run:suite:test_fea.passed` |
-| tests.parts | 159 | `run:suite:test_parts.passed` |
-| tests.total | 743 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
+| tests.parts | 166 | `run:suite:test_parts.passed` |
+| tests.total | 750 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
 | tests.wheel | 290 | `run:suite:test_wheel.passed` |
 
 ## 위반 상세 (파일::라인)
@@ -69,7 +69,7 @@
 | 물리량 | 단위 | canonical | 선언 | 별칭 | 정적값 | 폐기값 |
 |---|---|---|---|---|---|---|
 | design_mass_kg | kg | `calc.DESIGN_MASS_KG` | 1 | 0 | 50 | - |
-| design_load_n | N | `calc.DESIGN_LOAD_N` | 1 | 0 | 490.5 | - |
+| design_load_n | N | `calc.DESIGN_LOAD_N` | 1 | 0 | 490.5 | 245.25 |
 | creep_valid_hours | h | `data.CREEP_J` | 1 | 1 | 24 | - |
 | pla_E_tensile | MPa | `data.E_TENSILE` | 1 | 0 | 2388.8 | 2515, 2000 |
 | pla_E_compressive | MPa | `data.E_COMPRESSIVE` | 1 | 0 | 1370.2 | 1445 |

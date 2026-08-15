@@ -549,6 +549,43 @@ yes("단발 정지는 통과", e12["pass_single"], f"+{e12['dT_adapter_worst']:.
 yes("끌기 제동 금지 경고", any("끌기" in w for w in e12["warn"]), "내리막 위험")
 
 
+
+head("§헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16)")
+# **이 결함은 어떤 검사도 잡지 못했다.** 검사들이 하중을 명시적으로 넘겨줘서
+# 기본값이 틀린 것을 볼 기회가 없었다. 기본값 자체를 검사한다.
+_lc = calc.load_cases()
+_worst = _lc["worst"]["N"]
+chk("load_cases 정지 = 헌법 휠1개 하중", _lc["cases"]["static"]["N"],
+    calc.DESIGN_LOAD_N, 1e-9, "N", "HANDOFF §1-4")
+yes("최악 케이스는 정지보다 무겁다", _worst > calc.DESIGN_LOAD_N,
+    f"{_worst:.1f} > {calc.DESIGN_LOAD_N:.1f}")
+
+# 너클·암의 기본 하중이 최악 케이스에서 나오는가 (하드코딩 금지)
+_k_def = parts.steering_knuckle()
+_k_exp = parts.steering_knuckle(load=_worst)
+chk("너클 기본 = 최악 케이스로 사이징", _k_def["dims"]["thickness"],
+    _k_exp["dims"]["thickness"], 1e-9, "mm", "기본값 하드코딩 금지")
+_a_def = parts.steering_arm()
+_a_exp = parts.steering_arm(load=_worst)
+chk("암 기본 = 최악 케이스로 사이징", _a_def["dims"]["thickness"],
+    _a_exp["dims"]["thickness"], 1e-9, "mm", "기본값 하드코딩 금지")
+
+# **회귀 감시**: 옛 기본값(490.5÷2)으로 잡은 두께는 최악 하중을 못 버틴다.
+_old = parts.steering_knuckle(load=490.5 / 2)
+_bad = parts.check_knuckle(W=_worst * calc.DYN_FACTOR, F_brake=0.0, arm=40.0,
+                           height=_old["dims"]["height"],
+                           thickness=_old["dims"]["thickness"],
+                           axle_bolt="M6", kingpin_bolt="M6",
+                           hours=3.0, aging_h=5.0)
+yes("옛 기본값 두께는 최악 하중에서 불합격", not _bad["pass"],
+    f"σ {_bad['sigma_sum']:.2f} MPa > 허용 10 — D-16 회귀 감시")
+yes("옛 기본값이 허용치의 2배 넘게 초과했다",
+    _bad["sigma_sum"] > 2.0 * data.CREEP["limit"],
+    f"{_bad['sigma_sum'] / data.CREEP['limit']:.1f}배")
+yes("정정 후 두께가 옛 값의 2배 이상", 
+    _k_def["dims"]["thickness"] >= 2.0 * _old["dims"]["thickness"],
+    f"{_old['dims']['thickness']:.1f} → {_k_def['dims']['thickness']:.1f} mm")
+
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
     print("\n※ 실패가 있습니다. 이 STL 을 출력하지 마십시오.")

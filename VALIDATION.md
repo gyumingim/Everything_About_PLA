@@ -19,12 +19,12 @@
 | 검사 | 무엇을 검증하나 | 결과 | 시간 |
 |---|---|---|---|
 | `gate:coefficients` | 계수 대장 — 전 설계 계수의 근거등급 분포 (coefficients.py) | PASS | - |
-| `gate:pdg` | 설계 파라미터 의존그래프 게이트 G1~G8 (web/pdg/gate.py --strict) | PASS | 6.5s |
-| `gate:regen` | 재생성 파이프라인 — 유도값 앵커 동기화 + 매니페스트 (regen.py --check) | PASS | 27.8s |
+| `gate:pdg` | 설계 파라미터 의존그래프 게이트 G1~G8 (web/pdg/gate.py --strict) | PASS | 6.6s |
+| `gate:regen` | 재생성 파이프라인 — 유도값 앵커 동기화 + 매니페스트 (regen.py --check) | PASS | 25.2s |
 | `suite:test_calc` | 계산 엔진 검증 (단면·보·좌굴·Kt·크리프·기어·볼트) | PASS | 0.0s |
 | `suite:test_fea` | 2D 평면 프레임 해석기 검증 — 전 케이스 해석해(닫힌 해) 대조 | PASS | 0.7s |
 | `suite:test_parts` | 부품 8종 · TPU 트레드 검증 | PASS | 1.1s |
-| `suite:test_wheel` | 메시·판·좌표변환·휠 생성기·밴드 굽힘 검증 (FEA 교차검증 포함) | PASS | 25.1s |
+| `suite:test_wheel` | 메시·판·좌표변환·휠 생성기·밴드 굽힘 검증 (FEA 교차검증 포함) | PASS | 22.5s |
 
 `gate:pdg` · `gate:regen` 은 `regen.py` 안에서 돌기 때문에 이 표에 별도 기록이
 없을 수 있다. 그 경우 위 상태는 '기록 없음'으로 정직하게 뜬다 — 통과로 위장하지 않는다.
@@ -363,7 +363,7 @@
 - **미해결 2건**: `req~contact-angle~1`, `req~tpu-tread-heat~1`
 - **영구 공백 1건**: `req~physical-test~1`
 
-검증 건수(현재 743건)가 크다는 것이 '전부 검증됐다'를 뜻하지 않는다.
+검증 건수(현재 750건)가 크다는 것이 '전부 검증됐다'를 뜻하지 않는다.
 위 미해결 항목은 **검사가 없어서 미해결인 것이 아니라, 근거가 될 데이터가 없어서**
 미해결이다. 그 구분을 이 문서가 유지한다.
 

@@ -22,7 +22,7 @@
   "exit": 0,
   "result": "PASS",
   "script": "web/pdg/gate.py",
-  "wall_ms": 6467
+  "wall_ms": 6569
  },
  "gate:regen": {
   "anchors_unknown": 0,
@@ -32,7 +32,7 @@
   "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
   "result": "PASS",
   "script": "regen.py",
-  "wall_ms": 27779
+  "wall_ms": 25163
  },
  "suite:test_calc": {
   "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
@@ -50,16 +50,16 @@
   "passed": 43,
   "result": "PASS",
   "script": "web/test_fea.py",
-  "wall_ms": 723
+  "wall_ms": 716
  },
  "suite:test_parts": {
   "desc": "부품 8종 · TPU 트레드",
   "exit": 0,
   "failed": 0,
-  "passed": 159,
+  "passed": 166,
   "result": "PASS",
   "script": "web/test_parts.py",
-  "wall_ms": 1124
+  "wall_ms": 1132
  },
  "suite:test_wheel": {
   "desc": "메시·판·변환·휠 생성기",
@@ -68,6 +68,6 @@
   "passed": 290,
   "result": "PASS",
   "script": "web/test_wheel.py",
-  "wall_ms": 25096
+  "wall_ms": 22470
  }
 }

@@ -36,7 +36,13 @@
    "members": [
     "calc.DESIGN_LOAD_N"
    ],
-   "retired": [],
+   "retired": [
+    {
+     "value": 245.25,
+     "retired_on": "2026-08-15",
+     "why": "490.5 ÷ 2. `parts.steering_knuckle` 과 `parts.steering_arm` 의 기본 하중이었고 독스트링이 '앞 2륜이면 총하중의 앞축 분담 ÷ 2' 라고 적혀 있었다 — 즉 헌법값 490.5 N 을 **차량 총하중으로 오해**했다. 실제로는 **휠 1개당**이다(HANDOFF §1-4). 두 부품이 실제 하중의 절반으로 설계돼 있었고, 최악 케이스(범프 981 N)에서 σ 28.87 MPa 로 허용치의 2.9배였다. DEFECTS_LOG D-2026-0815-16."
+    }
+   ],
    "history": "2026-08-15: 이전에는 진실원천이 **없었다**. 490.5 가 인자 기본값 4곳(wheel.wheel:158 · parts.disc_adapter:1448 · main.BeamReq:51 · main.WheelReq:194)에 각각 리터럴로 박혀 있어 하중을 바꾸려면 사람이 4곳을 찾아야 했다. PDG 최초 실행이 이것을 잡았고 calc.DESIGN_LOAD_N = DESIGN_MASS_KG * G_ACC 로 단일화했다(값 변경 0, 검증 607건 불변)."
   },
   {

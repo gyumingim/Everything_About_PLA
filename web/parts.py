@@ -1012,7 +1012,7 @@ def spur_gear_stl(spec: dict) -> bytes:
 # ⚠️ 축(액슬)은 **강재 볼트를 사서** 쓴다. PLA 축은 논외다.
 #   너클은 그 볼트를 물고 있는 판일 뿐이다.
 
-def steering_knuckle(load: float = 245.25,
+def steering_knuckle(load: float = None,
                      arm: float = 40.0,
                      axle_bolt: str = "M6", kingpin_bolt: str = "M6",
                      arm_bolt: str = "M4",
@@ -1022,12 +1022,20 @@ def steering_knuckle(load: float = 245.25,
                      hours: float = 3.0, aging_h: float = 5.0) -> dict:
     """조향 너클 치수 유도 + 구조 검사.
 
-    load : 이 휠이 받는 수직 하중 [N]. 앞 2륜이면 총하중의 앞축 분담 ÷ 2
+    load : **이 휠 1개가 받는 수직 하중** [N]. None → `calc.load_cases()` 의
+           최악 케이스(범프)를 쓴다.
+
+    ⚠️ 2026-08-15 정정 (`DEFECTS_LOG` D-16): 이전 기본값은 **245.25 N = 490.5 ÷ 2** 였고
+    독스트링이 "앞 2륜이면 총하중의 앞축 분담 ÷ 2" 라고 적혀 있었다. 그러나 헌법값
+    490.5 N 은 **휠 1개당**이다(HANDOFF §1-4). 즉 이 부품은 실제 하중의 **절반**으로
+    설계돼 있었고, 최악 케이스(범프 981 N)를 걸면 σ 28.87 MPa 로 **허용치의 2.9배**였다.
     arm  : 킹핀 축 ↔ 액슬 축 거리 [mm] (스크럽 반경 성분 포함)
     mu_brake : 제동 마찰계수. None → tpu 모듈의 건조 하한 0.24 를 쓰되
                **수요 산정은 상한 0.57** (보수 — 제동력은 클수록 불리)
     """
     import tpu as _tpu
+    if load is None:
+        load = calc.load_cases()["worst"]["N"]
     if load <= 0 or arm <= 0:
         raise ValueError("하중·암 길이는 양수")
     for b_ in (axle_bolt, kingpin_bolt, arm_bolt):
@@ -1267,7 +1275,7 @@ def ackermann(wheelbase: float, track: float, steer_outer_deg: float) -> dict:
 
 
 def steering_arm(force: float = None,
-                 load: float = 245.25, scrub: float = 20.0, arm_r: float = 40.0,
+                 load: float = None, scrub: float = 20.0, arm_r: float = 40.0,
                  length: float = 60.0, bolt: str = "M4",
                  thickness: float = None, width: float = None,
                  layer_h: float = 0.2, dynamic: bool = True) -> dict:
@@ -1275,6 +1283,9 @@ def steering_arm(force: float = None,
 
     force : 타이로드 축력 [N]. None → 킹핀 모멘트에서 유도:
             F = μ·W·scrub / arm_r  (정지 조향이 최악 — 구르면 훨씬 작다)
+    load  : **이 휠 1개가 받는 수직 하중** [N]. None → `calc.load_cases()` 최악.
+            ⚠️ 이전 기본값 245.25 = 490.5÷2 는 헌법값을 차량 총하중으로 오해한 것이다
+            (`DEFECTS_LOG` D-16).
     length: 볼트 구멍 중심간 거리 [mm]
     """
     import tpu as _tpu
@@ -1285,6 +1296,8 @@ def steering_arm(force: float = None,
 
     dyn = calc.DYN_FACTOR if dynamic else 1.0
     basis = []
+    if load is None:
+        load = calc.load_cases()["worst"]["N"]
     if force is None:
         force = _tpu.MU_DEMAND * load * scrub / arm_r
         _note(basis, "force", round(force, 1),
