@@ -1,0 +1,100 @@
+{
+ "suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산": {
+  "desc": "1. 휠 허브 커플러 — D컷 지압 손계산",
+  "failed": 0,
+  "passed": 6,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ },
+ "suite:test_parts§10. 스티어링 암 + 애커먼": {
+  "desc": "10. 스티어링 암 + 애커먼",
+  "failed": 0,
+  "passed": 8,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ },
+ "suite:test_parts§11. 핸들 허브 — 강재 스템 처방": {
+  "desc": "11. 핸들 허브 — 강재 스템 처방",
+  "failed": 0,
+  "passed": 4,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ },
+ "suite:test_parts§12. 디스크 어댑터 — 사는 브레이크에 PLA 는 어댑터만": {
+  "desc": "12. 디스크 어댑터 — 사는 브레이크에 PLA 는 어댑터만",
+  "failed": 0,
+  "passed": 11,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ },
+ "suite:test_parts§2. 커플러 모드 판정 — PLA 직결 vs 강재 플랜지": {
+  "desc": "2. 커플러 모드 판정 — PLA 직결 vs 강재 플랜지",
+  "failed": 0,
+  "passed": 11,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ },
+ "suite:test_parts§3. 커플러 배치 유도 — e/D ≥ 3 이 기본값에 녹아 있는가": {
+  "desc": "3. 커플러 배치 유도 — e/D ≥ 3 이 기본값에 녹아 있는가",
+  "failed": 0,
+  "passed": 9,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ },
+ "suite:test_parts§4. 커플러 메시 — 부피 해석해 + STL 독립 재파싱": {
+  "desc": "4. 커플러 메시 — 부피 해석해 + STL 독립 재파싱",
+  "failed": 0,
+  "passed": 10,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ },
+ "suite:test_parts§5. 베어링 하우징 — 손계산 · 압입 금지 · 메시": {
+  "desc": "5. 베어링 하우징 — 손계산 · 압입 금지 · 메시",
+  "failed": 0,
+  "passed": 21,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ },
+ "suite:test_parts§6. 모터 마운트": {
+  "desc": "6. 모터 마운트",
+  "failed": 0,
+  "passed": 10,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ },
+ "suite:test_parts§7. 인벌류트 평기어": {
+  "desc": "7. 인벌류트 평기어",
+  "failed": 0,
+  "passed": 16,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ },
+ "suite:test_parts§8. TPU 트레드 — σ-ε 앵커 · 접지 · 발열 · 계면 (조사 스펙 F 절)": {
+  "desc": "8. TPU 트레드 — σ-ε 앵커 · 접지 · 발열 · 계면 (조사 스펙 F 절)",
+  "failed": 0,
+  "passed": 42,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ },
+ "suite:test_parts§9. 조향 너클 — 약축이 지배한다": {
+  "desc": "9. 조향 너클 — 약축이 지배한다",
+  "failed": 0,
+  "passed": 11,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ },
+ "suite:test_parts§트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17)": {
+  "desc": "트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17)",
+  "failed": 0,
+  "passed": 14,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ },
+ "suite:test_parts§헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16)": {
+  "desc": "헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16)",
+  "failed": 0,
+  "passed": 7,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ }
+}

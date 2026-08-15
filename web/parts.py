@@ -613,7 +613,7 @@ NEMA = {
 def motor_mount(motor: str = None,
                 pattern_square: float = None, pilot_d: float = None,
                 motor_bolt: str = "M3", n_motor_bolts: int = 4,
-                torque: float = 1000.0,
+                torque: float = None,
                 chain_tension: float = 0.0,
                 frame_bolt: str = "M5", slot_travel: float = 10.0,
                 thickness: float = None,
@@ -628,6 +628,11 @@ def motor_mount(motor: str = None,
                     0 이면 다이렉트 드라이브로 본다
     slot_travel   : 장력 조절 슬롯의 이동량 [mm]
     """
+    # 토크 기본값 = **트랙션 캡**(마찰이 허용하는 최대 구동토크). 2026-08-15 이전에는
+    # 1000 N·mm 가 주석 없이 박혀 있었고 그것은 캡의 1/11.8 이었다 — D-2026-0815-17.
+    if torque is None:
+        torque = calc.traction_torque_cap()["T_motor"]
+
     if motor is not None:
         if motor not in NEMA:
             raise ValueError(f"모르는 모터: {motor}. 가능: {', '.join(NEMA)} "
@@ -885,7 +890,7 @@ def involute_gear_poly(module: float, z: int, points_per_flank: int = 12
 
 
 def spur_gear(module: float, z: int, face_w: float = None,
-              torque: float = 1000.0,
+              torque: float = None,
               bore_d: float = 8.0, dcut_depth: float = None,
               layer_h: float = 0.2, dynamic: bool = True) -> dict:
     """평기어 치수 유도 + Lewis 굽힘 검사.
@@ -896,6 +901,10 @@ def spur_gear(module: float, z: int, face_w: float = None,
     face_w : 치폭 [mm]. None → Lewis 검사를 통과하는 최소값
     bore_d : 축 구멍 [mm]. dcut_depth 주면 D컷
     """
+    # 토크 기본값 = **트랙션 캡**(구동계 부재가 받을 수 있는 물리적 상한). D-17.
+    if torque is None:
+        torque = calc.traction_torque_cap()["T_motor"]
+
     if z < 4:
         raise ValueError("잇수는 4 이상")
     T = torque * (calc.DYN_FACTOR if dynamic else 1.0)

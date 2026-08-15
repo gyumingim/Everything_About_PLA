@@ -16,6 +16,8 @@ import parts
 import tpu
 from stlcheck import parse_stl, stl_manifold, stl_normals_ok, stl_volume
 
+import sections
+
 PASS, FAIL = 0, 0
 
 
@@ -23,16 +25,19 @@ def chk(name, got, want, tol, unit="", src=""):
     global PASS, FAIL
     ok = abs(got - want) <= tol
     PASS, FAIL = PASS + ok, FAIL + (not ok)
+    sections.tick(ok)
     print(f"  [{'PASS' if ok else 'FAIL'}] {name:52s} {got:>13.4f} vs {want:>12.4f} {unit:<5s} {src}")
 
 
 def yes(name, cond, src=""):
     global PASS, FAIL
     PASS, FAIL = PASS + bool(cond), FAIL + (not cond)
+    sections.tick(cond)
     print(f"  [{'PASS' if cond else 'FAIL'}] {name:52s} {'':>13s}    {'':>12s}       {src}")
 
 
 def head(t):
+    sections.begin(t)
     print(f"\n{'─' * 104}\n{t}\n{'─' * 104}")
 
 
@@ -586,6 +591,53 @@ yes("정정 후 두께가 옛 값의 2배 이상",
     _k_def["dims"]["thickness"] >= 2.0 * _old["dims"]["thickness"],
     f"{_old['dims']['thickness']:.1f} → {_k_def['dims']['thickness']:.1f} mm")
 
+
+head("§트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17)")
+_cap = calc.traction_torque_cap()
+chk("T_wheel = μ·N·r", _cap["T_wheel"],
+    tpu.MU_BRAKE_DRY * calc.DESIGN_LOAD_N * 100.0, 1e-9, "N·mm", "마찰 상한")
+chk("정하중을 쓴다 (이중계상 방지)", _cap["load_n"], calc.DESIGN_LOAD_N, 1e-9, "N",
+    "부품이 dynamic 으로 배수를 건다")
+chk("감속비 2:1 -> 모터측 절반", calc.traction_torque_cap(gear_ratio=2.0)["T_motor"],
+    _cap["T_wheel"] / 2.0, 1e-9, "N·mm", "T_motor = T_wheel/i")
+yes("트랙션 캡이 D컷 PLA 상한(2.3 N·m)을 넘는다", _cap["T_wheel"] / 1000.0 > 2.3,
+    "PLA 직결로는 못 받는다 — 기존 결론과 정합")
+
+# 기본값이 캡에서 나오는가 (하드코딩 금지)
+_mm_def = parts.motor_mount(motor="NEMA17")
+_mm_exp = parts.motor_mount(motor="NEMA17", torque=_cap["T_motor"])
+chk("모터 마운트 기본 = 트랙션 캡", _mm_def["dims"]["thickness"],
+    _mm_exp["dims"]["thickness"], 1e-9, "mm", "기본값 하드코딩 금지")
+_g_def = parts.spur_gear(module=6.0, z=20)
+_g_exp = parts.spur_gear(module=6.0, z=20, torque=_cap["T_motor"])
+chk("기어 기본 = 트랙션 캡", _g_def["dims"]["face_w"], _g_exp["dims"]["face_w"],
+    1e-9, "mm", "기본값 하드코딩 금지")
+
+# **회귀 감시**: 옛 기본값 1 N·m 은 캡의 1/11.8 이었다
+yes("옛 기본값 1 N·m 은 캡보다 10배 이상 작다", _cap["T_wheel"] / 1000.0 > 10.0,
+    f"캡 {_cap['T_wheel'] / 1000:.2f} N·m — D-17 회귀 감시")
+_g_old = parts.spur_gear(module=2.0, z=20, torque=1000.0)
+_g_cap = parts.spur_gear(module=2.0, z=20)
+yes("옛 토크로 잡은 치폭은 캡에서 턱없이 부족하다",
+    _g_cap["dims"]["face_w"] > 5.0 * _g_old["dims"]["face_w"],
+    f"{_g_old['dims']['face_w']:.1f} → {_g_cap['dims']['face_w']:.1f} mm")
+
+# **설계 경계** — 캡에서 PLA 기어가 성립하는 모듈. 치폭 ∝ 1/m² 이다.
+_fw = {m: parts.spur_gear(module=m, z=20)["dims"]["face_w"]
+       for m in (2.0, 4.0, 6.0)}
+chk("치폭 ∝ 1/m² (m 2배 -> 1/4)", _fw[2.0] / _fw[4.0], 4.0, 0.05, "배", "Lewis")
+yes("m=2 는 캡에서 제작 불가 (치폭 > 100 mm)", _fw[2.0] > 100.0,
+    f"{_fw[2.0]:.1f} mm")
+yes("m=6 은 캡에서 성립 (치폭 ≤ 40 mm)", _fw[6.0] <= 40.0, f"{_fw[6.0]:.1f} mm")
+for _bad, _why in (({"load_n": 0}, "하중 0"), ({"gear_ratio": 0}, "감속비 0"),
+                   ({"r_wheel": -1}, "반경 음수")):
+    try:
+        calc.traction_torque_cap(**_bad)
+        yes(f"거부함: {_why}", False, "입력 방어")
+    except ValueError:
+        yes(f"거부함: {_why}", True, "입력 방어")
+
+sections.dump("test_parts")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
     print("\n※ 실패가 있습니다. 이 STL 을 출력하지 마십시오.")

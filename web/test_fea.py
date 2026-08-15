@@ -24,10 +24,13 @@ except (AttributeError, OSError):
 
 import fea
 
+import sections
+
 PASS, FAIL = 0, 0
 
 
 def head(t):
+    sections.begin(t)
     print("\n" + "=" * 76)
     print(t)
     print("=" * 76)
@@ -40,6 +43,7 @@ def chk(name, got, want, tol, unit="", src=""):
         PASS += 1
     else:
         FAIL += 1
+    sections.tick(ok)
     print(f"  [{'PASS' if ok else 'FAIL'}] {name:50s} {got:>14.6g} vs {want:>12.6g} "
           f"{unit:<5s} {src}")
 
@@ -55,6 +59,7 @@ def yes(name, cond, src=""):
         PASS += 1
     else:
         FAIL += 1
+    sections.tick(cond)
     print(f"  [{'PASS' if cond else 'FAIL'}] {name:50s} {'':>14s} {'':>12s} {'':<5s} {src}")
 
 
@@ -231,6 +236,7 @@ tf, _tn = fea.ring(E, ta, ti, 100.0, n=32, c=tc)             # R/h = 3.3
 yes("두꺼운 원환은 R/h 로 경고한다", any("R/h" in w for w in tf.notes),
     "얇은 원환 가정 이탈")
 
+sections.dump("test_fea")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
     print("\n※ 실패 항목이 있습니다. 수정 전까지 이 해석기의 결과를 신뢰하지 마십시오.")

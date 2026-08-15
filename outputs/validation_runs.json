@@ -22,17 +22,17 @@
   "exit": 0,
   "result": "PASS",
   "script": "web/pdg/gate.py",
-  "wall_ms": 6569
+  "wall_ms": 6618
  },
  "gate:regen": {
   "anchors_unknown": 0,
-  "anchors_updated": 2,
+  "anchors_updated": 0,
   "artifacts_listed": 2,
   "artifacts_present": 2,
   "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
   "result": "PASS",
   "script": "regen.py",
-  "wall_ms": 25163
+  "wall_ms": 25945
  },
  "suite:test_calc": {
   "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
@@ -41,7 +41,196 @@
   "passed": 251,
   "result": "PASS",
   "script": "web/test_calc.py",
-  "wall_ms": 26
+  "wall_ms": 27
+ },
+ "suite:test_calc§1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84": {
+  "desc": "1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84",
+  "failed": 0,
+  "passed": 14,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§10. 한계 판정": {
+  "desc": "10. 한계 판정",
+  "failed": 0,
+  "passed": 1,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§11. 그래프 시리즈 무결성": {
+  "desc": "11. 그래프 시리즈 무결성",
+  "failed": 0,
+  "passed": 5,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§12. 응력 분포장 — σ(x,y) = M(x)·y/I": {
+  "desc": "12. 응력 분포장 — σ(x,y) = M(x)·y/I",
+  "failed": 0,
+  "passed": 5,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§13. 재료 체적비 (질량 모델)": {
+  "desc": "13. 재료 체적비 (질량 모델)",
+  "failed": 0,
+  "passed": 4,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§14. 모서리 처리 — 허용하중": {
+  "desc": "14. 모서리 처리 — 허용하중",
+  "failed": 0,
+  "passed": 13,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§15. 최적 조합 탐색": {
+  "desc": "15. 최적 조합 탐색",
+  "failed": 0,
+  "passed": 4,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§16. 재료 상수 정정 확인 (2026-08-10)": {
+  "desc": "16. 재료 상수 정정 확인 (2026-08-10)",
+  "failed": 0,
+  "passed": 7,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§17. 크리프 컴플라이언스 — Fischbach & Weinberg 2023 arXiv:2302.11240": {
+  "desc": "17. 크리프 컴플라이언스 — Fischbach & Weinberg 2023 arXiv:2302.11240",
+  "failed": 0,
+  "passed": 19,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§18. E 계통 불일치 고지 (2026-08-13)": {
+  "desc": "18. E 계통 불일치 고지 (2026-08-13)",
+  "failed": 0,
+  "passed": 7,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§19. 볼트 체결부 — 관통볼트 + 너트 + 와셔": {
+  "desc": "19. 볼트 체결부 — 관통볼트 + 너트 + 와셔",
+  "failed": 0,
+  "passed": 66,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§2. 단면 특성": {
+  "desc": "2. 단면 특성",
+  "failed": 0,
+  "passed": 14,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§3. 보 — 표준 재료역학 계수": {
+  "desc": "3. 보 — 표준 재료역학 계수",
+  "failed": 0,
+  "passed": 14,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§4. 오일러 좌굴 — 압축탄성계수 사용": {
+  "desc": "4. 오일러 좌굴 — 압축탄성계수 사용",
+  "failed": 0,
+  "passed": 8,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§5. 재료 보간 — 문헌 데이터": {
+  "desc": "5. 재료 보간 — 문헌 데이터",
+  "failed": 0,
+  "passed": 6,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§6. 회귀식 — PMC12300564 (R²=83.14 %)": {
+  "desc": "6. 회귀식 — PMC12300564 (R²=83.14 %)",
+  "failed": 0,
+  "passed": 2,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§7. 노즐/레이어 비 — Kuznetsov 2018 (R²=0.958)": {
+  "desc": "7. 노즐/레이어 비 — Kuznetsov 2018 (R²=0.958)",
+  "failed": 0,
+  "passed": 3,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§8. 열수축 — 워핑 검토": {
+  "desc": "8. 열수축 — 워핑 검토",
+  "failed": 0,
+  "passed": 4,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§9. 기어 — Lewis (Shigley 10th ed. Table 14-2)": {
+  "desc": "9. 기어 — Lewis (Shigley 10th ed. Table 14-2)",
+  "failed": 0,
+  "passed": 14,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1)": {
+  "desc": "좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1)",
+  "failed": 0,
+  "passed": 21,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§하중 케이스 — 정지 수직하중 하나로는 부족하다 (2026-08-15 신설)": {
+  "desc": "하중 케이스 — 정지 수직하중 하나로는 부족하다 (2026-08-15 신설)",
+  "failed": 0,
+  "passed": 20,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
  },
  "suite:test_fea": {
   "desc": "2D 평면 프레임 해석기 — 전부 해석해 대조",
@@ -50,16 +239,223 @@
   "passed": 43,
   "result": "PASS",
   "script": "web/test_fea.py",
-  "wall_ms": 716
+  "wall_ms": 707
+ },
+ "suite:test_fea§1  축력 — δ = P·L/(A·E)": {
+  "desc": "1  축력 — δ = P·L/(A·E)",
+  "failed": 0,
+  "passed": 4,
+  "result": "PASS",
+  "script": "web/test_fea.py",
+  "section_of": "suite:test_fea",
+  "wall_ms": null
+ },
+ "suite:test_fea§2  외팔보 · 끝단 집중하중": {
+  "desc": "2  외팔보 · 끝단 집중하중",
+  "failed": 0,
+  "passed": 5,
+  "result": "PASS",
+  "script": "web/test_fea.py",
+  "section_of": "suite:test_fea",
+  "wall_ms": null
+ },
+ "suite:test_fea§3  외팔보 · 등분포하중": {
+  "desc": "3  외팔보 · 등분포하중",
+  "failed": 0,
+  "passed": 4,
+  "result": "PASS",
+  "script": "web/test_fea.py",
+  "section_of": "suite:test_fea",
+  "wall_ms": null
+ },
+ "suite:test_fea§4  단순지지 · 중앙 집중하중": {
+  "desc": "4  단순지지 · 중앙 집중하중",
+  "failed": 0,
+  "passed": 4,
+  "result": "PASS",
+  "script": "web/test_fea.py",
+  "section_of": "suite:test_fea",
+  "wall_ms": null
+ },
+ "suite:test_fea§5  단순지지 · 등분포하중": {
+  "desc": "5  단순지지 · 등분포하중",
+  "failed": 0,
+  "passed": 3,
+  "result": "PASS",
+  "script": "web/test_fea.py",
+  "section_of": "suite:test_fea",
+  "wall_ms": null
+ },
+ "suite:test_fea§6  양단고정 · 중앙 집중하중": {
+  "desc": "6  양단고정 · 중앙 집중하중",
+  "failed": 0,
+  "passed": 4,
+  "result": "PASS",
+  "script": "web/test_fea.py",
+  "section_of": "suite:test_fea",
+  "wall_ms": null
+ },
+ "suite:test_fea§7  응력 — σ = N/A + M·c/I": {
+  "desc": "7  응력 — σ = N/A + M·c/I",
+  "failed": 0,
+  "passed": 5,
+  "result": "PASS",
+  "script": "web/test_fea.py",
+  "section_of": "suite:test_fea",
+  "wall_ms": null
+ },
+ "suite:test_fea§8  원환 지름방향 하중 — 기하 근사 수렴": {
+  "desc": "8  원환 지름방향 하중 — 기하 근사 수렴",
+  "failed": 0,
+  "passed": 5,
+  "result": "PASS",
+  "script": "web/test_fea.py",
+  "section_of": "suite:test_fea",
+  "wall_ms": null
+ },
+ "suite:test_fea§9  방어 — 잘못된 모델은 조용히 답을 내지 않는다": {
+  "desc": "9  방어 — 잘못된 모델은 조용히 답을 내지 않는다",
+  "failed": 0,
+  "passed": 9,
+  "result": "PASS",
+  "script": "web/test_fea.py",
+  "section_of": "suite:test_fea",
+  "wall_ms": null
  },
  "suite:test_parts": {
   "desc": "부품 8종 · TPU 트레드",
   "exit": 0,
   "failed": 0,
-  "passed": 166,
+  "passed": 180,
   "result": "PASS",
   "script": "web/test_parts.py",
-  "wall_ms": 1132
+  "wall_ms": 1266
+ },
+ "suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산": {
+  "desc": "1. 휠 허브 커플러 — D컷 지압 손계산",
+  "failed": 0,
+  "passed": 6,
+  "result": "PASS",
+  "script": "web/test_parts.py",
+  "section_of": "suite:test_parts",
+  "wall_ms": null
+ },
+ "suite:test_parts§10. 스티어링 암 + 애커먼": {
+  "desc": "10. 스티어링 암 + 애커먼",
+  "failed": 0,
+  "passed": 8,
+  "result": "PASS",
+  "script": "web/test_parts.py",
+  "section_of": "suite:test_parts",
+  "wall_ms": null
+ },
+ "suite:test_parts§11. 핸들 허브 — 강재 스템 처방": {
+  "desc": "11. 핸들 허브 — 강재 스템 처방",
+  "failed": 0,
+  "passed": 4,
+  "result": "PASS",
+  "script": "web/test_parts.py",
+  "section_of": "suite:test_parts",
+  "wall_ms": null
+ },
+ "suite:test_parts§12. 디스크 어댑터 — 사는 브레이크에 PLA 는 어댑터만": {
+  "desc": "12. 디스크 어댑터 — 사는 브레이크에 PLA 는 어댑터만",
+  "failed": 0,
+  "passed": 11,
+  "result": "PASS",
+  "script": "web/test_parts.py",
+  "section_of": "suite:test_parts",
+  "wall_ms": null
+ },
+ "suite:test_parts§2. 커플러 모드 판정 — PLA 직결 vs 강재 플랜지": {
+  "desc": "2. 커플러 모드 판정 — PLA 직결 vs 강재 플랜지",
+  "failed": 0,
+  "passed": 11,
+  "result": "PASS",
+  "script": "web/test_parts.py",
+  "section_of": "suite:test_parts",
+  "wall_ms": null
+ },
+ "suite:test_parts§3. 커플러 배치 유도 — e/D ≥ 3 이 기본값에 녹아 있는가": {
+  "desc": "3. 커플러 배치 유도 — e/D ≥ 3 이 기본값에 녹아 있는가",
+  "failed": 0,
+  "passed": 9,
+  "result": "PASS",
+  "script": "web/test_parts.py",
+  "section_of": "suite:test_parts",
+  "wall_ms": null
+ },
+ "suite:test_parts§4. 커플러 메시 — 부피 해석해 + STL 독립 재파싱": {
+  "desc": "4. 커플러 메시 — 부피 해석해 + STL 독립 재파싱",
+  "failed": 0,
+  "passed": 10,
+  "result": "PASS",
+  "script": "web/test_parts.py",
+  "section_of": "suite:test_parts",
+  "wall_ms": null
+ },
+ "suite:test_parts§5. 베어링 하우징 — 손계산 · 압입 금지 · 메시": {
+  "desc": "5. 베어링 하우징 — 손계산 · 압입 금지 · 메시",
+  "failed": 0,
+  "passed": 21,
+  "result": "PASS",
+  "script": "web/test_parts.py",
+  "section_of": "suite:test_parts",
+  "wall_ms": null
+ },
+ "suite:test_parts§6. 모터 마운트": {
+  "desc": "6. 모터 마운트",
+  "failed": 0,
+  "passed": 10,
+  "result": "PASS",
+  "script": "web/test_parts.py",
+  "section_of": "suite:test_parts",
+  "wall_ms": null
+ },
+ "suite:test_parts§7. 인벌류트 평기어": {
+  "desc": "7. 인벌류트 평기어",
+  "failed": 0,
+  "passed": 16,
+  "result": "PASS",
+  "script": "web/test_parts.py",
+  "section_of": "suite:test_parts",
+  "wall_ms": null
+ },
+ "suite:test_parts§8. TPU 트레드 — σ-ε 앵커 · 접지 · 발열 · 계면 (조사 스펙 F 절)": {
+  "desc": "8. TPU 트레드 — σ-ε 앵커 · 접지 · 발열 · 계면 (조사 스펙 F 절)",
+  "failed": 0,
+  "passed": 42,
+  "result": "PASS",
+  "script": "web/test_parts.py",
+  "section_of": "suite:test_parts",
+  "wall_ms": null
+ },
+ "suite:test_parts§9. 조향 너클 — 약축이 지배한다": {
+  "desc": "9. 조향 너클 — 약축이 지배한다",
+  "failed": 0,
+  "passed": 11,
+  "result": "PASS",
+  "script": "web/test_parts.py",
+  "section_of": "suite:test_parts",
+  "wall_ms": null
+ },
+ "suite:test_parts§트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17)": {
+  "desc": "트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17)",
+  "failed": 0,
+  "passed": 14,
+  "result": "PASS",
+  "script": "web/test_parts.py",
+  "section_of": "suite:test_parts",
+  "wall_ms": null
+ },
+ "suite:test_parts§헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16)": {
+  "desc": "헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16)",
+  "failed": 0,
+  "passed": 7,
+  "result": "PASS",
+  "script": "web/test_parts.py",
+  "section_of": "suite:test_parts",
+  "wall_ms": null
  },
  "suite:test_wheel": {
   "desc": "메시·판·변환·휠 생성기",
@@ -68,6 +464,159 @@
   "passed": 290,
   "result": "PASS",
   "script": "web/test_wheel.py",
-  "wall_ms": 22470
+  "wall_ms": 23128
+ },
+ "suite:test_wheel§1. 메시 프리미티브 — 해석해 대조": {
+  "desc": "1. 메시 프리미티브 — 해석해 대조",
+  "failed": 0,
+  "passed": 19,
+  "result": "PASS",
+  "script": "web/test_wheel.py",
+  "section_of": "suite:test_wheel",
+  "wall_ms": null
+ },
+ "suite:test_wheel§10. 설계 스윕": {
+  "desc": "10. 설계 스윕",
+  "failed": 0,
+  "passed": 12,
+  "result": "PASS",
+  "script": "web/test_wheel.py",
+  "section_of": "suite:test_wheel",
+  "wall_ms": null
+ },
+ "suite:test_wheel§11. docs/05 §4 손계산 동기화 — 문서 숫자가 코드와 어긋나지 않게": {
+  "desc": "11. docs/05 §4 손계산 동기화 — 문서 숫자가 코드와 어긋나지 않게",
+  "failed": 0,
+  "passed": 13,
+  "result": "PASS",
+  "script": "web/test_wheel.py",
+  "section_of": "suite:test_wheel",
+  "wall_ms": null
+ },
+ "suite:test_wheel§12. 출력 가능성": {
+  "desc": "12. 출력 가능성",
+  "failed": 0,
+  "passed": 11,
+  "result": "PASS",
+  "script": "web/test_wheel.py",
+  "section_of": "suite:test_wheel",
+  "wall_ms": null
+ },
+ "suite:test_wheel§13. 구멍 뚫린 판 — 모든 브래킷의 기본 형상": {
+  "desc": "13. 구멍 뚫린 판 — 모든 브래킷의 기본 형상",
+  "failed": 0,
+  "passed": 27,
+  "result": "PASS",
+  "script": "web/test_wheel.py",
+  "section_of": "suite:test_wheel",
+  "wall_ms": null
+ },
+ "suite:test_wheel§14. 좌표 변환 — 판을 가져다 붙이려면 필요하다": {
+  "desc": "14. 좌표 변환 — 판을 가져다 붙이려면 필요하다",
+  "failed": 0,
+  "passed": 16,
+  "result": "PASS",
+  "script": "web/test_wheel.py",
+  "section_of": "suite:test_wheel",
+  "wall_ms": null
+ },
+ "suite:test_wheel§15. 판 견고성 — 반칸 좌표 · 겹친 구멍 (2026-08-14 회귀)": {
+  "desc": "15. 판 견고성 — 반칸 좌표 · 겹친 구멍 (2026-08-14 회귀)",
+  "failed": 0,
+  "passed": 5,
+  "result": "PASS",
+  "script": "web/test_wheel.py",
+  "section_of": "suite:test_wheel",
+  "wall_ms": null
+ },
+ "suite:test_wheel§2. STL 바이트 — 독립 파서로 재검증": {
+  "desc": "2. STL 바이트 — 독립 파서로 재검증",
+  "failed": 0,
+  "passed": 9,
+  "result": "PASS",
+  "script": "web/test_wheel.py",
+  "section_of": "suite:test_wheel",
+  "wall_ms": null
+ },
+ "suite:test_wheel§3. 스포크 프로파일": {
+  "desc": "3. 스포크 프로파일",
+  "failed": 0,
+  "passed": 9,
+  "result": "PASS",
+  "script": "web/test_wheel.py",
+  "section_of": "suite:test_wheel",
+  "wall_ms": null
+ },
+ "suite:test_wheel§4. 치수 유도": {
+  "desc": "4. 치수 유도",
+  "failed": 0,
+  "passed": 22,
+  "result": "PASS",
+  "script": "web/test_wheel.py",
+  "section_of": "suite:test_wheel",
+  "wall_ms": null
+ },
+ "suite:test_wheel§5. 휠 메시 — 부피 해석해 대조 + STL 왕복": {
+  "desc": "5. 휠 메시 — 부피 해석해 대조 + STL 왕복",
+  "failed": 0,
+  "passed": 21,
+  "result": "PASS",
+  "script": "web/test_wheel.py",
+  "section_of": "suite:test_wheel",
+  "wall_ms": null
+ },
+ "suite:test_wheel§6. 구성 변화에 대한 안정성": {
+  "desc": "6. 구성 변화에 대한 안정성",
+  "failed": 0,
+  "passed": 11,
+  "result": "PASS",
+  "script": "web/test_wheel.py",
+  "section_of": "suite:test_wheel",
+  "wall_ms": null
+ },
+ "suite:test_wheel§7. 별개 솔리드 이어붙이기 — 정점 병합 금지": {
+  "desc": "7. 별개 솔리드 이어붙이기 — 정점 병합 금지",
+  "failed": 0,
+  "passed": 11,
+  "result": "PASS",
+  "script": "web/test_wheel.py",
+  "section_of": "suite:test_wheel",
+  "wall_ms": null
+ },
+ "suite:test_wheel§8. 2026-08-13 정정 — 약축 굽힘 · n_eff 연속 · 문헌 비율": {
+  "desc": "8. 2026-08-13 정정 — 약축 굽힘 · n_eff 연속 · 문헌 비율",
+  "failed": 0,
+  "passed": 39,
+  "result": "PASS",
+  "script": "web/test_wheel.py",
+  "section_of": "suite:test_wheel",
+  "wall_ms": null
+ },
+ "suite:test_wheel§9. 휠 강성 · 최악판 · 문헌 권고 위반 고지": {
+  "desc": "9. 휠 강성 · 최악판 · 문헌 권고 위반 고지",
+  "failed": 0,
+  "passed": 20,
+  "result": "PASS",
+  "script": "web/test_wheel.py",
+  "section_of": "suite:test_wheel",
+  "wall_ms": null
+ },
+ "suite:test_wheel§밴드 굽힘 — 접지가 스포크 사이일 때 (2026-08-15 신설, D-11)": {
+  "desc": "밴드 굽힘 — 접지가 스포크 사이일 때 (2026-08-15 신설, D-11)",
+  "failed": 0,
+  "passed": 27,
+  "result": "PASS",
+  "script": "web/test_wheel.py",
+  "section_of": "suite:test_wheel",
+  "wall_ms": null
+ },
+ "suite:test_wheel§접선 하중경로 — 제동·선회의 토크가 스포크를 굽힌다 (2026-08-15 신설, D-15)": {
+  "desc": "접선 하중경로 — 제동·선회의 토크가 스포크를 굽힌다 (2026-08-15 신설, D-15)",
+  "failed": 0,
+  "passed": 18,
+  "result": "PASS",
+  "script": "web/test_wheel.py",
+  "section_of": "suite:test_wheel",
+  "wall_ms": null
  }
 }

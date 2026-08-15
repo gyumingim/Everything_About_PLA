@@ -1,0 +1,121 @@
+{
+ "suite:test_wheel§1. 메시 프리미티브 — 해석해 대조": {
+  "desc": "1. 메시 프리미티브 — 해석해 대조",
+  "failed": 0,
+  "passed": 19,
+  "result": "PASS",
+  "script": "web/test_wheel.py"
+ },
+ "suite:test_wheel§10. 설계 스윕": {
+  "desc": "10. 설계 스윕",
+  "failed": 0,
+  "passed": 12,
+  "result": "PASS",
+  "script": "web/test_wheel.py"
+ },
+ "suite:test_wheel§11. docs/05 §4 손계산 동기화 — 문서 숫자가 코드와 어긋나지 않게": {
+  "desc": "11. docs/05 §4 손계산 동기화 — 문서 숫자가 코드와 어긋나지 않게",
+  "failed": 0,
+  "passed": 13,
+  "result": "PASS",
+  "script": "web/test_wheel.py"
+ },
+ "suite:test_wheel§12. 출력 가능성": {
+  "desc": "12. 출력 가능성",
+  "failed": 0,
+  "passed": 11,
+  "result": "PASS",
+  "script": "web/test_wheel.py"
+ },
+ "suite:test_wheel§13. 구멍 뚫린 판 — 모든 브래킷의 기본 형상": {
+  "desc": "13. 구멍 뚫린 판 — 모든 브래킷의 기본 형상",
+  "failed": 0,
+  "passed": 27,
+  "result": "PASS",
+  "script": "web/test_wheel.py"
+ },
+ "suite:test_wheel§14. 좌표 변환 — 판을 가져다 붙이려면 필요하다": {
+  "desc": "14. 좌표 변환 — 판을 가져다 붙이려면 필요하다",
+  "failed": 0,
+  "passed": 16,
+  "result": "PASS",
+  "script": "web/test_wheel.py"
+ },
+ "suite:test_wheel§15. 판 견고성 — 반칸 좌표 · 겹친 구멍 (2026-08-14 회귀)": {
+  "desc": "15. 판 견고성 — 반칸 좌표 · 겹친 구멍 (2026-08-14 회귀)",
+  "failed": 0,
+  "passed": 5,
+  "result": "PASS",
+  "script": "web/test_wheel.py"
+ },
+ "suite:test_wheel§2. STL 바이트 — 독립 파서로 재검증": {
+  "desc": "2. STL 바이트 — 독립 파서로 재검증",
+  "failed": 0,
+  "passed": 9,
+  "result": "PASS",
+  "script": "web/test_wheel.py"
+ },
+ "suite:test_wheel§3. 스포크 프로파일": {
+  "desc": "3. 스포크 프로파일",
+  "failed": 0,
+  "passed": 9,
+  "result": "PASS",
+  "script": "web/test_wheel.py"
+ },
+ "suite:test_wheel§4. 치수 유도": {
+  "desc": "4. 치수 유도",
+  "failed": 0,
+  "passed": 22,
+  "result": "PASS",
+  "script": "web/test_wheel.py"
+ },
+ "suite:test_wheel§5. 휠 메시 — 부피 해석해 대조 + STL 왕복": {
+  "desc": "5. 휠 메시 — 부피 해석해 대조 + STL 왕복",
+  "failed": 0,
+  "passed": 21,
+  "result": "PASS",
+  "script": "web/test_wheel.py"
+ },
+ "suite:test_wheel§6. 구성 변화에 대한 안정성": {
+  "desc": "6. 구성 변화에 대한 안정성",
+  "failed": 0,
+  "passed": 11,
+  "result": "PASS",
+  "script": "web/test_wheel.py"
+ },
+ "suite:test_wheel§7. 별개 솔리드 이어붙이기 — 정점 병합 금지": {
+  "desc": "7. 별개 솔리드 이어붙이기 — 정점 병합 금지",
+  "failed": 0,
+  "passed": 11,
+  "result": "PASS",
+  "script": "web/test_wheel.py"
+ },
+ "suite:test_wheel§8. 2026-08-13 정정 — 약축 굽힘 · n_eff 연속 · 문헌 비율": {
+  "desc": "8. 2026-08-13 정정 — 약축 굽힘 · n_eff 연속 · 문헌 비율",
+  "failed": 0,
+  "passed": 39,
+  "result": "PASS",
+  "script": "web/test_wheel.py"
+ },
+ "suite:test_wheel§9. 휠 강성 · 최악판 · 문헌 권고 위반 고지": {
+  "desc": "9. 휠 강성 · 최악판 · 문헌 권고 위반 고지",
+  "failed": 0,
+  "passed": 20,
+  "result": "PASS",
+  "script": "web/test_wheel.py"
+ },
+ "suite:test_wheel§밴드 굽힘 — 접지가 스포크 사이일 때 (2026-08-15 신설, D-11)": {
+  "desc": "밴드 굽힘 — 접지가 스포크 사이일 때 (2026-08-15 신설, D-11)",
+  "failed": 0,
+  "passed": 27,
+  "result": "PASS",
+  "script": "web/test_wheel.py"
+ },
+ "suite:test_wheel§접선 하중경로 — 제동·선회의 토크가 스포크를 굽힌다 (2026-08-15 신설, D-15)": {
+  "desc": "접선 하중경로 — 제동·선회의 토크가 스포크를 굽힌다 (2026-08-15 신설, D-15)",
+  "failed": 0,
+  "passed": 18,
+  "result": "PASS",
+  "script": "web/test_wheel.py"
+ }
+}

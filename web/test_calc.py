@@ -17,6 +17,8 @@ except (AttributeError, OSError):
 import calc
 import data
 
+import sections
+
 PASS, FAIL = 0, 0
 
 
@@ -29,6 +31,7 @@ def chk(name, got, want, tol, unit="", src=""):
     else:
         FAIL += 1
     print(f"  [{mark}] {name:52s} {got:>12.4f} vs {want:>10.4f} {unit:<6s} {src}")
+    sections.tick(ok)
 
 
 def yes(name, cond, src=""):
@@ -39,9 +42,11 @@ def yes(name, cond, src=""):
     else:
         FAIL += 1
     print(f"  [{'PASS' if cond else 'FAIL'}] {name:52s} {'':>12s}    {'':>10s}        {src}")
+    sections.tick(cond)
 
 
 def head(t):
+    sections.begin(t)
     print(f"\n{'─' * 100}\n{t}\n{'─' * 100}")
 
 
@@ -67,20 +72,20 @@ kts = [calc.kt_fillet(1.0, 0.5, rho)["kt"] for rho in (0.05, 0.1, 0.2, 0.3, 0.5)
 mono = all(a > b for a, b in zip(kts, kts[1:]))
 print(f"  [{'PASS' if mono else 'FAIL'}] Kt 단조감소 (rho 증가 시)"
       f"{'':21s} {' > '.join(f'{k:.3f}' for k in kts)}")
-PASS += mono; FAIL += (not mono)
+PASS += mono; FAIL += (not mono); sections.tick(mono)
 
 # 굽힘은 보정계수 미확보 → corr_valid False
 rb = calc.kt_fillet(1.0, 0.5, 0.25, mode="bending")
 assert not rb["corr_valid"] and rb["corr"] == 1.0
 print(f"  [PASS] 굽힘: 보정계수 미확보를 정직하게 표시                   KtN={rb['KtN']:.4f} (corr 미적용)")
-PASS += 1
+PASS += 1; sections.tick(True)
 
 # 잘못된 입력은 거부
 for bad in ((0.5, 1.0, 0.1), (1.0, 0.5, 0.0), (1.0, 1.0, 0.1)):
     try:
-        calc.kt_fillet(*bad); print(f"  [FAIL] 잘못된 입력 {bad} 를 거부하지 않음"); FAIL += 1
+        calc.kt_fillet(*bad); print(f"  [FAIL] 잘못된 입력 {bad} 를 거부하지 않음"); FAIL += 1; sections.tick(False)
     except ValueError:
-        PASS += 1
+        PASS += 1; sections.tick(True)
 print(f"  [PASS] 잘못된 입력 3종 모두 ValueError")
 
 # ══════════════════════════════════════════════════════════════════════
@@ -108,9 +113,9 @@ chk("I형 B20 H30 tw3 tf4  A", ib["A"], 2 * 20 * 4 + 3 * 22, 1e-9, "mm²", "= 22
 
 for bad in (("tube", [8, 10]), ("box", [10, 10, 6]), ("ibeam", [20, 6, 3, 4])):
     try:
-        calc.section_props(*bad); print(f"  [FAIL] {bad} 거부 실패"); FAIL += 1
+        calc.section_props(*bad); print(f"  [FAIL] {bad} 거부 실패"); FAIL += 1; sections.tick(False)
     except ValueError:
-        PASS += 1
+        PASS += 1; sections.tick(True)
 print("  [PASS] 불가능한 단면 3종 모두 ValueError")
 
 # ══════════════════════════════════════════════════════════════════════
@@ -196,7 +201,7 @@ chk("벽 1→3겹 강도 증가율", (m3["ts"] / m1["ts"] - 1) * 100, (32.94 / 2
 assert calc.material(100, 6)["clamped_wall"], "벽 6겹은 외삽 경고가 떠야 함"
 assert calc.material(100, 3)["clamped_wall"] is False
 print("  [PASS] 벽 4겹 이상 외삽 시 clamped 플래그")
-PASS += 1
+PASS += 1; sections.tick(True)
 
 # ══════════════════════════════════════════════════════════════════════
 head("6. 회귀식 — PMC12300564 (R²=83.14 %)")
@@ -206,7 +211,7 @@ assert rg["out_of_range"] == [], f"유효범위 안이어야 함: {rg['out_of_ra
 rg2 = calc.regression_ts(speed=50, layer=0.1, line_w=0.3, infill=20)
 assert set(rg2["out_of_range"]) == {"속도", "레이어", "선폭", "인필"}
 print(f"  [PASS] 범위 이탈 4인자 모두 검출: {rg2['out_of_range']}")
-PASS += 1
+PASS += 1; sections.tick(True)
 
 # ══════════════════════════════════════════════════════════════════════
 head("7. 노즐/레이어 비 — Kuznetsov 2018 (R²=0.958)")
@@ -218,7 +223,7 @@ assert calc.nozzle_layer(0.4, 0.4)["zone"]["label"] == "계면파괴"   # r=1.0
 assert calc.nozzle_layer(0.4, 0.22)["zone"]["label"] == "권장 안 함"  # r=1.82
 assert calc.nozzle_layer(0.4, 0.05)["zone"]["label"] == "엄격"       # r=8
 print("  [PASS] 구간 판정 4개 (계면파괴/권장안함/최적/엄격) 모두 정확")
-PASS += 1
+PASS += 1; sections.tick(True)
 
 # ══════════════════════════════════════════════════════════════════════
 head("8. 열수축 — 워핑 검토")
@@ -238,7 +243,7 @@ chk("Y(300) 상한", calc.lewis_y(300), 0.472, 1e-12, "", "Table 14-2")
 chk("Y(25) 보간 (24~26 중간)", calc.lewis_y(25), (0.337 + 0.346) / 2, 1e-12, "", "선형보간")
 assert calc.lewis_y(5) == 0.245 and calc.lewis_y(1000) == 0.472
 print("  [PASS] Y 표 범위 밖은 끝값으로 고정 (외삽 안 함)")
-PASS += 1
+PASS += 1; sections.tick(True)
 
 g = calc.gear(torque=10000, z=20, module=3, face=24)
 chk("피치원 지름 d = m·z", g["d_pitch"], 60.0, 1e-12, "mm", "정의")
@@ -259,7 +264,7 @@ chk("고정지름 z16→30 상대 이뿌리응력", yc["rel_stress"][i30] / yc["
     (30 / calc.lewis_y(30)) / (16 / calc.lewis_y(16)), 1e-9, "배", "z/Y 비")
 assert yc["rel_stress"][i30] > yc["rel_stress"][i16], "잇수↑ → 응력↑ 이어야 함"
 print("  [PASS] 고정 지름에서 잇수 증가 시 이뿌리응력 증가 (모듈 감소 효과)")
-PASS += 1
+PASS += 1; sections.tick(True)
 
 # ══════════════════════════════════════════════════════════════════════
 head("10. 한계 판정")
@@ -269,7 +274,7 @@ assert calc.limits(12.0, 45.0)[0]["state"] == "warn"    # 10 < s <= 15
 assert calc.limits(20.0, 45.0)[0]["state"] == "bad"     # s > 15
 assert calc.limits(28.0, 45.0)[1]["state"] == "bad"     # > 60% of 45 = 27
 print("  [PASS] 크리프 3구간 + 피로 2구간 판정 정확")
-PASS += 1
+PASS += 1; sections.tick(True)
 
 # ══════════════════════════════════════════════════════════════════════
 head("11. 그래프 시리즈 무결성")
@@ -283,12 +288,12 @@ for name, s in (("infill", calc.series_infill()), ("nl", calc.series_nl()),
     else:
         n = len(s["x"]); ok = n == len(s["y"]) and n > 0 and all(math.isfinite(v) for v in s["y"])
     print(f"  [{'PASS' if ok else 'FAIL'}] {name:12s} 점 {n:>4d}개, 길이 일치 및 유한값")
-    PASS += ok; FAIL += (not ok)
+    PASS += ok; FAIL += (not ok); sections.tick(ok)
 
 sn = calc.series_sn()
 ok = set(sn) == {"Smooth", "Edge-notched", "Center-hole"} and all(len(v["n"]) == len(v["amp"]) for v in sn.values())
 print(f"  [{'PASS' if ok else 'FAIL'}] S-N 시편 3종 분리, n/amp 길이 일치")
-PASS += ok; FAIL += (not ok)
+PASS += ok; FAIL += (not ok); sections.tick(ok)
 
 # ══════════════════════════════════════════════════════════════════════
 head("12. 응력 분포장 — σ(x,y) = M(x)·y/I")
@@ -318,7 +323,7 @@ chk("벽 두께 = 벽개수 × 선폭", sfr["wall_t"], 2 * 0.42, 1e-12, "mm", "�
 assert calc.solid_fraction("rect", [10, 5], 1, 0.42, 50)["fraction"] < \
        calc.solid_fraction("rect", [10, 5], 3, 0.42, 50)["fraction"]
 print("  [PASS] 벽 개수가 늘면 체적비 증가")
-PASS += 1
+PASS += 1; sections.tick(True)
 
 head("14. 모서리 처리 — 허용하중")
 al = calc.allowable_load(sigma_allow=10.0, S=41.6667, kt=2.0, case="ss_center", L=100.0)
@@ -334,11 +339,11 @@ sha = next(c for c in cmp_ if c["key"] == "sharp")
 idl = next(c for c in cmp_ if c["key"] == "ideal")
 assert fil["verified"] and idl["verified"] and not cha["verified"] and not sha["verified"]
 print("  [PASS] 필렛·이론상한만 verified=True, 챔퍼·각모서리는 False")
-PASS += 1
+PASS += 1; sections.tick(True)
 assert idl["load_lo"] > fil["load_lo"] > sha["load_hi"]
 print(f"  [PASS] Kt=1 상한 > 필렛 > 각진 모서리  "
       f"({idl['load_lo']:.2f} > {fil['load_lo']:.2f} > {sha['load_hi']:.2f} N)")
-PASS += 1
+PASS += 1; sections.tick(True)
 
 # ★ Kt 는 R/d 하나로 정해지지 않는다 — 단차비 D/d 가 같이 지배한다
 chk("D/d=2.00, R/d=0.5 → Kt", calc.kt_fillet(20, 10, 5.0, "tension")["kt"], 1.519, 5e-3, "", "Noda")
@@ -351,41 +356,41 @@ for d in (18, 16, 14, 12, 10):
     seq = [calc.kt_fillet(20, d, rd * d, "tension")["kt"] for rd in (0.1, 0.2, 0.3, 0.5, 0.8)]
     assert all(a > b for a, b in zip(seq, seq[1:])), (d, seq)
 print("  [PASS] 단차비 5종 전부에서 R/d↑ → Kt 단조감소")
-PASS += 1
+PASS += 1; sections.tick(True)
 for rd in (0.1, 0.2, 0.3, 0.5, 0.8):
     seq = [calc.kt_fillet(20, d, rd * d, "tension")["kt"] for d in (18, 16, 14, 12, 10)]
     assert all(a < b for a, b in zip(seq, seq[1:])), (rd, seq)
 print("  [PASS] R/d 5종 전부에서 단차비 D/d↑ → Kt 단조증가")
-PASS += 1
+PASS += 1; sections.tick(True)
 
 # ★ 통념 반증: "R ≥ 0.5t → Kt ≈ 1.2" 는 단차가 깊으면 성립하지 않는다
 kt_deep = calc.kt_fillet(20, 10, 5.0, "tension")["kt"]
 assert kt_deep > 1.4, kt_deep
 print(f"  [PASS] ★ 'R/T=0.5 → Kt≈1.2' 통념 반증 — D/d=2 에선 R/d=0.5 여도 Kt={kt_deep:.3f}")
-PASS += 1
+PASS += 1; sections.tick(True)
 
 # ★ '필렛이 항상 챔퍼보다 낫다'도 거짓 — 필렛이 작으면 챔퍼 낙관값보다 나쁘다
 cha_best = calc.CORNER_KT["chamfer"]["kt"][0]      # 1.5
 assert calc.kt_fillet(20, 10, 2.0, "tension")["kt"] > cha_best
 assert calc.kt_fillet(20, 18, 9.0, "tension")["kt"] < cha_best
 print(f"  [PASS] ★ 작은 필렛(D/d=2, R/d=0.2, Kt=1.98)은 챔퍼 낙관값 {cha_best} 보다 나쁘다")
-PASS += 1
+PASS += 1; sections.tick(True)
 
 head("15. 최적 조합 탐색")
 op = calc.optimize("rect", [10, 5], 0.42, "ss_center", 100.0, 100.0)
 chk("격자 크기 = 인필수 × 벽수", len(op["rows"]), len(op["infills"]) * len(op["walls"]), 0, "개", "")
 assert op["best_strength"]["wall"] == 3 and op["best_strength"]["infill"] == 100
 print("  [PASS] 최대 강도 = 벽 3겹 · 인필 100 % (데이터상 당연한 결과)")
-PASS += 1
+PASS += 1; sections.tick(True)
 assert all(r["frac"] <= 1.0 + 1e-9 for r in op["rows"])
 print("  [PASS] 모든 조합의 체적비 ≤ 1.0")
-PASS += 1
+PASS += 1; sections.tick(True)
 # 같은 벽에서 인필이 늘면 강도는 단조증가
 for w in op["walls"]:
     seq = [r["ts"] for r in sorted((r for r in op["rows"] if r["wall"] == w), key=lambda r: r["infill"])]
     assert all(a <= b + 1e-9 for a, b in zip(seq, seq[1:])), (w, seq)
 print("  [PASS] 벽 고정 시 인필↑ → 강도 단조증가")
-PASS += 1
+PASS += 1; sections.tick(True)
 
 head("16. 재료 상수 정정 확인 (2026-08-10)")
 chk("E 인장 (원문 재확인)", data.E_TENSILE, 2388.8, 1e-9, "MPa", "PMC6981541 Table 3")
@@ -395,7 +400,7 @@ chk("압축 E 범위 상한 (장주 원주)", data.E_COMPRESSIVE_RANGE[1], 1521.
 chk("압축/인장 E 비", data.E_COMPRESSIVE / data.E_TENSILE, 1370.2 / 2388.8, 1e-12, "", "= 0.574")
 assert abs(data.E_COMPRESSIVE - 1445.0) > 1, "옛 오기값 1445 가 남아있음"
 print("  [PASS] 옛 오기값(인장 2515 / 압축 1445) 제거됨")
-PASS += 1
+PASS += 1; sections.tick(True)
 same = [t for t in data.TCF if t["test"] == "인장"][0]
 chk("TCF 표의 인장 E = E_TENSILE", same["E"], data.E_TENSILE, 1e-9, "MPa", "일관성")
 
@@ -691,6 +696,7 @@ for _bad, _why in (({"mass_kg": 0}, "질량 0"), ({"track": -1}, "트랙 음수"
     except ValueError:
         yes(f"거부함: {_why}", True, "입력 방어")
 
+sections.dump("test_calc")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
     print("\n※ 실패 항목이 있습니다. 수정 전까지 이 도구의 결과를 신뢰하지 마십시오.")

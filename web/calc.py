@@ -151,6 +151,46 @@ def load_cases(mass_kg: float = None, wheelbase: float = VEH_WHEELBASE,
     }
 
 
+def traction_torque_cap(load_n: float = None, r_wheel: float = 100.0,
+                        mu: float = None, gear_ratio: float = 1.0) -> dict:
+    """구동 토크의 **물리적 상한** — 마찰이 허용하는 것 이상은 전달되지 않는다.
+
+        T_wheel = μ · N · r_wheel        휠이 미끄러지기 직전
+        T_motor = T_wheel / gear_ratio   감속비가 있으면 모터측은 그만큼 작다
+
+    왜 이것이 설계 기준인가
+    -----------------------
+    모터가 아무리 세도 **바퀴가 미끄러지면 그 이상 토크가 안 걸린다.** 즉 구동계
+    부재(모터 마운트·기어·커플러)가 받을 수 있는 토크에는 재료·모터와 무관한
+    **기하·마찰이 정하는 천장**이 있다. 모터가 아직 선정되지 않은 이 프로젝트에서
+    **계산 가능한 유일한 상한**이기도 하다.
+
+    ⚠️ 2026-08-15 이전에는 `motor_mount`·`spur_gear` 의 기본 토크가 **1000 N·mm
+    (= 1 N·m) 로 주석 없이 박혀 있었다.** 정지하중 기준 트랙션 캡의 **1/11.8** 이다
+    (`DEFECTS_LOG` D-17).
+
+    ⚠️ `gear_ratio` 는 **휠 토크 / 모터 토크** 다. 감속비를 모르면 1.0(직결)이
+    모터측 부재에 가장 보수적이다.
+    """
+    if load_n is None:
+        # **정하중**을 쓴다. 최악(범프)을 쓰면 그 값이 이미 동하중 배수를 품고 있는데
+        # 소비하는 부품이 `dynamic=True` 로 또 곱해 **이중 계상**이 된다.
+        # 동하중은 부품 쪽이 일관되게 적용한다(parts.py 전 부품 관례).
+        load_n = DESIGN_LOAD_N
+    if mu is None:
+        import tpu
+        mu = tpu.MU_BRAKE_DRY
+    if min(load_n, r_wheel, mu) <= 0 or gear_ratio <= 0:
+        raise ValueError("트랙션 캡 입력은 전부 양수여야 한다")
+    t_wheel = mu * load_n * r_wheel
+    return {"T_wheel": t_wheel, "T_motor": t_wheel / gear_ratio,
+            "load_n": load_n, "r_wheel": r_wheel, "mu": mu,
+            "gear_ratio": gear_ratio,
+            "why": ("μ %.3f × N %.1f × r %.0f = %.0f N·mm (%.2f N·m). "
+                    "모터가 더 세도 바퀴가 먼저 미끄러진다"
+                    % (mu, load_n, r_wheel, t_wheel, t_wheel / 1000.0))}
+
+
 # ══════════════════════════════════════════════════════════════════════
 # 단면 특성
 # ══════════════════════════════════════════════════════════════════════

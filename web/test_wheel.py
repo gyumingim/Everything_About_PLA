@@ -19,6 +19,8 @@ import wheel
 import data
 from stlcheck import parse_stl, stl_manifold, stl_normals_ok, stl_volume
 
+import sections
+
 PASS, FAIL = 0, 0
 
 
@@ -26,16 +28,19 @@ def chk(name, got, want, tol, unit="", src=""):
     global PASS, FAIL
     ok = abs(got - want) <= tol
     PASS, FAIL = PASS + ok, FAIL + (not ok)
+    sections.tick(ok)
     print(f"  [{'PASS' if ok else 'FAIL'}] {name:52s} {got:>13.4f} vs {want:>12.4f} {unit:<5s} {src}")
 
 
 def yes(name, cond, src=""):
     global PASS, FAIL
     PASS, FAIL = PASS + bool(cond), FAIL + (not cond)
+    sections.tick(cond)
     print(f"  [{'PASS' if cond else 'FAIL'}] {name:52s} {'':>13s}    {'':>12s}       {src}")
 
 
 def head(t):
+    sections.begin(t)
     print(f"\n{'─' * 104}\n{t}\n{'─' * 104}")
 
 
@@ -327,6 +332,7 @@ for cs in cases:
           f"t={sp2['dims']['spoke_t']:>5.2f}mm {bd['total']['mass_g']:>7.1f}g "
           f"{bd['total']['triangles']:>6d}tri")
     PASS, FAIL = PASS + wt, FAIL + (not wt)
+    sections.tick(wt)
 yes("8가지 구성 전부 워터타이트", allok, "회귀")
 
 # 필렛 0 도 되는가
@@ -1058,6 +1064,7 @@ for _bad, _why in (((10.0, 33.0, 40.0, 91.0, 100.0, 2, 164.3), "스포크 2개")
     except ValueError:
         yes(f"거부함: {_why}", True, "입력 방어")
 
+sections.dump("test_wheel")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
     print("\n※ 실패가 있습니다. 이 STL 을 출력하지 마십시오.")

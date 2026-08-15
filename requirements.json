@@ -18,7 +18,68 @@
   "gate:pdg": "설계 파라미터 의존그래프 게이트 G1~G8 (web/pdg/gate.py --strict)",
   "gate:regen": "재생성 파이프라인 — 유도값 앵커 동기화 + 매니페스트 (regen.py --check)",
   "gate:coefficients": "계수 대장 — 전 설계 계수의 근거등급 분포 (coefficients.py)",
-  "suite:test_fea": "2D 평면 프레임 해석기 검증 — 전 케이스 해석해(닫힌 해) 대조"
+  "suite:test_fea": "2D 평면 프레임 해석기 검증 — 전 케이스 해석해(닫힌 해) 대조",
+  "suite:test_wheel§1. 메시 프리미티브 — 해석해 대조": "1. 메시 프리미티브 — 해석해 대조",
+  "suite:test_wheel§10. 설계 스윕": "10. 설계 스윕",
+  "suite:test_wheel§11. docs/05 §4 손계산 동기화 — 문서 숫자가 코드와 어긋나지 않게": "11. docs/05 §4 손계산 동기화 — 문서 숫자가 코드와 어긋나지 않게",
+  "suite:test_wheel§12. 출력 가능성": "12. 출력 가능성",
+  "suite:test_wheel§13. 구멍 뚫린 판 — 모든 브래킷의 기본 형상": "13. 구멍 뚫린 판 — 모든 브래킷의 기본 형상",
+  "suite:test_wheel§14. 좌표 변환 — 판을 가져다 붙이려면 필요하다": "14. 좌표 변환 — 판을 가져다 붙이려면 필요하다",
+  "suite:test_wheel§15. 판 견고성 — 반칸 좌표 · 겹친 구멍 (2026-08-14 회귀)": "15. 판 견고성 — 반칸 좌표 · 겹친 구멍 (2026-08-14 회귀)",
+  "suite:test_wheel§2. STL 바이트 — 독립 파서로 재검증": "2. STL 바이트 — 독립 파서로 재검증",
+  "suite:test_wheel§3. 스포크 프로파일": "3. 스포크 프로파일",
+  "suite:test_wheel§4. 치수 유도": "4. 치수 유도",
+  "suite:test_wheel§5. 휠 메시 — 부피 해석해 대조 + STL 왕복": "5. 휠 메시 — 부피 해석해 대조 + STL 왕복",
+  "suite:test_wheel§6. 구성 변화에 대한 안정성": "6. 구성 변화에 대한 안정성",
+  "suite:test_wheel§7. 별개 솔리드 이어붙이기 — 정점 병합 금지": "7. 별개 솔리드 이어붙이기 — 정점 병합 금지",
+  "suite:test_wheel§8. 2026-08-13 정정 — 약축 굽힘 · n_eff 연속 · 문헌 비율": "8. 2026-08-13 정정 — 약축 굽힘 · n_eff 연속 · 문헌 비율",
+  "suite:test_wheel§9. 휠 강성 · 최악판 · 문헌 권고 위반 고지": "9. 휠 강성 · 최악판 · 문헌 권고 위반 고지",
+  "suite:test_wheel§밴드 굽힘 — 접지가 스포크 사이일 때 (2026-08-15 신설, D-11)": "밴드 굽힘 — 접지가 스포크 사이일 때 (2026-08-15 신설, D-11)",
+  "suite:test_wheel§접선 하중경로 — 제동·선회의 토크가 스포크를 굽힌다 (2026-08-15 신설, D-15)": "접선 하중경로 — 제동·선회의 토크가 스포크를 굽힌다 (2026-08-15 신설, D-15)",
+  "suite:test_fea§1  축력 — δ = P·L/(A·E)": "1  축력 — δ = P·L/(A·E)",
+  "suite:test_fea§2  외팔보 · 끝단 집중하중": "2  외팔보 · 끝단 집중하중",
+  "suite:test_fea§3  외팔보 · 등분포하중": "3  외팔보 · 등분포하중",
+  "suite:test_fea§4  단순지지 · 중앙 집중하중": "4  단순지지 · 중앙 집중하중",
+  "suite:test_fea§5  단순지지 · 등분포하중": "5  단순지지 · 등분포하중",
+  "suite:test_fea§6  양단고정 · 중앙 집중하중": "6  양단고정 · 중앙 집중하중",
+  "suite:test_fea§7  응력 — σ = N/A + M·c/I": "7  응력 — σ = N/A + M·c/I",
+  "suite:test_fea§8  원환 지름방향 하중 — 기하 근사 수렴": "8  원환 지름방향 하중 — 기하 근사 수렴",
+  "suite:test_fea§9  방어 — 잘못된 모델은 조용히 답을 내지 않는다": "9  방어 — 잘못된 모델은 조용히 답을 내지 않는다",
+  "suite:test_calc§1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84": "1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84",
+  "suite:test_calc§10. 한계 판정": "10. 한계 판정",
+  "suite:test_calc§11. 그래프 시리즈 무결성": "11. 그래프 시리즈 무결성",
+  "suite:test_calc§12. 응력 분포장 — σ(x,y) = M(x)·y/I": "12. 응력 분포장 — σ(x,y) = M(x)·y/I",
+  "suite:test_calc§13. 재료 체적비 (질량 모델)": "13. 재료 체적비 (질량 모델)",
+  "suite:test_calc§14. 모서리 처리 — 허용하중": "14. 모서리 처리 — 허용하중",
+  "suite:test_calc§15. 최적 조합 탐색": "15. 최적 조합 탐색",
+  "suite:test_calc§16. 재료 상수 정정 확인 (2026-08-10)": "16. 재료 상수 정정 확인 (2026-08-10)",
+  "suite:test_calc§17. 크리프 컴플라이언스 — Fischbach & Weinberg 2023 arXiv:2302.11240": "17. 크리프 컴플라이언스 — Fischbach & Weinberg 2023 arXiv:2302.11240",
+  "suite:test_calc§18. E 계통 불일치 고지 (2026-08-13)": "18. E 계통 불일치 고지 (2026-08-13)",
+  "suite:test_calc§19. 볼트 체결부 — 관통볼트 + 너트 + 와셔": "19. 볼트 체결부 — 관통볼트 + 너트 + 와셔",
+  "suite:test_calc§2. 단면 특성": "2. 단면 특성",
+  "suite:test_calc§3. 보 — 표준 재료역학 계수": "3. 보 — 표준 재료역학 계수",
+  "suite:test_calc§4. 오일러 좌굴 — 압축탄성계수 사용": "4. 오일러 좌굴 — 압축탄성계수 사용",
+  "suite:test_calc§5. 재료 보간 — 문헌 데이터": "5. 재료 보간 — 문헌 데이터",
+  "suite:test_calc§6. 회귀식 — PMC12300564 (R²=83.14 %)": "6. 회귀식 — PMC12300564 (R²=83.14 %)",
+  "suite:test_calc§7. 노즐/레이어 비 — Kuznetsov 2018 (R²=0.958)": "7. 노즐/레이어 비 — Kuznetsov 2018 (R²=0.958)",
+  "suite:test_calc§8. 열수축 — 워핑 검토": "8. 열수축 — 워핑 검토",
+  "suite:test_calc§9. 기어 — Lewis (Shigley 10th ed. Table 14-2)": "9. 기어 — Lewis (Shigley 10th ed. Table 14-2)",
+  "suite:test_calc§좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1)": "좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1)",
+  "suite:test_calc§하중 케이스 — 정지 수직하중 하나로는 부족하다 (2026-08-15 신설)": "하중 케이스 — 정지 수직하중 하나로는 부족하다 (2026-08-15 신설)",
+  "suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산": "1. 휠 허브 커플러 — D컷 지압 손계산",
+  "suite:test_parts§10. 스티어링 암 + 애커먼": "10. 스티어링 암 + 애커먼",
+  "suite:test_parts§11. 핸들 허브 — 강재 스템 처방": "11. 핸들 허브 — 강재 스템 처방",
+  "suite:test_parts§12. 디스크 어댑터 — 사는 브레이크에 PLA 는 어댑터만": "12. 디스크 어댑터 — 사는 브레이크에 PLA 는 어댑터만",
+  "suite:test_parts§2. 커플러 모드 판정 — PLA 직결 vs 강재 플랜지": "2. 커플러 모드 판정 — PLA 직결 vs 강재 플랜지",
+  "suite:test_parts§3. 커플러 배치 유도 — e/D ≥ 3 이 기본값에 녹아 있는가": "3. 커플러 배치 유도 — e/D ≥ 3 이 기본값에 녹아 있는가",
+  "suite:test_parts§4. 커플러 메시 — 부피 해석해 + STL 독립 재파싱": "4. 커플러 메시 — 부피 해석해 + STL 독립 재파싱",
+  "suite:test_parts§5. 베어링 하우징 — 손계산 · 압입 금지 · 메시": "5. 베어링 하우징 — 손계산 · 압입 금지 · 메시",
+  "suite:test_parts§6. 모터 마운트": "6. 모터 마운트",
+  "suite:test_parts§7. 인벌류트 평기어": "7. 인벌류트 평기어",
+  "suite:test_parts§8. TPU 트레드 — σ-ε 앵커 · 접지 · 발열 · 계면 (조사 스펙 F 절)": "8. TPU 트레드 — σ-ε 앵커 · 접지 · 발열 · 계면 (조사 스펙 F 절)",
+  "suite:test_parts§9. 조향 너클 — 약축이 지배한다": "9. 조향 너클 — 약축이 지배한다",
+  "suite:test_parts§트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17)": "트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17)",
+  "suite:test_parts§헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16)": "헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16)"
  },
  "requirements": [
   {
@@ -52,8 +113,8 @@
    "formula": "부품 기본하중 = calc.load_cases()['worst']['N']. 하드코딩 금지",
    "status": "verified",
    "checks": [
-    "suite:test_parts",
-    "gate:pdg"
+    "gate:pdg",
+    "suite:test_parts§헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16)"
    ],
    "evidence": [
     {
@@ -78,7 +139,7 @@
    "formula": "제동 a_x=μg, ΔW=W·a_x·h/(g·L) · 선회 a_y=min(μ,SSF)g, SSF=T/(2h), ΔW=W·a_y·h/(g·T) · 조합 마찰타원 μ/√2 · 범프 ×DYN_FACTOR",
    "status": "verified",
    "checks": [
-    "suite:test_calc"
+    "suite:test_calc§하중 케이스 — 정지 수직하중 하나로는 부족하다 (2026-08-15 신설)"
    ],
    "evidence": [
     {
@@ -103,7 +164,7 @@
    "formula": "f = F·r_out/(n·r_band_mid) · M = f·spoke_len · σ = M/(w·t²/6). 수직 유래와 같은 약축이므로 대수합",
    "status": "verified",
    "checks": [
-    "suite:test_wheel"
+    "suite:test_wheel§접선 하중경로 — 제동·선회의 토크가 스포크를 굽힌다 (2026-08-15 신설, D-15)"
    ],
    "evidence": [
     {
@@ -220,7 +281,7 @@
    "formula": "σ_lo = (P·L/8)·c/I (양단고정) ≤ σ_실제 ≤ σ_hi = (P·L/4)·c/I (단순지지), L = 2π·r_band_mid/n",
    "status": "verified",
    "checks": [
-    "suite:test_wheel"
+    "suite:test_wheel§밴드 굽힘 — 접지가 스포크 사이일 때 (2026-08-15 신설, D-11)"
    ],
    "evidence": [
     {
@@ -327,13 +388,39 @@
    ]
   },
   {
+   "id": "req~traction-cap~1",
+   "statement": "구동계 부재(모터 마운트·기어)는 마찰이 허용하는 최대 토크(트랙션 캡)로 검사한다. 임의 토크값을 쓰지 않는다.",
+   "basis": "모터가 아무리 세도 바퀴가 미끄러지면 그 이상 토크가 안 걸린다. 모터를 아직 선정하지 않았으므로 **계산 가능한 유일한 상한**이다.",
+   "formula": "T_wheel = μ·N·r_wheel = 0.240 × 490.5 × 100 = 11,772 N·mm (11.77 N·m) · T_motor = T_wheel/i",
+   "status": "verified",
+   "checks": [
+    "suite:test_parts§트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17)"
+   ],
+   "evidence": [
+    {
+     "ref": "web/calc.py",
+     "kind": "traction_torque_cap()"
+    },
+    {
+     "ref": "web/parts.py",
+     "kind": "motor_mount·spur_gear 기본값"
+    },
+    {
+     "ref": "DEFECTS_LOG.md",
+     "kind": "D-2026-0815-17"
+    }
+   ],
+   "note": "**드러난 설계 경계**: 트랙션 캡에서 PLA 평기어는 m=2 에 치폭 182.8 mm 가 필요해 **제작 불가**다. 치폭 F ∝ T/m² 이므로 휠측 기어는 **모듈 ≥ 5**(치폭 29.3), 모터측에 두려면 **감속비 ≥ 4:1**(m=3 에서 치폭 20.4)이 필요하다. 이 지침은 이 저장소에 없던 것이고 **기본값이 임의값(1 N·m)이라 보이지 않았다.** 캡은 **정하중** 기준이다 — 최악(범프)을 쓰면 그 값이 이미 동하중 배수를 품어 부품의 dynamic=True 와 이중 계상된다."
+  },
+  {
    "id": "req~d-cut-torque-cap~1",
    "statement": "PLA D컷 축결합의 정하중 토크 상한은 8 mm 축에서 2.3 N·m 다. 이를 넘는 토크는 강재 부품을 구매해 받는다.",
    "basis": "D컷 평면이 5.7 mm 뿐이라 두께를 키워도 지압이 초과한다 — 형상 한계다.",
    "formula": "T_max = σ_allow · A_flat · r_eff",
    "status": "verified",
    "checks": [
-    "suite:test_parts"
+    "suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산",
+    "suite:test_parts§2. 커플러 모드 판정 — PLA 직결 vs 강재 플랜지"
    ],
    "evidence": [
     {
@@ -375,7 +462,7 @@
    "formula": "식 없음(형상 규약)",
    "status": "verified",
    "checks": [
-    "suite:test_parts"
+    "suite:test_wheel§12. 출력 가능성"
    ],
    "evidence": [
     {
@@ -407,7 +494,7 @@
    "formula": "에너지수지: Q_gen(tanδ, f, ε) = Q_conv(h, ΔT)",
    "status": "open",
    "checks": [
-    "suite:test_parts"
+    "suite:test_parts§8. TPU 트레드 — σ-ε 앵커 · 접지 · 발열 · 계면 (조사 스펙 F 절)"
    ],
    "evidence": [
     {

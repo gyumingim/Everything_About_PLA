@@ -1,0 +1,149 @@
+{
+ "suite:test_calc§1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84": {
+  "desc": "1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84",
+  "failed": 0,
+  "passed": 14,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
+ "suite:test_calc§10. 한계 판정": {
+  "desc": "10. 한계 판정",
+  "failed": 0,
+  "passed": 1,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
+ "suite:test_calc§11. 그래프 시리즈 무결성": {
+  "desc": "11. 그래프 시리즈 무결성",
+  "failed": 0,
+  "passed": 5,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
+ "suite:test_calc§12. 응력 분포장 — σ(x,y) = M(x)·y/I": {
+  "desc": "12. 응력 분포장 — σ(x,y) = M(x)·y/I",
+  "failed": 0,
+  "passed": 5,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
+ "suite:test_calc§13. 재료 체적비 (질량 모델)": {
+  "desc": "13. 재료 체적비 (질량 모델)",
+  "failed": 0,
+  "passed": 4,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
+ "suite:test_calc§14. 모서리 처리 — 허용하중": {
+  "desc": "14. 모서리 처리 — 허용하중",
+  "failed": 0,
+  "passed": 13,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
+ "suite:test_calc§15. 최적 조합 탐색": {
+  "desc": "15. 최적 조합 탐색",
+  "failed": 0,
+  "passed": 4,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
+ "suite:test_calc§16. 재료 상수 정정 확인 (2026-08-10)": {
+  "desc": "16. 재료 상수 정정 확인 (2026-08-10)",
+  "failed": 0,
+  "passed": 7,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
+ "suite:test_calc§17. 크리프 컴플라이언스 — Fischbach & Weinberg 2023 arXiv:2302.11240": {
+  "desc": "17. 크리프 컴플라이언스 — Fischbach & Weinberg 2023 arXiv:2302.11240",
+  "failed": 0,
+  "passed": 19,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
+ "suite:test_calc§18. E 계통 불일치 고지 (2026-08-13)": {
+  "desc": "18. E 계통 불일치 고지 (2026-08-13)",
+  "failed": 0,
+  "passed": 7,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
+ "suite:test_calc§19. 볼트 체결부 — 관통볼트 + 너트 + 와셔": {
+  "desc": "19. 볼트 체결부 — 관통볼트 + 너트 + 와셔",
+  "failed": 0,
+  "passed": 66,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
+ "suite:test_calc§2. 단면 특성": {
+  "desc": "2. 단면 특성",
+  "failed": 0,
+  "passed": 14,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
+ "suite:test_calc§3. 보 — 표준 재료역학 계수": {
+  "desc": "3. 보 — 표준 재료역학 계수",
+  "failed": 0,
+  "passed": 14,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
+ "suite:test_calc§4. 오일러 좌굴 — 압축탄성계수 사용": {
+  "desc": "4. 오일러 좌굴 — 압축탄성계수 사용",
+  "failed": 0,
+  "passed": 8,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
+ "suite:test_calc§5. 재료 보간 — 문헌 데이터": {
+  "desc": "5. 재료 보간 — 문헌 데이터",
+  "failed": 0,
+  "passed": 6,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
+ "suite:test_calc§6. 회귀식 — PMC12300564 (R²=83.14 %)": {
+  "desc": "6. 회귀식 — PMC12300564 (R²=83.14 %)",
+  "failed": 0,
+  "passed": 2,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
+ "suite:test_calc§7. 노즐/레이어 비 — Kuznetsov 2018 (R²=0.958)": {
+  "desc": "7. 노즐/레이어 비 — Kuznetsov 2018 (R²=0.958)",
+  "failed": 0,
+  "passed": 3,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
+ "suite:test_calc§8. 열수축 — 워핑 검토": {
+  "desc": "8. 열수축 — 워핑 검토",
+  "failed": 0,
+  "passed": 4,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
+ "suite:test_calc§9. 기어 — Lewis (Shigley 10th ed. Table 14-2)": {
+  "desc": "9. 기어 — Lewis (Shigley 10th ed. Table 14-2)",
+  "failed": 0,
+  "passed": 14,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
+ "suite:test_calc§좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1)": {
+  "desc": "좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1)",
+  "failed": 0,
+  "passed": 21,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
+ "suite:test_calc§하중 케이스 — 정지 수직하중 하나로는 부족하다 (2026-08-15 신설)": {
+  "desc": "하중 케이스 — 정지 수직하중 하나로는 부족하다 (2026-08-15 신설)",
+  "failed": 0,
+  "passed": 20,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ }
+}

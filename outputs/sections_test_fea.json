@@ -1,0 +1,65 @@
+{
+ "suite:test_fea§1  축력 — δ = P·L/(A·E)": {
+  "desc": "1  축력 — δ = P·L/(A·E)",
+  "failed": 0,
+  "passed": 4,
+  "result": "PASS",
+  "script": "web/test_fea.py"
+ },
+ "suite:test_fea§2  외팔보 · 끝단 집중하중": {
+  "desc": "2  외팔보 · 끝단 집중하중",
+  "failed": 0,
+  "passed": 5,
+  "result": "PASS",
+  "script": "web/test_fea.py"
+ },
+ "suite:test_fea§3  외팔보 · 등분포하중": {
+  "desc": "3  외팔보 · 등분포하중",
+  "failed": 0,
+  "passed": 4,
+  "result": "PASS",
+  "script": "web/test_fea.py"
+ },
+ "suite:test_fea§4  단순지지 · 중앙 집중하중": {
+  "desc": "4  단순지지 · 중앙 집중하중",
+  "failed": 0,
+  "passed": 4,
+  "result": "PASS",
+  "script": "web/test_fea.py"
+ },
+ "suite:test_fea§5  단순지지 · 등분포하중": {
+  "desc": "5  단순지지 · 등분포하중",
+  "failed": 0,
+  "passed": 3,
+  "result": "PASS",
+  "script": "web/test_fea.py"
+ },
+ "suite:test_fea§6  양단고정 · 중앙 집중하중": {
+  "desc": "6  양단고정 · 중앙 집중하중",
+  "failed": 0,
+  "passed": 4,
+  "result": "PASS",
+  "script": "web/test_fea.py"
+ },
+ "suite:test_fea§7  응력 — σ = N/A + M·c/I": {
+  "desc": "7  응력 — σ = N/A + M·c/I",
+  "failed": 0,
+  "passed": 5,
+  "result": "PASS",
+  "script": "web/test_fea.py"
+ },
+ "suite:test_fea§8  원환 지름방향 하중 — 기하 근사 수렴": {
+  "desc": "8  원환 지름방향 하중 — 기하 근사 수렴",
+  "failed": 0,
+  "passed": 5,
+  "result": "PASS",
+  "script": "web/test_fea.py"
+ },
+ "suite:test_fea§9  방어 — 잘못된 모델은 조용히 답을 내지 않는다": {
+  "desc": "9  방어 — 잘못된 모델은 조용히 답을 내지 않는다",
+  "failed": 0,
+  "passed": 9,
+  "result": "PASS",
+  "script": "web/test_fea.py"
+ }
+}

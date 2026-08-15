@@ -78,7 +78,7 @@ def run_suites():
         try:
             p = subprocess.run(
                 [sys.executable, fname], cwd=WEB, capture_output=True, timeout=SUITE_TIMEOUT_S,
-                env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+                env=dict(os.environ, PYTHONIOENCODING="utf-8", PDG_SECTIONS="1"))
             out = p.stdout.decode("utf-8", "replace")
             m = None
             for line in out.splitlines():
@@ -100,6 +100,15 @@ def run_suites():
             rec.update(result="ERROR", note="%s: %s" % (type(ex).__name__, ex))
         rec["wall_ms"] = int((time.time() - t0) * 1000)
         runs[key] = rec
+        # **절별 판정을 개별 검사로 승격한다.** PDG G5 가 "검사 1종에 REQ 가 몰리지
+        # 않는다(<=8)"를 요구하는데, 검사 단위가 파일 하나면 부품 8종에 REQ 가 몰릴
+        # 수밖에 없다. 절 단위로 쪼개면 REQ 의 근거 범위가 실제 인과와 맞는다.
+        sec = _scan._load_json(os.path.join(OUT, "sections_%s.json"
+                                            % key.split(":", 1)[1]), {})
+        for sk, sv in sec.items():
+            sv["wall_ms"] = None          # 절별 시간은 안 잰다(측정 비용 > 가치)
+            sv["section_of"] = key        # 합계 이중계상 방지 표식
+            runs[sk] = sv                 # 키는 sections.py 가 이미 `suite:<파일>§<절>`
         say("  %-18s %-8s 통과 %-5s 실패 %-4s %5.1fs"
             % (key, rec.get("result"), rec.get("passed"), rec.get("failed"),
                rec["wall_ms"] / 1000.0))
@@ -278,7 +287,9 @@ def main(argv=None):
 
     say("-" * 78)
     bad_suites = [k for k, v in runs.items() if v.get("result") != "PASS"]
-    total = sum(v.get("passed") or 0 for v in runs.values() if isinstance(v.get("passed"), int))
+    # 절 기록은 스위트 기록의 **부분집합**이라 합계에서 뺀다(이중계상 방지).
+    total = sum(v.get("passed") or 0 for v in runs.values()
+                if isinstance(v.get("passed"), int) and not v.get("section_of"))
     say("검증 %d건 · 실패 검사 %d · 앵커 갱신 %d · 앵커 출처없음 %d · 게이트 exit %d · REQ 감사 exit %d"
         % (total, len(bad_suites), len(changed), len(unknown), rc, rc_val))
     say("총 %.1fs · 모드=%s" % (time.time() - t0, "check(무기록)" if a.check else "regen"))
