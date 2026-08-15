@@ -637,6 +637,47 @@ for _bad, _why in (({"load_n": 0}, "하중 0"), ({"gear_ratio": 0}, "감속비 0
     except ValueError:
         yes(f"거부함: {_why}", True, "입력 방어")
 
+
+head("§부품 간 치수 계약 — 조립 정합 (2026-08-15 신설, D-20)")
+# 부품을 개별 생성하므로(사용자 확정 제약) **서로 맞는지는 아무도 안 본다.**
+# ASSEMBLY.md 가 스스로 "미검증"이라 적고 있던 부분이다.
+import sys as _sys                                              # noqa: E402
+_sys.path.insert(0, "..")
+import interfaces as IF                                         # noqa: E402
+import parts_export as PE                                       # noqa: E402
+import wheel as _W                                              # noqa: E402
+
+# 볼트원 허용구간 공식
+_win = IF.bcd_window(inner_d=20.0, outer_d=110.0, bolt="M5")
+_need = 3.0 * calc.BOLT["M5"]["hole"]
+chk("e_need = e/D × 구멍지름", _win["need"], _need, 1e-12, "mm", "ASTM D5961-13")
+chk("BCD 하한 = 내경 + 2e", _win["lo"], 20.0 + 2 * _need, 1e-12, "mm", "정의")
+chk("BCD 상한 = 외경 − 2e", _win["hi"], 110.0 - 2 * _need, 1e-12, "mm", "정의")
+yes("구간이 성립한다", _win["feasible"], "하한 < 상한")
+_narrow = IF.bcd_window(inner_d=20.0, outer_d=45.0, bolt="M5")
+yes("살이 좁으면 구간 없음을 낸다", not _narrow["feasible"],
+    "⌀20~⌀45 에 M5 볼트원은 못 놓는다")
+
+# 실제 사양이 전 계약을 통과하는가
+_sp = {k: g(**kw) for (k, _l, g, _b, kw, _w2) in PE._specs()}
+_sp["wheel_pla"] = _W.derive(od=200.0, width=40.0, bore=20.0, spokes=12)
+_rep = IF.report(_sp)
+yes("전 계약 통과", _rep["pass"], f"{_rep['ok']}/{_rep['n']} · 불일치 {_rep['bad']}")
+yes("검사불가(부품 없음)가 0 이다", _rep["skipped"] == 0,
+    "빠진 계약이 조용히 통과로 세지지 않는다")
+chk("계약 수", float(_rep["n"]), 7.0, 0, "건", "축2·볼트원2·볼트규격1·칼럼1·액슬1")
+
+# **회귀 감시** — 옛 자동유도 값(커플러 ⌀45)은 계약 위반이었다
+_bad = IF._e_over_d_ok(45.0, "M5", 20.0, 110.0)
+yes("옛 커플러 볼트원 ⌀45 는 계약 위반이었다", not _bad["ok"],
+    f"안쪽 여유 {_bad['e_inner']:.1f} < 필요 {_bad['need']:.1f} — D-20 회귀 감시")
+_bad2 = IF._e_over_d_ok(110.0, "M5", 20.0, 110.0)
+yes("옛 어댑터 볼트원 ⌀110 은 살 경계에 정확히 놓였다", not _bad2["ok"],
+    f"바깥 여유 {_bad2['e_outer']:.1f} mm — 볼트가 재료 밖으로 나간다")
+# 기어 보어가 축과 같은가 (옛 ⌀8 은 ⌀12 축에 안 들어갔다)
+yes("기어 보어 = 구동축", _sp["spur_gear"]["input"]["bore_d"] == IF.AXLE_D,
+    f"⌀{IF.AXLE_D:.0f} — 옛 기본값 ⌀8 은 안 들어갔다")
+
 sections.dump("test_parts")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

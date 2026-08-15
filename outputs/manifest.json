@@ -7,9 +7,9 @@
    "sha256": "85c210c7a588ff70990e87241bda3c70c2dd175ed8fe70788763fb9314804d1d"
   },
   "out/disc_adapter.stl": {
-   "bytes": 109284,
+   "bytes": 122084,
    "generator": "parts_export.py",
-   "sha256": "32813de8328ae10d2424f83bee62d0ef3cb5991320f6749e2d13d7588ce1a7ce"
+   "sha256": "dc2a2d76b86d066711bc8f74022fb8aeeb32c28b2e285acfa069d888e6573d56"
   },
   "out/handlebar_hub.stl": {
    "bytes": 80884,
@@ -17,9 +17,9 @@
    "sha256": "eaa072e376159ed1915d20f0a62024be925fad814dd53f1611f2957bf7cc9733"
   },
   "out/hub_coupler.stl": {
-   "bytes": 80884,
+   "bytes": 84084,
    "generator": "parts_export.py",
-   "sha256": "c6a1c3f993e4e4c788c45651784286ad98f761edd39f955bf5cc625fcee5db95"
+   "sha256": "52ba370045ac9548a92e36cbfa7c2cee328d9395503554ab8bcc48f52cd54574"
   },
   "out/motor_mount.stl": {
    "bytes": 48884,
@@ -37,9 +37,9 @@
    "sha256": "625e164cb90cc52abb213b31f1edf101b9602afde2a9743e2ed3f1a941471e1f"
   },
   "out/spur_gear.stl": {
-   "bytes": 365684,
+   "bytes": 373684,
    "generator": "parts_export.py",
-   "sha256": "9765e571cb909336d8834caf92a2db0d669c47ffebcf2d037e3a41abcbaeeeaf"
+   "sha256": "44e533fff9a67f84539410567057276b647e4066ae354f7b718e42ed72c8382e"
   },
   "out/steering_arm.stl": {
    "bytes": 14684,

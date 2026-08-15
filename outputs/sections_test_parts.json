@@ -83,6 +83,13 @@
   "result": "PASS",
   "script": "web/test_parts.py"
  },
+ "suite:test_parts§부품 간 치수 계약 — 조립 정합 (2026-08-15 신설, D-20)": {
+  "desc": "부품 간 치수 계약 — 조립 정합 (2026-08-15 신설, D-20)",
+  "failed": 0,
+  "passed": 11,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ },
  "suite:test_parts§트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17)": {
   "desc": "트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17)",
   "failed": 0,

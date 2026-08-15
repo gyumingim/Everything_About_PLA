@@ -63,13 +63,25 @@ def _specs():
     """부품별 기본 사양. **하중·토크는 전부 헌법값에서 유도한다** — 임의값 금지.
 
     `DEFECTS_LOG` D-16(헌법값 오해)·D-17(임의 토크)이 정확히 여기서 났던 부류다.
+
+    **볼트원·보어는 인터페이스 계약에서 유도한다**(D-20). 부품마다 자기 기준으로
+    자동 유도하면 **자기 안에서는 맞지만 상대 부재에서 어긋난다** — 커플러 볼트원은
+    자기 축(⌀12) 기준 e/D 3 을 지켜 ⌀45 가 나오는데, 실제로 붙는 곳은 휠 허브
+    (보어 ⌀20)라 안쪽 여유가 12.5 mm 로 **필요 16.5 에 미달**했다.
     """
+    import interfaces as IF
     cap = calc.traction_torque_cap()
     worst = calc.load_cases()["worst"]["N"]
+    # 휠 허브 살 — 커플러·디스크어댑터가 여기에 볼트로 붙는다.
+    _w = W.derive(od=200.0, width=40.0, bore=20.0, spokes=12)["dims"]
+    hub_in, hub_out = _w["r_bore"] * 2, _w["r_hub"] * 2
+    win5 = IF.bcd_window(hub_in, hub_out, "M5")
+    bcd = round(win5["mid"], 0) if win5["feasible"] else None
     return [
         ("hub_coupler", "휠 허브 커플러", P.hub_coupler, P.build_hub_coupler,
-         dict(shaft_d=12.0, torque=cap["T_motor"]),
-         "축 ⌀12 · 토크 = 트랙션 캡 %.2f N·m" % (cap["T_motor"] / 1000)),
+         dict(shaft_d=IF.AXLE_D, torque=cap["T_motor"], bolt_circle_d=bcd),
+         "축 ⌀%.0f · 토크 = 트랙션 캡 %.2f N·m · 볼트원 ⌀%.0f (%s)"
+         % (IF.AXLE_D, cap["T_motor"] / 1000, bcd, win5["why"])),
         ("bearing_housing", "베어링 하우징", P.bearing_housing, P.build_bearing_housing,
          dict(bearing="6001", load=worst, bolt="M5", n_bolts=4),
          "6001 · 하중 = 최악 케이스 %.1f N · M5×4 (기본 2본은 마운트 볼트 지압 "
@@ -77,8 +89,9 @@ def _specs():
         ("motor_mount", "모터 마운트", P.motor_mount, P.build_motor_mount,
          dict(motor="NEMA17"), "NEMA17 · 토크 = 트랙션 캡"),
         ("spur_gear", "평기어 m6 z20", P.spur_gear, P.build_spur_gear,
-         dict(module=6.0, z=20),
-         "m6 — 트랙션 캡에서 성립하는 최소 모듈(D-17)"),
+         dict(module=6.0, z=20, bore_d=IF.AXLE_D),
+         "m6 — 트랙션 캡에서 성립하는 최소 모듈(D-17) · 보어 ⌀%.0f = 구동축"
+         % IF.AXLE_D),
         ("steering_knuckle", "조향 너클", P.steering_knuckle, P.build_knuckle,
          dict(), "하중 = 최악 케이스 %.1f N (D-16)" % worst),
         ("steering_arm", "스티어링 암", P.steering_arm, P.build_steering_arm,
@@ -86,7 +99,9 @@ def _specs():
         ("handlebar_hub", "핸들 허브", P.handlebar_hub, P.build_hub_coupler,
          dict(), "손힘 50 N × 반폭 200 → 20 N·m (⚠️근거없음)"),
         ("disc_adapter", "브레이크 디스크 어댑터", P.disc_adapter, P.build_disc_adapter,
-         dict(), "ISO 6볼트 BCD44 · 휠하중 = 헌법값"),
+         dict(hub_bcd=bcd),
+         "ISO 6볼트 BCD44 · 휠하중 = 헌법값 · 허브 볼트원 ⌀%.0f (휠 허브 살 계약)"
+         % bcd),
     ]
 
 

@@ -6,28 +6,29 @@
    "bed_note": "그대로",
    "file": "out/hub_coupler.stl",
    "header_count_ok": true,
-   "hours": 0.4332187955638596,
+   "hours": 0.4814825902504304,
    "key": "hub_coupler",
    "label": "휠 허브 커플러",
-   "mass_g": 29.989490217070763,
+   "mass_g": 33.60904315234908,
    "mode": "steel_flange",
    "ok": true,
    "prescription": "⚠️ 강재 플랜지 필수 — PLA D컷으로는 이 토크를 못 받는다",
    "size": [
-    78.0,
-    78.0,
-    5.3
+    98.0,
+    97.9,
+    3.7
    ],
    "spec": {
+    "bolt_circle_d": 65.0,
     "shaft_d": 12.0,
     "torque": 11772.0
    },
    "structural_pass": true,
-   "triangles": 1616,
-   "volume_mm3": 24185.07275570223,
+   "triangles": 1680,
+   "volume_mm3": 27104.06705834603,
    "watertight_indep": true,
    "watertight_self": true,
-   "why": "축 ⌀12 · 토크 = 트랙션 캡 11.77 N·m"
+   "why": "축 ⌀12 · 토크 = 트랙션 캡 11.77 N·m · 볼트원 ⌀65 (살 ⌀20.0~⌀110.0 에 M5 볼트원은 ⌀53.0~⌀77.0 (e ≥ 16.5))"
   },
   {
    "bed_fit": true,
@@ -91,10 +92,10 @@
    "bed_note": "그대로",
    "file": "out/spur_gear.stl",
    "header_count_ok": true,
-   "hours": 3.7365341509777594,
+   "hours": 3.7147469764604075,
    "key": "spur_gear",
    "label": "평기어 m6 z20",
-   "mass_g": 277.7222859594073,
+   "mass_g": 276.08835244904355,
    "mode": null,
    "ok": true,
    "prescription": null,
@@ -104,15 +105,16 @@
     20.4
    ],
    "spec": {
+    "bore_d": 12.0,
     "module": 6.0,
     "z": 20
    },
    "structural_pass": true,
-   "triangles": 7312,
-   "volume_mm3": 223969.58545113492,
+   "triangles": 7472,
+   "volume_mm3": 222651.89713632545,
    "watertight_indep": true,
    "watertight_self": true,
-   "why": "m6 — 트랙션 캡에서 성립하는 최소 모듈(D-17)"
+   "why": "m6 — 트랙션 캡에서 성립하는 최소 모듈(D-17) · 보어 ⌀12 = 구동축"
   },
   {
    "bed_fit": true,
@@ -194,25 +196,27 @@
    "bed_note": "그대로",
    "file": "out/disc_adapter.stl",
    "header_count_ok": true,
-   "hours": 2.207675628375995,
+   "hours": 1.0341860200526993,
    "key": "disc_adapter",
    "label": "브레이크 디스크 어댑터",
-   "mass_g": 163.0652352851834,
+   "mass_g": 75.0591474110562,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
-    143.0,
-    142.9,
-    8.5
+    98.0,
+    97.9,
+    8.7
    ],
-   "spec": {},
+   "spec": {
+    "hub_bcd": 65.0
+   },
    "structural_pass": true,
-   "triangles": 2184,
-   "volume_mm3": 131504.22200418016,
+   "triangles": 2440,
+   "volume_mm3": 60531.57049278726,
    "watertight_indep": true,
    "watertight_self": true,
-   "why": "ISO 6볼트 BCD44 · 휠하중 = 헌법값"
+   "why": "ISO 6볼트 BCD44 · 휠하중 = 헌법값 · 허브 볼트원 ⌀65 (휠 허브 살 계약)"
   },
   {
    "bed_fit": true,
