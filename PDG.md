@@ -11,17 +11,17 @@
 |---|---|---|---|
 | const (모듈수준 UPPER 대입) | 93 | defines (module→const) | 93 |
 | module (web/*.py, 테스트 제외) | 11 | member_of (const→quantity) | 9 |
-| req (requirements.json) | 28 | retires (quantity→폐기값) | 4 |
-| check (checks + result_probe) | 68 | verifies (req→check) | 37 |
-| quantity (registry 등가클래스) | 8 | evidences (req→const\|module\|artifact) | 67 |
-| doc (스캔한 .md) | 17 | ran (check→validation_runs) | 68 |
-| fact (문서 앵커 유도값) | 10 | artifact (매니페스트 / 실재) | 2 / 6 |
+| req (requirements.json) | 29 | retires (quantity→폐기값) | 4 |
+| check (checks + result_probe) | 69 | verifies (req→check) | 38 |
+| quantity (registry 등가클래스) | 8 | evidences (req→const\|module\|artifact) | 70 |
+| doc (스캔한 .md) | 18 | ran (check→validation_runs) | 69 |
+| fact (문서 앵커 유도값) | 10 | artifact (매니페스트 / 실재) | 12 / 7 |
 
 정적평가 커버리지 **94.6%** (88/93) — `ast.literal_eval` 단독 91.4% 대비 +3.2%p. 그중 수치 스칼라 46개.
 
-실행 3.370s (파싱 0.362s + 평가 0.001s). 무거운 패키지 임포트: **0개** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 3.368s (파싱 0.393s + 평가 0.001s). 무거운 패키지 임포트: **0개** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `72068fa4bc49be75081ce809a03debc156458e4f85ed03839cffe9f1fa8d0542`
+`content_sha256` = `93080a337ee4b64a82c997708cadad174b4cd1e8705c63fbf62b5a267505342d`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라

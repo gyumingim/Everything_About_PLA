@@ -17,22 +17,31 @@
   "tables": 15,
   "with_caution": 27
  },
+ "gate:parts_export": {
+  "desc": "제조 익스포터 — STL 생성 + 워터타이트(독립 파서) + 베드핏 + 구조검사",
+  "hours": 27.46,
+  "mass_g": 2032.8,
+  "ok": 10,
+  "parts": 10,
+  "result": "PASS",
+  "script": "parts_export.py"
+ },
  "gate:pdg": {
   "desc": "설계 파라미터 의존그래프 게이트 G1~G8 (strict + 결정론)",
   "exit": 0,
   "result": "PASS",
   "script": "web/pdg/gate.py",
-  "wall_ms": 6618
+  "wall_ms": 6592
  },
  "gate:regen": {
   "anchors_unknown": 0,
   "anchors_updated": 0,
-  "artifacts_listed": 2,
-  "artifacts_present": 2,
+  "artifacts_listed": 12,
+  "artifacts_present": 12,
   "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
   "result": "PASS",
   "script": "regen.py",
-  "wall_ms": 25945
+  "wall_ms": 1254
  },
  "suite:test_calc": {
   "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
@@ -239,7 +248,7 @@
   "passed": 43,
   "result": "PASS",
   "script": "web/test_fea.py",
-  "wall_ms": 707
+  "wall_ms": 1390
  },
  "suite:test_fea§1  축력 — δ = P·L/(A·E)": {
   "desc": "1  축력 — δ = P·L/(A·E)",
@@ -329,7 +338,7 @@
   "passed": 180,
   "result": "PASS",
   "script": "web/test_parts.py",
-  "wall_ms": 1266
+  "wall_ms": 1197
  },
  "suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산": {
   "desc": "1. 휠 허브 커플러 — D컷 지압 손계산",
@@ -464,7 +473,7 @@
   "passed": 290,
   "result": "PASS",
   "script": "web/test_wheel.py",
-  "wall_ms": 23128
+  "wall_ms": 27174
  },
  "suite:test_wheel§1. 메시 프리미티브 — 해석해 대조": {
   "desc": "1. 메시 프리미티브 — 해석해 대조",

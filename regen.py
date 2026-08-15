@@ -157,7 +157,10 @@ def sync_anchors(facts, write=True):
 ARTIFACTS = [
     ("out/npt_200_pla.stl",       "web/wheel.py"),
     ("out/npt_200_tread_tpu.stl", "web/wheel.py"),
-]
+] + [("out/%s.stl" % k, "parts_export.py") for k in
+     ("hub_coupler", "bearing_housing", "motor_mount", "spur_gear",
+      "steering_knuckle", "steering_arm", "handlebar_hub", "disc_adapter",
+      "wheel_pla", "wheel_tread")]
 
 
 def sha256_file(path):
@@ -194,7 +197,7 @@ def main(argv=None):
     os.makedirs(OUT, exist_ok=True)
 
     say("=" * 78)
-    say("[1/6] 검증 스위트")
+    say("[1/7] 검증 스위트")
     if a.skip_tests:
         runs = _scan.load_runs()
         say("  건너뜀 — 직전 기록 %d건 재사용" % len(runs))
@@ -205,7 +208,7 @@ def main(argv=None):
                       encoding="utf-8", newline="\n") as f:
                 json.dump(runs, f, ensure_ascii=False, indent=1, sort_keys=True)
 
-    say("[2/6] 유도값 앵커 동기화")
+    say("[2/7] 유도값 앵커 동기화")
     g = _scan.scan()
     reg = _scan.load_registry()
     facts = _gate.derive_facts(g, reg, runs)
@@ -217,7 +220,7 @@ def main(argv=None):
     if not changed and not unknown:
         say("  앵커 전부 최신 (%d개 fact)" % len(facts))
 
-    say("[3/6] 산출물 매니페스트")
+    say("[3/7] 산출물 매니페스트")
     man = build_manifest()
     n_ok = sum(1 for v in man["artifacts"].values() if not v.get("missing"))
     say("  등재 %d / 실재 %d" % (len(man["artifacts"]), n_ok))
@@ -229,7 +232,36 @@ def main(argv=None):
                   encoding="utf-8", newline="\n") as f:
             json.dump(man, f, ensure_ascii=False, indent=1, sort_keys=True)
 
-    say("[4/6] 계수 대장")
+    say("[4/7] 제조 익스포터")
+    import parts_export as _pe                    # noqa: E402 — 경로 삽입 후
+    _recs = ([_pe.export_one(k, lb, g, b, kw, why, write)
+              for (k, lb, g, b, kw, why) in _pe._specs()] + _pe.export_wheel(write))
+    _pok = [r for r in _recs if r.get("ok")]
+    _pbad = [r for r in _recs if not r.get("ok")]
+    if write:
+        with open(os.path.join(OUT, "parts_export.json"), "w",
+                  encoding="utf-8", newline="\n") as f:
+            json.dump({"_note": "derived cache", "parts": _recs}, f,
+                      ensure_ascii=False, indent=1, sort_keys=True)
+        with open(os.path.join(ROOT, "PRINT_PLAN.md"), "w",
+                  encoding="utf-8", newline="\n") as f:
+            f.write(_pe.build_md(_recs))
+    say("  부품 %d종 · 통과 %d · 문제 %d · 총 %.0f g · %.1f h"
+        % (len(_recs), len(_pok), len(_pbad),
+           sum(r.get("mass_g", 0) for r in _pok),
+           sum(r.get("hours", 0) for r in _pok)))
+    for r in _pbad:
+        say("  ⚠️ %s: %s" % (r["key"], r.get("error") or "검사 불합격"))
+    runs["gate:parts_export"] = {
+        "desc": "제조 익스포터 — STL 생성 + 워터타이트(독립 파서) + 베드핏 + 구조검사",
+        "script": "parts_export.py",
+        "result": "PASS" if not _pbad else "FAIL",
+        "parts": len(_recs), "ok": len(_pok),
+        "mass_g": round(sum(r.get("mass_g", 0) for r in _pok), 1),
+        "hours": round(sum(r.get("hours", 0) for r in _pok), 2),
+    }
+
+    say("[5/7] 계수 대장")
     import coefficients as _coef                   # noqa: E402 — 경로 삽입 후
     _g = _scan.scan()
     _rows, _tabs, _opq = _coef.collect(_g)
@@ -250,7 +282,7 @@ def main(argv=None):
         "by_grade": {k: v for k, v in _by.items() if v},
     }
 
-    say("[5/6] PDG 게이트 (strict + 결정론)")
+    say("[6/7] PDG 게이트 (strict + 결정론)")
     # 이 파이프라인 자신의 판정을 **게이트보다 먼저** 기록한다 — `gate:regen` 은
     # req~prose-matches-code~1 의 검사이고, 기록이 없으면 G6 이 정당하게 FAIL 한다.
     # (`gate:pdg` 의 자기참조는 gate.py 안에서 G6 을 마지막에 두는 방식으로 끊었다.)
@@ -280,7 +312,7 @@ def main(argv=None):
                   encoding="utf-8", newline="\n") as f:
             json.dump(runs, f, ensure_ascii=False, indent=1, sort_keys=True)
 
-    say("[6/6] 요구사항 추적 매트릭스")
+    say("[7/7] 요구사항 추적 매트릭스")
     import validation as _val                       # noqa: E402 — 경로 삽입 후
     rc_val = _val.main(["--strict", "--quiet"])
     say("  VALIDATION.md 재생성 · 감사 exit %d" % rc_val)

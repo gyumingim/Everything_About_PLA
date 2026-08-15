@@ -1,6 +1,31 @@
 {
  "_note": "derived cache - regenerated every run; NOT a source of truth",
  "artifacts": {
+  "out/bearing_housing.stl": {
+   "bytes": 76084,
+   "generator": "parts_export.py",
+   "sha256": "85c210c7a588ff70990e87241bda3c70c2dd175ed8fe70788763fb9314804d1d"
+  },
+  "out/disc_adapter.stl": {
+   "bytes": 109284,
+   "generator": "parts_export.py",
+   "sha256": "32813de8328ae10d2424f83bee62d0ef3cb5991320f6749e2d13d7588ce1a7ce"
+  },
+  "out/handlebar_hub.stl": {
+   "bytes": 80884,
+   "generator": "parts_export.py",
+   "sha256": "eaa072e376159ed1915d20f0a62024be925fad814dd53f1611f2957bf7cc9733"
+  },
+  "out/hub_coupler.stl": {
+   "bytes": 80884,
+   "generator": "parts_export.py",
+   "sha256": "c6a1c3f993e4e4c788c45651784286ad98f761edd39f955bf5cc625fcee5db95"
+  },
+  "out/motor_mount.stl": {
+   "bytes": 48884,
+   "generator": "parts_export.py",
+   "sha256": "cbbf851d5bddf7eef8f149917d5e48cf293a4f44ebac89064be99e688d251387"
+  },
   "out/npt_200_pla.stl": {
    "bytes": 361684,
    "generator": "web/wheel.py",
@@ -10,6 +35,31 @@
    "bytes": 40084,
    "generator": "web/wheel.py",
    "sha256": "625e164cb90cc52abb213b31f1edf101b9602afde2a9743e2ed3f1a941471e1f"
+  },
+  "out/spur_gear.stl": {
+   "bytes": 365684,
+   "generator": "parts_export.py",
+   "sha256": "9765e571cb909336d8834caf92a2db0d669c47ffebcf2d037e3a41abcbaeeeaf"
+  },
+  "out/steering_arm.stl": {
+   "bytes": 14684,
+   "generator": "parts_export.py",
+   "sha256": "976728bfe9ca6a6f678647dfebc390cb6dd5df04fa2b5b6b383ee75943a45b4e"
+  },
+  "out/steering_knuckle.stl": {
+   "bytes": 28284,
+   "generator": "parts_export.py",
+   "sha256": "c683107d6e05d82cbaf16a85af105bf3d29bbe28ba81cd8aa5de8cbbd3ea23c6"
+  },
+  "out/wheel_pla.stl": {
+   "bytes": 346484,
+   "generator": "parts_export.py",
+   "sha256": "0817ccbed06d8a18f101d849c407e7b9d3cc954b90a2ec2773c9e9be6954ce91"
+  },
+  "out/wheel_tread.stl": {
+   "bytes": 40084,
+   "generator": "parts_export.py",
+   "sha256": "efc0eddc2f6d11fdc39ed54af0c60744d1cb06e7634faa0c8a973fc8f269f5ff"
   }
  }
 }

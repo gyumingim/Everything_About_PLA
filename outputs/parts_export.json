@@ -1,0 +1,270 @@
+{
+ "_note": "derived cache",
+ "parts": [
+  {
+   "bed_fit": true,
+   "bed_note": "그대로",
+   "file": "out/hub_coupler.stl",
+   "header_count_ok": true,
+   "hours": 0.4332187955638596,
+   "key": "hub_coupler",
+   "label": "휠 허브 커플러",
+   "mass_g": 29.989490217070763,
+   "mode": "steel_flange",
+   "ok": true,
+   "prescription": "⚠️ 강재 플랜지 필수 — PLA D컷으로는 이 토크를 못 받는다",
+   "size": [
+    78.0,
+    78.0,
+    5.3
+   ],
+   "spec": {
+    "shaft_d": 12.0,
+    "torque": 11772.0
+   },
+   "structural_pass": true,
+   "triangles": 1616,
+   "volume_mm3": 24185.07275570223,
+   "watertight_indep": true,
+   "watertight_self": true,
+   "why": "축 ⌀12 · 토크 = 트랙션 캡 11.77 N·m"
+  },
+  {
+   "bed_fit": true,
+   "bed_note": "그대로",
+   "file": "out/bearing_housing.stl",
+   "header_count_ok": true,
+   "hours": 1.068677822507714,
+   "key": "bearing_housing",
+   "label": "베어링 하우징",
+   "mass_g": 77.64586703453051,
+   "mode": null,
+   "ok": true,
+   "prescription": null,
+   "size": [
+    117.9,
+    51.9,
+    11.4
+   ],
+   "spec": {
+    "bearing": "6001",
+    "bolt": "M5",
+    "load": 981.0,
+    "n_bolts": 4
+   },
+   "structural_pass": true,
+   "triangles": 1520,
+   "volume_mm3": 62617.634705266544,
+   "watertight_indep": true,
+   "watertight_self": true,
+   "why": "6001 · 하중 = 최악 케이스 981.0 N · M5×4 (기본 2본은 마운트 볼트 지압 17.2 MPa 로 초과했다)"
+  },
+  {
+   "bed_fit": true,
+   "bed_note": "그대로",
+   "file": "out/motor_mount.stl",
+   "header_count_ok": true,
+   "hours": 0.9931492424938145,
+   "key": "motor_mount",
+   "label": "모터 마운트",
+   "mass_g": 71.98158607067214,
+   "mode": null,
+   "ok": true,
+   "prescription": null,
+   "size": [
+    137.4,
+    51.4,
+    9.0
+   ],
+   "spec": {
+    "motor": "NEMA17"
+   },
+   "structural_pass": true,
+   "triangles": 976,
+   "volume_mm3": 58049.66618602591,
+   "watertight_indep": true,
+   "watertight_self": true,
+   "why": "NEMA17 · 토크 = 트랙션 캡"
+  },
+  {
+   "bed_fit": true,
+   "bed_note": "그대로",
+   "file": "out/spur_gear.stl",
+   "header_count_ok": true,
+   "hours": 3.7365341509777594,
+   "key": "spur_gear",
+   "label": "평기어 m6 z20",
+   "mass_g": 277.7222859594073,
+   "mode": null,
+   "ok": true,
+   "prescription": null,
+   "size": [
+    132.0,
+    132.0,
+    20.4
+   ],
+   "spec": {
+    "module": 6.0,
+    "z": 20
+   },
+   "structural_pass": true,
+   "triangles": 7312,
+   "volume_mm3": 223969.58545113492,
+   "watertight_indep": true,
+   "watertight_self": true,
+   "why": "m6 — 트랙션 캡에서 성립하는 최소 모듈(D-17)"
+  },
+  {
+   "bed_fit": true,
+   "bed_note": "그대로",
+   "file": "out/steering_knuckle.stl",
+   "header_count_ok": true,
+   "hours": 2.6504743618683966,
+   "key": "steering_knuckle",
+   "label": "조향 너클",
+   "mass_g": 196.27301486319277,
+   "mode": null,
+   "ok": true,
+   "prescription": null,
+   "size": [
+    79.6,
+    40.0,
+    51.5
+   ],
+   "spec": {},
+   "structural_pass": true,
+   "triangles": 564,
+   "volume_mm3": 158284.68940580063,
+   "watertight_indep": true,
+   "watertight_self": true,
+   "why": "하중 = 최악 케이스 981.0 N (D-16)"
+  },
+  {
+   "bed_fit": true,
+   "bed_note": "그대로",
+   "file": "out/steering_arm.stl",
+   "header_count_ok": true,
+   "hours": 0.5687594683679741,
+   "key": "steering_arm",
+   "label": "스티어링 암",
+   "mass_g": 40.154390082149895,
+   "mode": null,
+   "ok": true,
+   "prescription": null,
+   "size": [
+    87.0,
+    27.0,
+    14.0
+   ],
+   "spec": {},
+   "structural_pass": true,
+   "triangles": 292,
+   "volume_mm3": 32382.572646895074,
+   "watertight_indep": true,
+   "watertight_self": true,
+   "why": "하중 = 최악 케이스"
+  },
+  {
+   "bed_fit": true,
+   "bed_note": "그대로",
+   "file": "out/handlebar_hub.stl",
+   "header_count_ok": true,
+   "hours": 0.704839056583888,
+   "key": "handlebar_hub",
+   "label": "핸들 허브",
+   "mass_g": 50.359706016320004,
+   "mode": "steel_flange",
+   "ok": true,
+   "prescription": "⚠️ 강재 플랜지 필수 — PLA D컷으로는 이 토크를 못 받는다",
+   "size": [
+    78.0,
+    78.0,
+    8.9
+   ],
+   "spec": {},
+   "structural_pass": true,
+   "triangles": 1616,
+   "volume_mm3": 40612.66614219355,
+   "watertight_indep": true,
+   "watertight_self": true,
+   "why": "손힘 50 N × 반폭 200 → 20 N·m (⚠️근거없음)"
+  },
+  {
+   "bed_fit": true,
+   "bed_note": "그대로",
+   "file": "out/disc_adapter.stl",
+   "header_count_ok": true,
+   "hours": 2.207675628375995,
+   "key": "disc_adapter",
+   "label": "브레이크 디스크 어댑터",
+   "mass_g": 163.0652352851834,
+   "mode": null,
+   "ok": true,
+   "prescription": null,
+   "size": [
+    143.0,
+    142.9,
+    8.5
+   ],
+   "spec": {},
+   "structural_pass": true,
+   "triangles": 2184,
+   "volume_mm3": 131504.22200418016,
+   "watertight_indep": true,
+   "watertight_self": true,
+   "why": "ISO 6볼트 BCD44 · 휠하중 = 헌법값"
+  },
+  {
+   "bed_fit": true,
+   "bed_note": "그대로",
+   "file": "out/wheel_pla.stl",
+   "header_count_ok": true,
+   "hours": 14.120597810042845,
+   "key": "wheel_pla",
+   "label": "휠 PLA (허브+스포크+밴드)",
+   "mass_g": 1056.477216883725,
+   "ok": true,
+   "size": [
+    196.0,
+    196.0,
+    40.0
+   ],
+   "spec": {
+    "od": 200.0,
+    "spokes": 12
+   },
+   "structural_pass": true,
+   "triangles": 6928,
+   "volume_mm3": 851997.7555513913,
+   "watertight_indep": true,
+   "watertight_self": true,
+   "why": "⌀200 · 폭 40 · 스포크 12 · 밴드 13.3(자동) · 스포크 10.00(자동)"
+  },
+  {
+   "bed_fit": true,
+   "bed_note": "그대로",
+   "file": "out/wheel_tread.stl",
+   "header_count_ok": true,
+   "hours": 0.9774957942832876,
+   "key": "wheel_tread",
+   "label": "휠 TPU 트레드",
+   "mass_g": 69.09456422228641,
+   "ok": true,
+   "size": [
+    200.0,
+    200.0,
+    40.0
+   ],
+   "spec": {
+    "od": 200.0,
+    "spokes": 12
+   },
+   "structural_pass": true,
+   "triangles": 800,
+   "volume_mm3": 57102.94563825324,
+   "watertight_indep": true,
+   "watertight_self": true,
+   "why": "⌀200 · 폭 40 · 스포크 12 · 밴드 13.3(자동) · 스포크 10.00(자동)"
+  }
+ ]
+}

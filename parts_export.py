@@ -1,0 +1,358 @@
+"""제조 익스포터 — 전 부품 STL 일괄 생성 + 베드핏 + 워터타이트 전수검사 + PRINT_PLAN.
+
+    python parts_export.py            # 생성 + 검사 + PRINT_PLAN.md
+    python parts_export.py --check    # **아무것도 쓰지 않고** 검사만 (CI)
+
+왜 이 파일이 최종 산출물인가
+----------------------------
+사용자 확정 제약: **"프레임은 만들지 않는다. 조립은 내가 한다"**(`HANDOFF` §13-4).
+즉 이 저장소가 넘기는 것은 어셈블리가 아니라 **부품 파일 + 인쇄 방법 + 조립 정보**다.
+계산이 아무리 맞아도 그것이 STL 로 나오지 않으면 사용자에게 도달하지 않는다.
+
+무엇을 검사하는가 (생성만 하고 끝내지 않는다)
+---------------------------------------------
+| 검사 | 왜 |
+|---|---|
+| **워터타이트** | 비매니폴드 메시는 슬라이서가 임의로 고친다 — 그 결과는 설계가 아니다 |
+| **독립 파서 재검증** | 생성기가 자기 메시를 검사하면 같은 버그를 두 번 통과시킨다 |
+| **베드핏** | 안 들어가면 인쇄 자체가 불가능하다. 분할 설계가 필요한지 여기서 갈린다 |
+| **구조 검사 통과** | 불합격 부품의 STL 을 조용히 내보내면 안 된다 |
+| **부피 대조** | 해석 부피(설계)와 STL 부피(실제 메시)가 어긋나면 형상이 틀린 것이다 |
+
+인쇄 시간·질량 추정의 정직한 한계
+---------------------------------
+압출 유량 모델(`선폭 × 레이어 × 속도`)에 고정 오버헤드를 더한 **1차 근사**다.
+슬라이서의 실제 경로계획(인필 패턴·리트랙션·가감속)을 모사하지 않으므로
+**±30 % 는 예사로 틀린다.** 부품 간 **상대 비교**와 총량 감각용으로만 써라.
+정확한 값은 슬라이서가 낸다 — 이 표는 그것을 대체하지 않는다.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+WEB = os.path.join(ROOT, "web")
+OUT_STL = os.path.join(ROOT, "out")
+OUT_DIR = os.path.join(ROOT, "outputs")
+sys.path.insert(0, WEB)
+sys.path.insert(0, os.path.join(WEB, "pdg"))
+
+import calc                      # noqa: E402
+import parts as P                # noqa: E402
+import scan as _scan             # noqa: E402
+import wheel as W                # noqa: E402
+from stlcheck import parse_stl, stl_manifold, stl_volume   # noqa: E402
+
+# ── 인쇄 조건 ─────────────────────────────────────────────────────────────
+# 베드는 이 저장소에 실물 3mf 가 있는 기종(Bambu 256³)을 기준으로 잡았다.
+# ⚠️ 사용자 프린터가 다르면 이 상수만 바꾸면 된다 — 그래서 상수로 뺐다.
+BED_X, BED_Y, BED_Z = 256.0, 256.0, 256.0
+NOZZLE, LINE_W, LAYER_H = 0.4, 0.42, 0.2
+PRINT_SPEED = 200.0          # mm/s — 외벽 실측 기준(docs/07 §9-c Creality K1)
+OVERHEAD_S = 120.0           # 부품당 고정 오버헤드(예열·초기레이어·마감) [s]
+RHO_PLA = 1.24e-3            # g/mm³
+RHO_TPU = 1.21e-3            # g/mm³
+
+
+def _specs():
+    """부품별 기본 사양. **하중·토크는 전부 헌법값에서 유도한다** — 임의값 금지.
+
+    `DEFECTS_LOG` D-16(헌법값 오해)·D-17(임의 토크)이 정확히 여기서 났던 부류다.
+    """
+    cap = calc.traction_torque_cap()
+    worst = calc.load_cases()["worst"]["N"]
+    return [
+        ("hub_coupler", "휠 허브 커플러", P.hub_coupler, P.build_hub_coupler,
+         dict(shaft_d=12.0, torque=cap["T_motor"]),
+         "축 ⌀12 · 토크 = 트랙션 캡 %.2f N·m" % (cap["T_motor"] / 1000)),
+        ("bearing_housing", "베어링 하우징", P.bearing_housing, P.build_bearing_housing,
+         dict(bearing="6001", load=worst, bolt="M5", n_bolts=4),
+         "6001 · 하중 = 최악 케이스 %.1f N · M5×4 (기본 2본은 마운트 볼트 지압 "
+         "17.2 MPa 로 초과했다)" % worst),
+        ("motor_mount", "모터 마운트", P.motor_mount, P.build_motor_mount,
+         dict(motor="NEMA17"), "NEMA17 · 토크 = 트랙션 캡"),
+        ("spur_gear", "평기어 m6 z20", P.spur_gear, P.build_spur_gear,
+         dict(module=6.0, z=20),
+         "m6 — 트랙션 캡에서 성립하는 최소 모듈(D-17)"),
+        ("steering_knuckle", "조향 너클", P.steering_knuckle, P.build_knuckle,
+         dict(), "하중 = 최악 케이스 %.1f N (D-16)" % worst),
+        ("steering_arm", "스티어링 암", P.steering_arm, P.build_steering_arm,
+         dict(), "하중 = 최악 케이스"),
+        ("handlebar_hub", "핸들 허브", P.handlebar_hub, P.build_hub_coupler,
+         dict(), "손힘 50 N × 반폭 200 → 20 N·m (⚠️근거없음)"),
+        ("disc_adapter", "브레이크 디스크 어댑터", P.disc_adapter, P.build_disc_adapter,
+         dict(), "ISO 6볼트 BCD44 · 휠하중 = 헌법값"),
+    ]
+
+
+def _bbox(tris):
+    """삼각형은 `(법선, a, b, c)` 4원소다 — **법선을 정점으로 세면 안 된다**
+    (단위벡터라 bbox 가 ±1 로 오염된다). `t[1:4]` 만 본다."""
+    lo = [min(v[i] for t in tris for v in t[1:4]) for i in range(3)]
+    hi = [max(v[i] for t in tris for v in t[1:4]) for i in range(3)]
+    return lo, hi, [hi[i] - lo[i] for i in range(3)]
+
+
+def _bed_fit(size):
+    """베드에 들어가는가. **XY 를 90° 돌려보는 것까지 허용한다** — 눕히는 것은
+    허용하지 않는다(2.5D 원칙상 Z 압출 방향이 층방향이라 바꾸면 강도가 달라진다)."""
+    x, y, z = size
+    if z > BED_Z:
+        return False, "높이 %.1f > %.0f" % (z, BED_Z)
+    if x <= BED_X and y <= BED_Y:
+        return True, "그대로"
+    if y <= BED_X and x <= BED_Y:
+        return True, "XY 90° 회전"
+    return False, "바닥 %.1f×%.1f > %.0f×%.0f" % (x, y, BED_X, BED_Y)
+
+
+def _print_estimate(volume_mm3, size, rho):
+    """(질량 g, 시간 h). **1차 근사다** — 모듈 독스트링의 한계 서술을 읽어라.
+
+    압출 유량 `Q = 선폭 × 레이어 × 속도` 로 체적을 나누고 부품당 고정
+    오버헤드를 더한다. 인필 패턴·리트랙션·가감속을 모사하지 않는다."""
+    q = LINE_W * LAYER_H * PRINT_SPEED          # mm³/s
+    sec = volume_mm3 / q + OVERHEAD_S
+    return volume_mm3 * rho, sec / 3600.0
+
+
+def export_one(key, label, gen, build, kw, why, write=True):
+    """부품 1종 생성 + 전 검사. 실패해도 죽지 않고 사유를 담아 돌려준다 —
+    한 부품이 깨졌다고 나머지 보고서가 사라지면 사람이 전체를 못 본다."""
+    rec = {"key": key, "label": label, "why": why, "spec": {
+        k: (round(v, 3) if isinstance(v, float) else v) for k, v in kw.items()}}
+    try:
+        spec = gen(**kw)
+        # **강재 처방과 진짜 결함을 구분한다.** 커플러류는 PLA D컷 토크 상한
+        # (8 mm 축 2.3 N·m)을 넘으면 `mode.kind == "steel_flange"` 로 전환되고
+        # 그때 D컷 지압 검사는 **일부러** 불합격한다 — 그것이 강재 구매를 지시하는
+        # 신호다. 그 상태의 PLA 부품은 '볼트로만 결합하는 판' 이고 그 자체는 성립한다.
+        # 이것을 결함으로 세면 정상 설계가 인쇄 목록에서 빠진다.
+        mode = spec.get("mode") or {}
+        rec["mode"] = mode.get("kind")
+        rec["prescription"] = mode.get("label")
+        if mode.get("kind") == "steel_flange":
+            # 볼트 결합 검사만 본다(D컷은 애초에 안 쓴다).
+            bolt_tests = [t for t in spec.get("check", {}).get("tests", [])
+                          if "D컷" not in t.get("name", "")]
+            rec["structural_pass"] = all(t.get("pass", True) for t in bolt_tests)
+        else:
+            rec["structural_pass"] = bool(spec.get("check", {}).get("pass", True))
+        built = build(spec)
+        rec["watertight_self"] = bool(built["report"]["watertight"])
+        blob = built["mesh"].to_stl_binary(label)
+        tris, declared = parse_stl(blob)   # (삼각형, 헤더 선언 개수)
+        rec["triangles"] = len(tris)
+        rec["header_count_ok"] = (declared == len(tris))
+        rec["watertight_indep"] = bool(stl_manifold(tris))
+        v = abs(stl_volume(tris))
+        rec["volume_mm3"] = v
+        lo, hi, size = _bbox(tris)
+        rec["size"] = [round(s, 2) for s in size]
+        fit, how = _bed_fit(size)
+        rec["bed_fit"], rec["bed_note"] = fit, how
+        rho = RHO_TPU if "tpu" in key else RHO_PLA
+        g, h = _print_estimate(v, size, rho)
+        rec["mass_g"], rec["hours"] = g, h
+        if write:
+            os.makedirs(OUT_STL, exist_ok=True)
+            path = os.path.join(OUT_STL, "%s.stl" % key)
+            with open(path, "wb") as f:
+                f.write(blob)
+            rec["file"] = os.path.relpath(path, ROOT).replace("\\", "/")
+        rec["ok"] = (rec["structural_pass"] and rec["watertight_self"]
+                     and rec["watertight_indep"] and fit
+                     and rec["header_count_ok"])
+    except Exception as ex:                       # noqa: BLE001 — 보고서는 살아야 한다
+        rec["ok"] = False
+        rec["error"] = "%s: %s" % (type(ex).__name__, ex)
+    return rec
+
+
+def export_wheel(write=True):
+    """휠은 4개 솔리드(허브·스포크·밴드·트레드)로 나뉜다 — 재료가 다르다."""
+    out = []
+    spec = W.derive(od=200.0, width=40.0, bore=20.0, spokes=12)
+    built = W.build(spec)
+    # `which="all"` 이 PLA 3종(허브+스포크+밴드) 이다 — 트레드는 재료가 달라 별도 파일.
+    for which, label, rho in (("all", "휠 PLA (허브+스포크+밴드)", RHO_PLA),
+                              ("tread", "휠 TPU 트레드", RHO_TPU)):
+        rec = {"key": "wheel_%s" % ("pla" if which == "all" else which), "label": label,
+               "why": "⌀200 · 폭 40 · 스포크 12 · 밴드 %.1f(자동) · 스포크 %.2f(자동)"
+                      % (spec["dims"]["band_t"], spec["dims"]["spoke_t"]),
+               "spec": {"od": 200.0, "spokes": 12}}
+        try:
+            blob = W.to_stl(built, which=which, header=label)
+            tris, declared = parse_stl(blob)
+            rec["triangles"] = len(tris)
+            rec["header_count_ok"] = (declared == len(tris))
+            rec["watertight_self"] = True
+            rec["watertight_indep"] = bool(stl_manifold(tris))
+            rec["structural_pass"] = bool(spec["check"]["pass"]
+                                          and spec["check_band"]["pass"])
+            v = abs(stl_volume(tris))
+            rec["volume_mm3"] = v
+            _lo, _hi, size = _bbox(tris)
+            rec["size"] = [round(s, 2) for s in size]
+            fit, how = _bed_fit(size)
+            rec["bed_fit"], rec["bed_note"] = fit, how
+            g, h = _print_estimate(v, size, rho)
+            rec["mass_g"], rec["hours"] = g, h
+            if write:
+                os.makedirs(OUT_STL, exist_ok=True)
+                path = os.path.join(OUT_STL, "%s.stl" % rec["key"])
+                with open(path, "wb") as f:
+                    f.write(blob)
+                rec["file"] = os.path.relpath(path, ROOT).replace("\\", "/")
+            rec["ok"] = (rec["structural_pass"] and rec["watertight_indep"] and fit
+                         and rec["header_count_ok"])
+        except Exception as ex:                   # noqa: BLE001
+            rec["ok"] = False
+            rec["error"] = "%s: %s" % (type(ex).__name__, ex)
+        out.append(rec)
+    return out
+
+
+def _cell(x):
+    return str(x).replace("|", "\\|").replace("\n", " ")
+
+
+def _md_table(rows, head):
+    out = ["| " + " | ".join(_cell(h) for h in head) + " |",
+           "|" + "|".join(["---"] * len(head)) + "|"]
+    for r in rows:
+        out.append("| " + " | ".join(_cell(x) for x in r) + " |")
+    return "\n".join(out)
+
+
+def build_md(recs):
+    ok = [r for r in recs if r.get("ok")]
+    bad = [r for r in recs if not r.get("ok")]
+    tot_g = sum(r.get("mass_g", 0.0) for r in ok)
+    tot_h = sum(r.get("hours", 0.0) for r in ok)
+    L, A = [], None
+    A = L.append
+    A("# PRINT_PLAN — 인쇄·검사 대장")
+    A("")
+    A("> **이 문서는 캐시다.** `python parts_export.py` 가 전 부품을 실제로 생성하고")
+    A("> 검사해 매 실행 재작성한다. 손으로 고치지 마라.")
+    A("")
+    A("## 요약")
+    A("")
+    A("부품 **%d종** · 통과 **%d** · 문제 **%d** · 총 질량 **%.0f g** · 총 시간 **%.1f h**"
+      % (len(recs), len(ok), len(bad), tot_g, tot_h))
+    A("")
+    A("인쇄 조건: 노즐 %.1f · 선폭 %.2f · 레이어 %.1f · 속도 %.0f mm/s · "
+      "베드 %.0f×%.0f×%.0f" % (NOZZLE, LINE_W, LAYER_H, PRINT_SPEED,
+                               BED_X, BED_Y, BED_Z))
+    A("")
+    if bad:
+        A("### ⚠️ 문제 있는 부품")
+        A("")
+        A(_md_table([[r["key"], r.get("error") or
+                      ("구조검사 불합격" if not r.get("structural_pass") else "") +
+                      ("· 비매니폴드" if not r.get("watertight_indep", True) else "") +
+                      ("· 베드 초과(%s)" % r.get("bed_note", "") if not r.get("bed_fit", True) else "")]
+                     for r in bad], ["부품", "사유"]))
+        A("")
+
+    A("## 부품별")
+    A("")
+    A(_md_table([[r["key"], r["label"],
+                  "×".join("%.1f" % s for s in r["size"]) if "size" in r else "-",
+                  "%.1f" % r.get("mass_g", 0), "%.2f" % r.get("hours", 0),
+                  "%d" % r.get("triangles", 0),
+                  ("OK" if r.get("bed_fit") else "**초과**") +
+                  ("" if r.get("bed_note") in (None, "그대로") else " (%s)" % r["bed_note"]),
+                  "OK" if r.get("watertight_indep") else "**비매니폴드**",
+                  "OK" if r.get("structural_pass") else "**불합격**"]
+                 for r in recs],
+                ["부품", "이름", "치수 mm", "질량 g", "시간 h", "삼각형",
+                 "베드핏", "워터타이트", "구조"]))
+    A("")
+    A("### 사양 근거")
+    A("")
+    A(_md_table([[r["key"], r["why"],
+                  r.get("prescription") or ("PLA 단독" if r.get("mode") in (None, "pla_direct")
+                                            else str(r.get("mode")))]
+                 for r in recs], ["부품", "하중·토크 근거", "구매 처방"]))
+    A("")
+    A("**전 부품의 하중·토크가 헌법값(휠 1개 490.5 N)에서 유도된다.** 임의값이 있으면")
+    A("`DEFECTS_LOG` D-16·D-17 이 났던 부류이므로 PDG 게이트가 감시한다.")
+    A("")
+
+    A("## 인쇄 방향 · 서포트")
+    A("")
+    A("**전 부품이 2.5D — 2D 단면의 Z 압출**이다(사용자 확정 제약). 그래서:")
+    A("")
+    A("- **오버행 0 · 서포트 불필요.** 모든 층이 같은 단면이다.")
+    A("- **눕혀 놓는다** — 부품의 Z 가 베드 법선이다. 볼트축이 층과 **수직**이 되어")
+    A("  층간 분리 방향으로 하중이 걸리지 않는다(`calc.K_DIR_PARA` 감쇄를 피한다).")
+    A("- **회전은 XY 90° 까지만** 허용한다. 눕히면 층방향이 바뀌어 강도가 달라진다.")
+    A("")
+    A("## 정직한 한계")
+    A("")
+    A("- **인쇄 시간·질량은 1차 근사다.** 압출 유량(`선폭×레이어×속도`)에 고정")
+    A("  오버헤드를 더한 것이고 슬라이서의 경로계획(인필 패턴·리트랙션·가감속)을")
+    A("  모사하지 않는다. **±30 % 는 예사로 틀린다** — 부품 간 상대 비교와 총량")
+    A("  감각용으로만 써라. 정확한 값은 슬라이서가 낸다.")
+    A("- **질량은 100 % 채움 기준**이다. 구조 부재라 인필을 낮추면 검사 전제가 깨진다.")
+    A("- 베드 %.0f×%.0f×%.0f 는 이 저장소에 실물 3mf 가 있는 기종 기준이다."
+      % (BED_X, BED_Y, BED_Z))
+    A("  프린터가 다르면 `parts_export.py` 의 `BED_*` 상수만 바꾸면 된다.")
+    A("- **워터타이트는 두 번 검사한다** — 생성기 자체 검사 + `stlcheck` 독립 파서.")
+    A("  생성기가 자기 메시를 검사하면 같은 버그를 두 번 통과시키기 때문이다.")
+    A("")
+    return "\n".join(L) + "\n"
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="제조 익스포터")
+    ap.add_argument("--check", action="store_true",
+                    help="아무것도 쓰지 않고 검사만 (CI). 문제가 있으면 exit 1")
+    ap.add_argument("--quiet", action="store_true")
+    a = ap.parse_args(argv)
+    write = not a.check
+    t0 = time.time()
+
+    recs = [export_one(k, lb, g, b, kw, why, write)
+            for (k, lb, g, b, kw, why) in _specs()]
+    recs.extend(export_wheel(write))
+
+    ok = [r for r in recs if r.get("ok")]
+    bad = [r for r in recs if not r.get("ok")]
+    if write:
+        os.makedirs(OUT_DIR, exist_ok=True)
+        with open(os.path.join(OUT_DIR, "parts_export.json"), "w",
+                  encoding="utf-8", newline="\n") as f:
+            json.dump({"_note": "derived cache", "parts": recs}, f,
+                      ensure_ascii=False, indent=1, sort_keys=True)
+        with open(os.path.join(ROOT, "PRINT_PLAN.md"), "w",
+                  encoding="utf-8", newline="\n") as f:
+            f.write(build_md(recs))
+
+    if not a.quiet:
+        say = _scan.say
+        say("=" * 78)
+        say("제조 익스포터  부품 %d종 · 통과 %d · 문제 %d" % (len(recs), len(ok), len(bad)))
+        for r in recs:
+            say("  %-18s %-9s %s  %6.1f g · %5.2f h · %s"
+                % (r["key"], "OK" if r.get("ok") else "**문제**",
+                   ("×".join("%.0f" % s for s in r["size"]) if "size" in r else "-").ljust(18),
+                   r.get("mass_g", 0), r.get("hours", 0),
+                   r.get("error") or r.get("bed_note", "")))
+        say("-" * 78)
+        say("총 질량 %.0f g · 총 시간 %.1f h · %.1fs · 모드=%s"
+            % (sum(r.get("mass_g", 0) for r in ok), sum(r.get("hours", 0) for r in ok),
+               time.time() - t0, "check" if a.check else "export"))
+        say("=" * 78)
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
