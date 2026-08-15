@@ -63,7 +63,7 @@ a{color:var(--accent)}
 <div class="card"><span class="k">휠 외경</span><span class="v">⌀200 mm</span><div class="why">사용자 확정값. 이 크기가 밴드 비율 문헌(⌀554~610)의 적용 범위 <b>밖</b>이라 구조 요구가 문헌 비율을 이긴다</div></div>
 <div class="card"><span class="k">하중</span><span class="v">490.5 N / 휠 1개</span><div class="why">질량 50 kg × 9.81 m/s². 프로젝트 헌법값 — `calc.py` <b>한 곳에서만</b> 선언한다</div></div>
 <div class="card"><span class="k">하중 형식</span><span class="v">Top-loader</span><div class="why">압축측 스포크는 좌굴하고 <b>인장측 스포크가 하중을 전단밴드로 전달</b>한다. 그래서 스포크를 두껍게 하는 것보다 밴드를 세우는 쪽이 효율적이다</div></div>
-<div class="card"><span class="k">스포크</span><span class="v">12개 · 두께 10.00 mm</span><div class="why">실효 분담 스포크 수는 <b>1.9~2.6 에 포화</b>한다(FEA 실측) — 스포크를 늘려도 비례해 나눠지지 않는다. 상한 1.9 로 막았다(D-25)</div></div>
+<div class="card"><span class="k">스포크</span><span class="v">12개 · 두께 13.30 mm</span><div class="why">실효 분담 스포크 수는 <b>1.9~2.6 에 포화</b>한다(FEA 실측) — 스포크를 늘려도 비례해 나눠지지 않는다. 상한 1.0 로 막았다(D-25)</div></div>
 <div class="card"><span class="k">전단밴드</span><span class="v">13.3 mm (외경의 6.7 %)</span><div class="why">문헌 3.0 % = 6.0 mm 를 <b>구조 요구가 넘어선다</b>. σ ∝ P·span/(w·t²) 이고 span ∝ r/n 이라 <b>작은 휠일수록 나쁘다</b>(D-11)</div></div>
 <div class="card"><span class="k">허브 / 자유경간</span><span class="v">45 % / 19.9 %</span><div class="why">US11179969B2 상한(≤ 50 %)과 M5 볼트원 하한 사이. 특허가 &quot;자유경간을 최대화하라&quot;고 해서 작은 쪽을 택했다 — 한때 55 % 였고 그건 특허 하한 15 % 를 <b>위반</b>했다(D-27)</div></div>
 <div class="card"><span class="k">지배 케이스</span><span class="v">범프(동하중)</span><div class="why">정지 수직하중 하나로 검사하던 때는 이게 안 보였다. 정지 490 N · 제동(건조) 608 N · 제동(습윤) 554 N · 선회 647 N · 제동+선회 동시 685 N · 연석·요철 981 N 중 최악(<b>연석·요철 981 N</b>)을 쓴다</div></div>
@@ -72,8 +72,8 @@ a{color:var(--accent)}
 <h2>② 판정</h2>
 <div class="tw"><table>
 <thead><tr><th>검사</th><th>값</th><th></th><th>기준</th></tr></thead>
-<tbody><tr><td>휠 국부응력</td><td class="n">9.95 / 10.0 MPa</td><td><span class="pill ok">통과</span></td><td class="why">크리프 한계 — 25 °C 3 h 무파단(Dogan 2022)</td></tr>
-<tr><td>휠 좌굴 안전율</td><td class="n">38.9 배</td><td><span class="pill ok">통과</span></td><td class="why">압축측 스포크. <b>압축</b> 탄성계수를 쓴다 — 인장값의 57 %</td></tr>
+<tbody><tr><td>휠 국부응력</td><td class="n">9.98 / 10.0 MPa</td><td><span class="pill ok">통과</span></td><td class="why">크리프 한계 — 25 °C 3 h 무파단(Dogan 2022)</td></tr>
+<tr><td>휠 좌굴 안전율</td><td class="n">68.6 배</td><td><span class="pill ok">통과</span></td><td class="why">압축측 스포크. <b>압축</b> 탄성계수를 쓴다 — 인장값의 57 %</td></tr>
 <tr><td>전단밴드 굽힘</td><td class="n">통과</td><td><span class="pill ok">통과</span></td><td class="why">접지가 스포크 <b>사이</b>일 때가 최악 — 단순지지 상한</td></tr>
 <tr><td>볼트 구멍 첨두 상한</td><td class="n">24.45 / 26.0 MPa</td><td><span class="pill ok">통과</span></td><td class="why">지압 ≤ 10 MPa + 계약 e/D ≥ 3 이면 전 볼트원 부품이 이 아래다(D-26)</td></tr></tbody></table></div>
 

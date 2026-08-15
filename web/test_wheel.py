@@ -191,10 +191,12 @@ yes(f"0.15 mm 얇게({t_auto - 0.15:.2f})하면 불합격 — 진짜 최소값",
 # 하중이 늘면 두께도 는다
 heavy = wheel.derive(od=200, width=40, bore=20, spokes=8, load=981.0)
 yes("하중 2배 → 스포크 두께 증가", heavy["dims"]["spoke_t"] > t_auto, "단조성")
-# 스포크가 많아지면 1개당 하중이 줄어 얇아진다
+# **스포크를 늘려도 두께가 안 준다** — 분담을 인정하지 않기 때문이다(D-33).
+# 예전에는 얇아졌는데, 그것은 `n_eff` 가 스포크 수에 비례한다는 가정 위에 있었고
+# 그 가정이 FEA 실측과 어긋났다.
 many = wheel.derive(od=200, width=40, bore=20, spokes=36, load=490.5)
-yes("스포크 36개 → 1개당 하중 감소 → 얇아짐",
-    many["dims"]["spoke_t"] < t_auto, "하중 분배")
+chk("스포크 36개여도 두께가 같다", many["dims"]["spoke_t"], t_auto, 1e-9, "mm",
+    "N_EFF_CAP = 1.0 — 하나가 전부 받는다고 본다")
 
 # 좌굴 손계산 대조: P_cr = π²EI/(kL)², 압축 E 사용
 sec = calc.section_props("rect", [t_auto, 40])
@@ -443,9 +445,10 @@ chk("n_eff 는 N_EFF_CAP 으로 제한된다 (36개, 40° 면 4.0 이지만)",
     wheel.N_EFF_CAP, 1e-12, "개", "FEA 실측 포화 상한 — D-25")
 yes("캡이 없었으면 4.0 이었다", abs(36 * 40 / 360 - 4.0) < 1e-12,
     "가정은 스포크 수에 비례한다")
-yes("스포크가 적으면 캡이 안 걸린다",
-    wheel.derive(od=200, width=40, bore=20, spokes=12)["load"]["n_eff"] < wheel.N_EFF_CAP,
-    "12개면 1.333 — 캡보다 작다")
+yes("캡은 **항상** 걸린다 (스포크 수와 무관)",
+    all(wheel.derive(od=200, width=40, bore=20, spokes=n)["load"]["n_eff"]
+        == wheel.N_EFF_CAP for n in (6, 12, 24, 48)),
+    "1.0 은 이론 하한이라 어떤 제원에서도 비보수가 아니다 — D-33")
 chk("n_eff 하한 1.0 (스포크 3개, 접지 40°)",
     wheel.derive(od=300, width=40, bore=20, spokes=3, load=490.5)["load"]["n_eff"],
     1.0, 1e-12, "개", "1개 미만은 물리적으로 없다")
@@ -557,15 +560,16 @@ chk("두께 2배 → 축강성 2배 (A ∝ t)", st_thick["k_spoke"] / st9["k_spo
 # ── 최악판 ───────────────────────────────────────────────────────────
 chk("최악판 하중 = 설계하중 전체", s9["check_worst"]["load"],
     490.5 * calc.DYN_FACTOR, 1e-9, "N", "n_eff = 1")
-yes("통상 판정은 통과하는데 최악판은 무너진다 (정직하게 둘 다 낸다)",
-    s9["check"]["pass"] and not s9["check_worst"]["pass"],
-    f"최악 σ {s9['check_worst']['sigma_local']:.1f} MPa")
+# **최악판이 통상 판정과 같아졌다** — `check_worst` 는 원래 "n_eff = 1" 판이고
+# 이제 설계 자체가 그 기준이다(D-33). 둘이 갈리면 그게 결함이다.
+chk("최악판 = 통상 판정 (설계 기준이 최악판이 됐다)",
+    s9["check_worst"]["sigma_local"], s9["check"]["sigma_local"], 1e-9, "MPa",
+    "N_EFF_CAP = 1.0")
 
 sw9 = wheel.derive(od=200, width=40, bore=20, spokes=16, load=490.5, size_for_worst=True)
 yes("최악판으로 사이징하면 최악판도 통과한다", sw9["check_worst"]["pass"], "옵션")
-yes("최악판 사이징은 더 두껍다",
-    sw9["dims"]["spoke_t"] > d9["spoke_t"],
-    f"{d9['spoke_t']:.1f} → {sw9['dims']['spoke_t']:.1f} mm")
+chk("최악판 사이징도 같은 두께", sw9["dims"]["spoke_t"], d9["spoke_t"],
+    1e-9, "mm", "이미 최악판으로 사이징하고 있다")
 # 최악판 두께는 스포크 수와 무관하다 (하중이 항상 전량이므로)
 tw = [wheel.derive(od=200, width=40, bore=20, spokes=n, load=490.5,
                    size_for_worst=True)["dims"]["spoke_t"] for n in (8, 16, 24)]
@@ -606,12 +610,12 @@ yes("스윕 결과 길이가 전부 일치",
         ("spoke_t", "mass", "sigma", "sf_buckle", "delta_t", "n_eff", "sigma_worst")),
     "형식")
 yes("스포크 수는 정수로 나온다", all(float(v).is_integer() for v in sw["x"]), "int 플래그")
-yes("스포크가 늘면 두께가 준다 (1개당 하중 감소)",
-    sw["spoke_t"][0] > sw["spoke_t"][-1],
-    f"{sw['spoke_t'][0]:.1f} → {sw['spoke_t'][-1]:.1f} mm")
-yes("그런데 최악판 응력은 오히려 는다 (얇아지므로)",
-    sw["sigma_worst"][0] < sw["sigma_worst"][-1],
-    f"{sw['sigma_worst'][0]:.1f} → {sw['sigma_worst'][-1]:.1f} MPa — 스포크를 늘리는 게 항상 낫지는 않다")
+yes("스포크가 늘어도 두께가 평탄하다",
+    abs(sw["spoke_t"][0] - sw["spoke_t"][-1]) < 1e-9,
+    f"{sw['spoke_t'][0]:.1f} → {sw['spoke_t'][-1]:.1f} mm — 분담 미인정(D-33)")
+yes("따라서 최악판 응력도 평탄하다",
+    abs(sw["sigma_worst"][0] - sw["sigma_worst"][-1]) < 1e-9,
+    f"{sw['sigma_worst'][0]:.1f} MPa — 스포크 수는 밴드 쪽으로만 효과가 있다")
 yes("n_eff 는 스포크 수에 비례해 단조 증가",
     all(sw["n_eff"][i] <= sw["n_eff"][i + 1] for i in range(len(sw["n_eff"]) - 1)), "정의")
 
@@ -1088,14 +1092,15 @@ yes("조합 응력이 범프보다 작다",
                    spokes=40)["check_cases"]["per_case"]["bump"]["sigma_total"],
     "n=40 에서도")
 # 메커니즘 자체는 유효하다 — 다만 교차가 **설계 범위 밖**에서 일어난다.
-# 두께를 강제로 1.5 mm 까지 낮추면 조합이 이긴다(자동 사이징은 7.0 mm 를 낸다).
-_thin = wheel.derive(od=200.0, width=40.0, bore=20.0, spokes=40, spoke_t=1.5)
-yes("t=1.5 mm 로 강제하면 조합이 지배한다 (메커니즘은 실재)",
+# 두께를 강제로 1.2 mm 까지 낮추면 조합이 이긴다. 교차 두께가 1.5 → 1.2 로
+# 내려간 것은 분담 미인정으로 스포크 하중이 커져 범프항이 더 오래 이기기 때문이다.
+_thin = wheel.derive(od=200.0, width=40.0, bore=20.0, spokes=40, spoke_t=1.2)
+yes("t=1.2 mm 로 강제하면 조합이 지배한다 (메커니즘은 실재)",
     _thin["check_cases"]["worst_key"] == "combined",
     "σ_torque ∝ 1/t² · σ_vertical ∝ 1/t")
 _auto = wheel.derive(od=200.0, width=40.0, bore=20.0, spokes=40)["dims"]["spoke_t"]
-yes("교차는 설계 범위 밖이다", _auto > 3.0 * 1.5,
-    f"자동 사이징 {_auto:.1f} mm ≫ 교차 두께 1.5 mm")
+yes("교차는 설계 범위 밖이다", _auto > 3.0 * 1.2,
+    f"자동 사이징 {_auto:.1f} mm ≫ 교차 두께 1.2 mm")
 
 # FEA 교차검증 — 폐형식이 **보수측**인가 (이 주장이 사이징의 근거다)
 _c = calc.load_cases()["cases"]["combined"]

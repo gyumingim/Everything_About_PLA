@@ -52,9 +52,9 @@
    "sha256": "72f77f767131682fce1633124247ec511ff4fe07db93110fbfb19da5de221f64"
   },
   "out/wheel_pla.stl": {
-   "bytes": 314484,
+   "bytes": 343284,
    "generator": "parts_export.py",
-   "sha256": "484c8967b8d86990a230f4e85baf5018de31b321823b1b96e0e1aac3573270de"
+   "sha256": "3ba372ad65f69f486969456a12db899004a322417c56d9234a2a4e7e39d4ed82"
   },
   "out/wheel_tread.stl": {
    "bytes": 40084,

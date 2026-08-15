@@ -223,10 +223,10 @@
    "bed_note": "그대로",
    "file": "out/wheel_pla.stl",
    "header_count_ok": true,
-   "hours": 12.812807399396563,
+   "hours": 14.01530063378312,
    "key": "wheel_pla",
    "label": "휠 PLA (허브+스포크+밴드)",
-   "mass_g": 958.3992134792252,
+   "mass_g": 1048.5804340906918,
    "ok": true,
    "size": [
     196.0,
@@ -238,11 +238,11 @@
     "spokes": 12
    },
    "structural_pass": true,
-   "triangles": 6288,
-   "volume_mm3": 772902.5915155042,
+   "triangles": 6864,
+   "volume_mm3": 845629.3823312031,
    "watertight_indep": true,
    "watertight_self": true,
-   "why": "⌀200 · 폭 40 · 스포크 12 · 밴드 13.3(자동) · 스포크 10.00(자동)"
+   "why": "⌀200 · 폭 40 · 스포크 12 · 밴드 13.3(자동) · 스포크 13.30(자동)"
   },
   {
    "bed_fit": true,
@@ -268,7 +268,7 @@
    "volume_mm3": 57102.94563825324,
    "watertight_indep": true,
    "watertight_self": true,
-   "why": "⌀200 · 폭 40 · 스포크 12 · 밴드 13.3(자동) · 스포크 10.00(자동)"
+   "why": "⌀200 · 폭 40 · 스포크 12 · 밴드 13.3(자동) · 스포크 13.30(자동)"
   }
  ]
 }

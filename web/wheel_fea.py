@@ -218,8 +218,30 @@ def worst_phase(n_phase=17, **kw):
                     "n_eff": r["n_eff_fea"], "f_max": r["f_max"], "res": r})
     worst = max(out, key=lambda x: x["sigma_gov"])
     best = min(out, key=lambda x: x["sigma_gov"])
+
+    # ⚠️ **`worst["n_eff"]` 를 지배 분담수로 쓰지 마라.**
+    #
+    # `worst` 는 **σ_gov 가 최대인 위상**이다. 그런데 σ_gov 는 거의 항상 밴드가
+    # 지배하고, 밴드 응력이 최대인 위상은 접지가 스포크 **사이**(phase 0.5)일 때다.
+    # 바로 그 위상에서 스포크 축력은 **최소**이므로 `n_eff` 는 **최대**가 된다.
+    #
+    # 실측(⌀200·폭40·490.5 N, 위상 0→0.5→1):
+    #   스포크 12: n_eff  1.15 1.19 1.32 1.55 **1.95** 1.55 1.32 1.19 1.15
+    #                     ↑ 설계를 지배하는 값        ↑ worst["n_eff"] 가 주는 값
+    #
+    # D-25 가 `N_EFF_CAP = 1.9` 를 잡을 때 이 표의 **1.95 쪽**을 읽었다.
+    # 설계에 필요한 것은 **위상 최소**다 — `p_spoke = load/n_eff` 이므로 n_eff 가
+    # 작을수록 스포크 하중이 크고, 그것이 최악이다. D-33.
+    n_eff_min = min(x["n_eff"] for x in out)
+    n_eff_at_worst_sigma = worst["n_eff"]
     return {"worst": worst, "best": best, "sweep": out,
-            "sigma_ratio": worst["sigma_gov"] / max(1e-12, best["sigma_gov"])}
+            "n_eff_min": n_eff_min,
+            "n_eff_at_worst_sigma": n_eff_at_worst_sigma,
+            "n_eff_phase": min(out, key=lambda x: x["n_eff"])["phase"],
+            "sigma_ratio": worst["sigma_gov"] / max(1e-12, best["sigma_gov"]),
+            "note": "설계용 분담수는 **n_eff_min** 이다. worst['n_eff'] 는 "
+                    "σ 최대 위상의 값이고 그 위상은 스포크 하중이 가장 가벼운 "
+                    "곳이다 — 그것을 쓰면 비보수다(D-33)"}
 
 
 def spoke_torque_hand(geom, tangential, r_out):
