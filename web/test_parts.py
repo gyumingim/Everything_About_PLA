@@ -718,6 +718,67 @@ yes("뷰어 HTML 이 외부 호스트를 참조하지 않는다",
 yes("뷰어가 자체 STL 파서를 갖는다", "function parseSTL" in _vjs,
     "파이썬 파서와 독립 구현")
 
+head("§한 장 요약 — 스테일이 못 오게 (2026-08-15 신설, W6-V2)")
+# 요약 문서일수록 스테일이 빨리 오고, **요약이라서 아무도 대조하지 않는다.**
+# HANDOFF 가 "검증 607건"을 여덟 곳에 박은 채 실제로는 802 였던 일이 있다(D-23).
+# 그래서 이 페이지는 손으로 쓰지 않고 매 실행 재생성하며, 아래가 그 확인이다.
+import json as _json                                            # noqa: E402
+import onepager as OP                                           # noqa: E402
+
+_r = OP.render()
+_page = OP.OUT.read_text(encoding="utf-8")
+_req = _json.loads(OP.REQ.read_text(encoding="utf-8"))["requirements"]
+
+yes("자리표시자가 남지 않는다", "__" not in _page.replace("__", "", 0)
+    or not any(k in _page for k in ("__CSS__", "__CARDS__", "__VROWS__",
+                                    "__LROWS__", "__OROWS__")),
+    "render() 가 남은 자리표시자에 예외를 던진다")
+yes("외부 호스트를 참조하지 않는다",
+    "http://" not in _page and "https://" not in _page,
+    "자족 페이지 — 뷰어와 같은 규칙")
+
+# ── 숫자가 살아 있는가 ──────────────────────────────────────────────────
+_nv = sum(1 for r in _req if r["status"] == "verified")
+yes(f"검증된 요구 수 {_nv} 가 페이지에 있다", f">{_nv}<" in _page,
+    "requirements.json 에서 직접 센다")
+yes("설계하중이 페이지에 있다", f"{calc.DESIGN_LOAD_N:.1f} N" in _page,
+    f"{calc.DESIGN_LOAD_N:.1f} — calc 단일 선언에서 온다")
+yes("허브 비율이 페이지에 있다",
+    f"{_W.HUB_RATIO * 100:.0f} %" in _page, f"{_W.HUB_RATIO}")
+
+# ── ③ 정직한 한계가 **빠짐없이** 실리는가 ────────────────────────────────
+# 이게 이 페이지의 존재 이유다. 통과한 것만 보이는 요약은 위험하다.
+_not_ok = [r for r in _req if r["status"] != "verified"]
+chk("한계 항목 수 = 미검증 요구 수", float(_r["limits"]), float(len(_not_ok)),
+    0, "건", "하나라도 빠지면 요약이 거짓말을 한다")
+for _r0 in _not_ok:
+    yes(f"한계에 {_r0['id']} 가 실린다", _r0["id"] in _page, _r0["status"])
+yes("영구 공백(실물 시험)이 실린다",
+    any(r["status"] == "permanent-gap" and r["id"] in _page for r in _req),
+    "돈이 없어 못 하는 항목 — 채운 것처럼 보이면 안 된다")
+yes("실물 시험을 안 했다고 페이지가 직접 말한다",
+    "실물 시험은 하지 않았습니다" in _page, "각주가 아니라 본문에")
+
+# ── 미해결 결함이 DEFECTS_LOG 와 일치하는가 ─────────────────────────────
+_opens = OP.open_defects()
+_raw = OP.DEFECTS.read_text(encoding="utf-8")
+_n_open = sum(1 for ln in _raw.splitlines()
+              if ln.startswith("## D-") and "**OPEN**" in ln)
+chk("미해결 결함 수 = 로그의 OPEN 수", float(len(_opens)), float(_n_open), 0, "건",
+    "CLOSED 로 바꾸면 자동으로 빠진다 — 손으로 관리하지 않는다")
+for _id, _t in _opens:
+    yes(f"{_id} 가 페이지에 실린다", _id in _page, _t[:34])
+
+# ── 판정이 실제 검사 결과인가 ───────────────────────────────────────────
+_sp = _W.derive(load=calc.DESIGN_LOAD_N, **OP.WHEEL_KW)
+yes("판정 전체 통과가 실제 휠 검사와 일치",
+    _r["all_pass"] == (_sp["check"]["pass"] and _sp["check_band"]["pass"]
+                       and calc.hole_peak_bound(ed_min=3.0)["pass"]),
+    "페이지가 통과를 자기가 정하지 않는다")
+yes("페이지가 대표하는 제원 = 익스포터 제원",
+    OP.WHEEL_KW["od"] == 200.0 and OP.WHEEL_KW["spokes"] == 12,
+    "다르면 인쇄물과 다른 물건을 설명하게 된다")
+
 sections.dump("test_parts")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

@@ -3,6 +3,7 @@
   "desc": "BOM · 조립 순서서 — 부품 스펙에서 유도(구매목록·너트·조임토크·구멍보정)",
   "fastener_kinds": 8,
   "fasteners": 222,
+  "onepager_all_pass": true,
   "result": "PASS",
   "script": "bom.py",
   "total_g": 6080.1,
@@ -51,17 +52,17 @@
   "exit": 0,
   "result": "PASS",
   "script": "web/pdg/gate.py",
-  "wall_ms": 7430
+  "wall_ms": 7513
  },
  "gate:regen": {
   "anchors_unknown": 0,
-  "anchors_updated": 0,
+  "anchors_updated": 5,
   "artifacts_listed": 12,
   "artifacts_present": 12,
   "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
   "result": "PASS",
   "script": "regen.py",
-  "wall_ms": 86403
+  "wall_ms": 81542
  },
  "suite:test_calc": {
   "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
@@ -286,7 +287,7 @@
   "passed": 69,
   "result": "PASS",
   "script": "web/test_fea.py",
-  "wall_ms": 37048
+  "wall_ms": 37196
  },
  "suite:test_fea§1  축력 — δ = P·L/(A·E)": {
   "desc": "1  축력 — δ = P·L/(A·E)",
@@ -391,10 +392,10 @@
   "desc": "부품 8종 · TPU 트레드",
   "exit": 0,
   "failed": 0,
-  "passed": 203,
+  "passed": 222,
   "result": "PASS",
   "script": "web/test_parts.py",
-  "wall_ms": 1374
+  "wall_ms": 1399
  },
  "suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산": {
   "desc": "1. 휠 허브 커플러 — D컷 지압 손계산",
@@ -531,6 +532,15 @@
   "section_of": "suite:test_parts",
   "wall_ms": null
  },
+ "suite:test_parts§한 장 요약 — 스테일이 못 오게 (2026-08-15 신설, W6-V2)": {
+  "desc": "한 장 요약 — 스테일이 못 오게 (2026-08-15 신설, W6-V2)",
+  "failed": 0,
+  "passed": 19,
+  "result": "PASS",
+  "script": "web/test_parts.py",
+  "section_of": "suite:test_parts",
+  "wall_ms": null
+ },
  "suite:test_parts§헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16)": {
   "desc": "헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16)",
   "failed": 0,
@@ -547,7 +557,7 @@
   "passed": 310,
   "result": "PASS",
   "script": "web/test_wheel.py",
-  "wall_ms": 23108
+  "wall_ms": 21429
  },
  "suite:test_wheel§1. 메시 프리미티브 — 해석해 대조": {
   "desc": "1. 메시 프리미티브 — 해석해 대조",

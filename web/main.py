@@ -389,6 +389,17 @@ def viewer_page() -> FileResponse:
     return FileResponse(STATIC / "viewer.html")
 
 
+@app.get("/onepager", include_in_schema=False)
+def onepager_page() -> FileResponse:
+    """한 장 요약. `onepager.py` 가 `regen.py` 안에서 매 실행 재생성한다 —
+    이 라우트는 그 결과를 낼 뿐 아무것도 계산하지 않는다."""
+    f = STATIC / "onepager.html"
+    if not f.exists():
+        raise HTTPException(status_code=503,
+                            detail="아직 생성되지 않았다 — `python regen.py` 를 돌려라")
+    return FileResponse(f)
+
+
 @app.get("/api/parts-export", tags=["data"])
 def parts_export_report() -> dict:
     """`parts_export.py` 의 마지막 실행 결과. **캐시를 읽을 뿐 생성하지 않는다.**

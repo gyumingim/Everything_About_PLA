@@ -104,6 +104,13 @@
   "result": "PASS",
   "script": "web/test_parts.py"
  },
+ "suite:test_parts§한 장 요약 — 스테일이 못 오게 (2026-08-15 신설, W6-V2)": {
+  "desc": "한 장 요약 — 스테일이 못 오게 (2026-08-15 신설, W6-V2)",
+  "failed": 0,
+  "passed": 19,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ },
  "suite:test_parts§헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16)": {
   "desc": "헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16)",
   "failed": 0,

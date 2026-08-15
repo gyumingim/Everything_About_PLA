@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한 장 요약 — 인쇄 전에 이것만</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>body{margin:0;font-family:var(--f-body);background:var(--bg);color:var(--ink)}
+.wrap{max-width:78ch;margin:0 auto;padding:34px 20px 80px}
+h1{font-size:27px;letter-spacing:-.02em;margin:0 0 6px}
+h2{font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);
+   margin:38px 0 12px;font-weight:650}
+.eyebrow{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.11em;
+   text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.lede{color:var(--ink-2);font-size:14.5px;line-height:1.72;margin:0 0 4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+   padding:13px 15px;margin:9px 0;box-shadow:var(--shadow)}
+.k{font-weight:650;font-size:14.5px}
+.v{font-family:var(--f-mono);font-size:13.5px;color:var(--accent);margin-left:9px}
+.why{color:var(--ink-2);font-size:13px;line-height:1.68;margin-top:5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:9px;
+   margin:14px 0}
+.stat{background:var(--surface-2);border-radius:var(--r);padding:11px 13px;
+   text-align:center}
+.stat b{display:block;font-size:23px;font-family:var(--f-mono);letter-spacing:-.02em}
+.stat span{font-size:11.5px;color:var(--ink-2)}
+.ok b{color:var(--cool)} .warnc b{color:var(--warn)} .badc b{color:var(--crit)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0}
+th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);
+   vertical-align:top}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3)}
+td.n{font-family:var(--f-mono);white-space:nowrap}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;
+   font-weight:650;white-space:nowrap}
+.pill.ok{background:var(--cool-soft);color:var(--cool)}
+.pill.bad{background:var(--crit-soft);color:var(--crit)}
+.pill.gap{background:var(--crit-soft);color:var(--crit)}
+.pill.risk{background:var(--warn-soft);color:var(--warn)}
+.pill.open{background:var(--accent-soft);color:var(--accent)}
+.lim{border-left:3px solid var(--warn);padding:10px 14px;margin:9px 0;
+   background:var(--surface);border-radius:0 var(--r) var(--r) 0}
+.lim.gap{border-left-color:var(--crit)}
+.lim code{font-family:var(--f-mono);font-size:12.5px;color:var(--ink-2)}
+.foot{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);
+   font-size:12.5px;color:var(--ink-3);line-height:1.75}
+a{color:var(--accent)}
+</style></head><body><div class="wrap">
+
+<p class="eyebrow">자동 생성 · 손으로 고치지 마십시오</p>
+<h1>한 장 요약</h1>
+<p class="lede">인쇄 전에 한 페이지만 읽는다면 이것입니다. 모든 숫자는
+<b>매 실행 데이터에서 다시 뽑습니다</b> — 이 문서에 값을 손으로 적어 두지
+않습니다. 요약 문서일수록 스테일이 빨리 오고, 요약이라서 아무도 대조하지
+않기 때문입니다.</p>
+
+<div class="grid">
+  <div class="stat ok"><b>31</b><span>요구 검증됨</span></div>
+  <div class="stat warnc"><b>2</b><span>위험 수용</span></div>
+  <div class="stat warnc"><b>2</b><span>미해결</span></div>
+  <div class="stat badc"><b>1</b><span>영구 공백</span></div>
+</div>
+
+<h2>① 결정카드 — 지금 인쇄하면 나오는 물건</h2>
+<div class="card"><span class="k">휠 외경</span><span class="v">⌀200 mm</span><div class="why">사용자 확정값. 이 크기가 밴드 비율 문헌(⌀554~610)의 적용 범위 <b>밖</b>이라 구조 요구가 문헌 비율을 이긴다</div></div>
+<div class="card"><span class="k">하중</span><span class="v">490.5 N / 휠 1개</span><div class="why">질량 50 kg × 9.81 m/s². 프로젝트 헌법값 — `calc.py` <b>한 곳에서만</b> 선언한다</div></div>
+<div class="card"><span class="k">하중 형식</span><span class="v">Top-loader</span><div class="why">압축측 스포크는 좌굴하고 <b>인장측 스포크가 하중을 전단밴드로 전달</b>한다. 그래서 스포크를 두껍게 하는 것보다 밴드를 세우는 쪽이 효율적이다</div></div>
+<div class="card"><span class="k">스포크</span><span class="v">12개 · 두께 10.00 mm</span><div class="why">실효 분담 스포크 수는 <b>1.9~2.6 에 포화</b>한다(FEA 실측) — 스포크를 늘려도 비례해 나눠지지 않는다. 상한 1.9 로 막았다(D-25)</div></div>
+<div class="card"><span class="k">전단밴드</span><span class="v">13.3 mm (외경의 6.7 %)</span><div class="why">문헌 3.0 % = 6.0 mm 를 <b>구조 요구가 넘어선다</b>. σ ∝ P·span/(w·t²) 이고 span ∝ r/n 이라 <b>작은 휠일수록 나쁘다</b>(D-11)</div></div>
+<div class="card"><span class="k">허브 / 자유경간</span><span class="v">45 % / 19.9 %</span><div class="why">US11179969B2 상한(≤ 50 %)과 M5 볼트원 하한 사이. 특허가 &quot;자유경간을 최대화하라&quot;고 해서 작은 쪽을 택했다 — 한때 55 % 였고 그건 특허 하한 15 % 를 <b>위반</b>했다(D-27)</div></div>
+<div class="card"><span class="k">지배 케이스</span><span class="v">범프(동하중)</span><div class="why">정지 수직하중 하나로 검사하던 때는 이게 안 보였다. 정지 490 N · 제동(건조) 608 N · 제동(습윤) 554 N · 선회 647 N · 제동+선회 동시 685 N · 연석·요철 981 N 중 최악(<b>연석·요철 981 N</b>)을 쓴다</div></div>
+<div class="card"><span class="k">구동 토크 상한</span><span class="v">11.77 N·m</span><div class="why">모터가 아니라 <b>노면 마찰</b>이 정하는 물리 천장 T = μ·N·r. 이보다 큰 토크는 바퀴가 헛도는 것으로 끝난다(D-17)</div></div>
+
+<h2>② 판정</h2>
+<div class="tw"><table>
+<thead><tr><th>검사</th><th>값</th><th></th><th>기준</th></tr></thead>
+<tbody><tr><td>휠 국부응력</td><td class="n">9.95 / 10.0 MPa</td><td><span class="pill ok">통과</span></td><td class="why">크리프 한계 — 25 °C 3 h 무파단(Dogan 2022)</td></tr>
+<tr><td>휠 좌굴 안전율</td><td class="n">38.9 배</td><td><span class="pill ok">통과</span></td><td class="why">압축측 스포크. <b>압축</b> 탄성계수를 쓴다 — 인장값의 57 %</td></tr>
+<tr><td>전단밴드 굽힘</td><td class="n">통과</td><td><span class="pill ok">통과</span></td><td class="why">접지가 스포크 <b>사이</b>일 때가 최악 — 단순지지 상한</td></tr>
+<tr><td>볼트 구멍 첨두 상한</td><td class="n">20.21 / 26.0 MPa</td><td><span class="pill ok">통과</span></td><td class="why">지압 ≤ 10 MPa + 계약 e/D ≥ 3 이면 전 볼트원 부품이 이 아래다(D-26)</td></tr></tbody></table></div>
+
+<h2>③ 정직한 한계 — 못 채운 칸</h2>
+<p class="lede">통과한 것만 보이는 요약은 위험합니다. 아래는 <b>채워지지
+않았고 이 저장소가 채울 수 없는</b> 항목입니다.</p>
+<div class="lim gap"><span class="pill gap">영구 공백</span> <code>req~physical-test~1</code><div class="why">50 kg 정하중 시제품 시험은 수행되지 않으며, 앞으로도 수행되지 않는다.</div><div class="why"><b>채울 수 없는 영구 공백이다.</b> 어떤 산출물도 이것을 대체한다고 주장하지 않는다. 이 저장소가 할 수 있는 최대치는 &#x27;문헌 + 계산 + (자체) FEA 로 근거를 대는 것&#x27;이며, 그것은 검증(validation)이 아니라 해석(analysis)이다. &#x27;시제품 시험하세요&#x27;를 다시 제안하지 마라 — 사용자는 이미 못 한다고 답했다.</div></div>
+<div class="lim "><span class="pill risk">위험 수용</span> <code>req~brake-friction~1</code><div class="why">제동 설계에 쓰는 TPU 미끄럼 마찰계수는 건조 0.24 / 습윤 0.13 이다.</div><div class="why"><b>상대면이 다르다.</b> 확보한 실측은 TPU 대 강이고 실제는 실내 바닥(콘크리트·에폭시·목재·비닐)이다. 그 조합의 실측은 <b>여전히 0건</b>이며 가장 근접한 논문은 403 으로 접근 실패했다. 위험 수용 근거: 확보된 값이 프로젝트 코드값과 같은 범위라 최소한 낙관값은 아니다.</div></div>
+<div class="lim "><span class="pill risk">위험 수용</span> <code>req~build-orientation~1</code><div class="why">볼트축이 층과 평행한 구성의 감쇄계수는 0.241 이다. 문헌 3편이 갈리며 <b>최악값을 채택한다.</b></div><div class="why"><b>이 값을 0.640 이나 0.925 로 &#x27;정정&#x27;하면 설계가 2.7~3.8배 비보수해진다.</b> 조건이 더 유리한 출처로 갈아타지 마라. 위험 수용 근거: 최악값을 썼으므로 방향이 안전하다. 다만 <b>0.241 은 인장 데이터에서 빌린 값이고 지압 실측이 아니다</b> — 코드가 그 사실을 화면에 고지한다. 인필 100 % vs 30 % 조건 차이가 산포의 일부만 설명한다.</div></div>
+<div class="lim "><span class="pill open">미해결</span> <code>req~tpu-tread-heat~1</code><div class="why">TPU 트레드의 이력발열이 PLA 밴드로 전도돼 Tg 판정선(60 °C)을 넘지 않아야 한다.</div><div class="why">2026-08-15 에 <b>첫 정량 앵커</b>(FDM TPU 격자 tanδ 0.18–0.20 @1 Hz)를 확보했다. 그러나 측정 주파수 0.1–10 Hz vs 실제 주행 수십 Hz 의 <b>불일치가 미해결</b>이고, 95A 경도 데이터는 여전히 0건이다. Goodrich flexometer(ASTM D623) TPU 데이터는 부재 확정.</div></div>
+<div class="lim "><span class="pill open">미해결</span> <code>req~lateral-overturn~1</code><div class="why">선회 횡력이 만드는 전복 모멘트(T = F·R_wheel)를 부품 검사에 반영한다.</div><div class="why"><b>정량화는 됐고 의도적으로 멈췄다.</b> 전복 모멘트가 너클을 어느 축으로 굽히는지(또는 비트는지)는 <b>조립 기하</b>(스터브 액슬 돌출·너클 자세·휠 오프셋)가 정하는데, <b>조립은 사용자 담당</b>이라 이 저장소에 그 기하가 없다. 기하를 가정하면 그럴듯한 공식이 나오지만 근거가 없다 — D-16(245.25)·D-17(1000.0)이 정확히 그런 값들이었다. <b>모르는 것을 아는 것처럼 만드는 것이 가장 비싼 실수</b>다. 사용자가 제원을 확정하면 `check_knuckle` 에 세 번째 성분을 추가한다. ⚠️ 너클 두께 51.5 mm 는 수직·제동 기준이므로 <b>전복 모멘트가 들어가면 더 두꺼워진다</b> — HANDOFF §9-0 ① &#x27;PLA 로 계속 갈 것인가&#x27; 결정에 영향.</div></div>
+
+<h2>미해결 결함</h2>
+<div class="tw"><table>
+<thead><tr><th>번호</th><th>내용</th></tr></thead><tbody><tr><td class="n">D-2026-0815-05</td><td>크리프 외삽을 &quot;하한값&quot;이라 부른 것이 근거 없었다</td></tr>
+<tr><td class="n">D-2026-0815-08</td><td>유일한 래스터각 정량표가 탄소섬유 복합재다</td></tr>
+<tr><td class="n">D-2026-0815-24</td><td>부품에 선회 횡력의 전복 모멘트가 안 들어간다</td></tr></tbody></table></div>
+
+<div class="foot">
+근거·계산은 <a href="/">계산기</a>, 부품 형상은 <a href="/viewer">STL 뷰어</a>,
+전체 이력은 <code>DEFECTS_LOG.md</code> · <code>VALIDATION.md</code> 에 있습니다.<br>
+<b>실물 시험은 하지 않았습니다.</b> 전부 문헌과 계산입니다 — 그 사실이 위 ③ 의
+첫 항목입니다.
+</div>
+
+</div></body></html>

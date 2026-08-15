@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한 장 요약 — 인쇄 전에 이것만</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>__CSS__</style></head><body><div class="wrap">
+
+<p class="eyebrow">자동 생성 · 손으로 고치지 마십시오</p>
+<h1>한 장 요약</h1>
+<p class="lede">인쇄 전에 한 페이지만 읽는다면 이것입니다. 모든 숫자는
+<b>매 실행 데이터에서 다시 뽑습니다</b> — 이 문서에 값을 손으로 적어 두지
+않습니다. 요약 문서일수록 스테일이 빨리 오고, 요약이라서 아무도 대조하지
+않기 때문입니다.</p>
+
+<div class="grid">
+  <div class="stat ok"><b>__NOK__</b><span>요구 검증됨</span></div>
+  <div class="stat warnc"><b>__NRISK__</b><span>위험 수용</span></div>
+  <div class="stat warnc"><b>__NOPEN__</b><span>미해결</span></div>
+  <div class="stat badc"><b>__NGAP__</b><span>영구 공백</span></div>
+</div>
+
+<h2>① 결정카드 — 지금 인쇄하면 나오는 물건</h2>
+__CARDS__
+
+<h2>② 판정</h2>
+<div class="tw"><table>
+<thead><tr><th>검사</th><th>값</th><th></th><th>기준</th></tr></thead>
+<tbody>__VROWS__</tbody></table></div>
+
+<h2>③ 정직한 한계 — 못 채운 칸</h2>
+<p class="lede">통과한 것만 보이는 요약은 위험합니다. 아래는 <b>채워지지
+않았고 이 저장소가 채울 수 없는</b> 항목입니다.</p>
+__LROWS__
+
+<h2>미해결 결함</h2>
+<div class="tw"><table>
+<thead><tr><th>번호</th><th>내용</th></tr></thead><tbody>__OROWS__</tbody></table></div>
+
+<div class="foot">
+근거·계산은 <a href="/">계산기</a>, 부품 형상은 <a href="/viewer">STL 뷰어</a>,
+전체 이력은 <code>DEFECTS_LOG.md</code> · <code>VALIDATION.md</code> 에 있습니다.<br>
+<b>실물 시험은 하지 않았습니다.</b> 전부 문헌과 계산입니다 — 그 사실이 위 ③ 의
+첫 항목입니다.
+</div>
+
+</div></body></html>

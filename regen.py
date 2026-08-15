@@ -344,6 +344,14 @@ def main(argv=None):
         say("  앵커 전부 최신 (%d개 fact)" % len(facts))
 
 
+    # 한 장 요약 — 요구 상태·미해결 결함이 바뀌면 자동으로 따라온다.
+    import onepager as _op                        # noqa: E402
+    _1p = _op.render()
+    say("  한 장 요약 %s (%.1f KB) · 결정 %d · 한계 %d · 미해결 결함 %d"
+        % (_1p["path"].name, _1p["bytes"] / 1024, _1p["decisions"],
+           _1p["limits"], _1p["open_defects"]))
+    runs["gate:bom"]["onepager_all_pass"] = _1p["all_pass"]
+
     say("[7/9] 계수 대장")
     import coefficients as _coef                   # noqa: E402 — 경로 삽입 후
     _g = _scan.scan()
