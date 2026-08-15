@@ -409,6 +409,30 @@ def derive(od: float, width: float, bore: float, spokes: int,
         geom.append(f"밴드에서 이웃 스포크와 {-gap_band:.1f} mm 겹친다")
     if fillet * 2 > spoke_len:
         geom.append("필렛이 스포크 길이의 절반을 넘어 직선 구간이 없다")
+
+    # 자유경간이 특허 청구항 하한(외경의 15 %)에 못 미치는가 (D-35).
+    #
+    # `interfaces.contracts` 가 이 경계를 계약으로 갖고 있지만 **조립 단계**라
+    # regen 은 배포 제원 한 점에서만 본다. 그런데 생성기의 **선언 스윕 범위**
+    # (`SWEEP_PARAMS`: 스포크 4~48 · 폭 15~100 · 외경 100~500 · 하중 100~1500)
+    # 안에서 **360조합 중 48건이 위반**한다 — 계약이 통과하는 한 점에서만
+    # 확인되고 있었던 것이다(D-31 의 F2 와 같은 부류).
+    #
+    # 원인은 밴드다. 구조 요구 σ ∝ P·span/(w·t²) 이고 span ∝ r/n 이라
+    # **스포크가 적고 하중이 크면 밴드가 반경을 다 먹는다.**
+    # 실측(⌀120 · 폭20 · 981 N · 스포크 4): 밴드가 외경의 **26.3 %**,
+    # 허브 45 % 와 합쳐 자유경간이 **0.2 %** 만 남는다.
+    #
+    # 지렛대는 **스포크 수**다 — span ∝ r/n 이므로 스포크를 늘리면 밴드가 얇아진다.
+    _span_frac = spoke_len / od if od else 0.0
+    if _span_frac < 0.15:
+        geom.append(
+            "자유경간이 외경의 %.1f %% 뿐이다 — US11179969B2 청구항 하한 15 %% 미달. "
+            "밴드가 %.1f %%(구조 요구), 허브가 %.0f %% 를 쓴다. "
+            "스포크 표면변형률은 경간의 **제곱에 반비례**하므로 이 제원은 "
+            "스포크 균열에 취약하다. **스포크 수를 늘려라** — 밴드 요구가 "
+            "span ∝ r/n 으로 줄어 경간이 회복된다 (D-35)"
+            % (100 * _span_frac, 100 * band_t / od, 100 * 2 * r_hub / od))
     # 특허 형상 규칙 — 우리는 폭 전체를 스포크로 쓴다. 두 규칙 다 벗어난다
     w_over_t = width / spoke_t if spoke_t else float("inf")
     if not (45 <= w_over_t <= 55):
@@ -1028,3 +1052,53 @@ def outline(spec: dict, n_ring: int = 180) -> dict:
         sp.append({"x": [p[0] for p in poly] + [poly[0][0]],
                    "y": [p[1] for p in poly] + [poly[0][1]]})
     return {"rings": rings, "spokes": sp, "r_max": d["r_out"]}
+
+
+# 자유경간 계약을 감시할 격자. **선언 스윕 범위(`SWEEP_PARAMS`)를 대표**하도록
+# 고정한다 — 고정이라야 위반 건수를 검사로 못 박을 수 있다.
+SPAN_DOMAIN_OD = (120.0, 150.0, 200.0, 250.0, 300.0, 400.0, 500.0, 610.0)
+SPAN_DOMAIN_W = (20.0, 40.0, 80.0)
+SPAN_DOMAIN_P = (245.0, 490.5, 981.0)
+SPAN_DOMAIN_N = (4, 6, 12, 24, 48)
+
+# 현재 위반 건수. **줄이는 방향으로만 갱신하라** — 늘면 설계 가능 영역이
+# 좁아졌다는 뜻이고, 그건 대개 다른 값을 고치다 생긴 부작용이다(D-35).
+SPAN_DOMAIN_BASELINE = 48
+
+
+def free_span_domain(min_frac=0.15):
+    """선언 스윕 범위에서 **자유경간 계약이 깨지는 조합**을 센다.
+
+    계약(`interfaces.contracts`)은 배포 제원 한 점에서만 판정된다. 그런데
+    생성기는 훨씬 넓은 범위를 받는다 — 그 안에서 계약이 어디까지 성립하는지
+    **아무도 안 보고 있었다**(D-35). 여기서 격자로 훑어 건수를 고정한다.
+
+    위반이 0 이 아닌 것은 결함이 아니다 — 스포크가 적고 하중이 크면 밴드가
+    반경을 다 먹는 것은 **물리**다. 결함은 그것을 **모르고 있던 것**이고,
+    조용히 **늘어나는 것**이다. 그래서 건수를 기준선으로 박는다."""
+    bad, total, worst = [], 0, (2.0, None)
+    for od in SPAN_DOMAIN_OD:
+        for wd in SPAN_DOMAIN_W:
+            for P in SPAN_DOMAIN_P:
+                for n in SPAN_DOMAIN_N:
+                    try:
+                        d = derive(od=od, width=wd, bore=20.0, spokes=n,
+                                   load=P)["dims"]
+                    except (ValueError, ZeroDivisionError):
+                        continue
+                    total += 1
+                    f = d["spoke_len"] / od
+                    if f < min_frac:
+                        bad.append({"od": od, "width": wd, "load": P,
+                                    "spokes": n, "span_frac": f})
+                        if f < worst[0]:
+                            worst = (f, (od, wd, P, n))
+    return {"violations": len(bad), "total": total, "rows": bad,
+            "worst_frac": worst[0] if worst[1] else None,
+            "worst_at": worst[1], "baseline": SPAN_DOMAIN_BASELINE,
+            "grew": len(bad) > SPAN_DOMAIN_BASELINE,
+            "why": ("%d/%d 조합이 자유경간 %.0f %% 미달 (최악 %.2f %% @ "
+                    "⌀%.0f·폭%.0f·%.0f N·스포크%d)"
+                    % (len(bad), total, 100 * min_frac,
+                       100 * worst[0], *worst[1]) if worst[1]
+                    else "0/%d — 전 범위 충족" % total)}

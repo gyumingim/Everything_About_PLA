@@ -104,6 +104,13 @@
   "result": "PASS",
   "script": "web/test_wheel.py"
  },
+ "suite:test_wheel§계약이 통과하는 한 점에서만 확인되고 있었다 (2026-08-16, D-35)": {
+  "desc": "계약이 통과하는 한 점에서만 확인되고 있었다 (2026-08-16, D-35)",
+  "failed": 0,
+  "passed": 9,
+  "result": "PASS",
+  "script": "web/test_wheel.py"
+ },
  "suite:test_wheel§밴드 굽힘 — 접지가 스포크 사이일 때 (2026-08-15 신설, D-11)": {
   "desc": "밴드 굽힘 — 접지가 스포크 사이일 때 (2026-08-15 신설, D-11)",
   "failed": 0,
@@ -114,7 +121,7 @@
  "suite:test_wheel§접선 하중경로 — 제동·선회의 토크가 스포크를 굽힌다 (2026-08-15 신설, D-15)": {
   "desc": "접선 하중경로 — 제동·선회의 토크가 스포크를 굽힌다 (2026-08-15 신설, D-15)",
   "failed": 0,
-  "passed": 20,
+  "passed": 21,
   "result": "PASS",
   "script": "web/test_wheel.py"
  },

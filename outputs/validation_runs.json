@@ -14,17 +14,17 @@
    "규격": 73,
    "근거없음": 11,
    "문헌": 14,
-   "미분류": 77,
+   "미분류": 78,
    "없음": 2,
    "유도": 4,
    "주의": 18
   },
-  "coefficients": 199,
+  "coefficients": 200,
   "desc": "계수 대장 — 근거등급 분포 (COEFFICIENTS.md)",
   "no_basis": 13,
   "result": "PASS",
   "script": "coefficients.py",
-  "tables": 24,
+  "tables": 28,
   "with_caution": 31
  },
  "gate:interfaces": {
@@ -37,6 +37,7 @@
   "ok": 9,
   "result": "PASS",
   "script": "web/interfaces.py",
+  "span_domain_ok": true,
   "superposition_envelops": true
  },
  "gate:parts_export": {
@@ -53,7 +54,7 @@
   "exit": 0,
   "result": "PASS",
   "script": "web/pdg/gate.py",
-  "wall_ms": 8497
+  "wall_ms": 8983
  },
  "gate:regen": {
   "anchors_unknown": 0,
@@ -63,7 +64,7 @@
   "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
   "result": "PASS",
   "script": "regen.py",
-  "wall_ms": 116257
+  "wall_ms": 145597
  },
  "suite:test_calc": {
   "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
@@ -297,7 +298,7 @@
   "passed": 75,
   "result": "PASS",
   "script": "web/test_fea.py",
-  "wall_ms": 60447
+  "wall_ms": 95831
  },
  "suite:test_fea§1  축력 — δ = P·L/(A·E)": {
   "desc": "1  축력 — δ = P·L/(A·E)",
@@ -405,7 +406,7 @@
   "passed": 228,
   "result": "PASS",
   "script": "web/test_parts.py",
-  "wall_ms": 1425
+  "wall_ms": 1397
  },
  "suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산": {
   "desc": "1. 휠 허브 커플러 — D컷 지압 손계산",
@@ -573,10 +574,10 @@
   "desc": "메시·판·변환·휠 생성기",
   "exit": 0,
   "failed": 0,
-  "passed": 320,
+  "passed": 330,
   "result": "PASS",
   "script": "web/test_wheel.py",
-  "wall_ms": 16844
+  "wall_ms": 11033
  },
  "suite:test_wheel§1. 메시 프리미티브 — 해석해 대조": {
   "desc": "1. 메시 프리미티브 — 해석해 대조",
@@ -713,6 +714,15 @@
   "section_of": "suite:test_wheel",
   "wall_ms": null
  },
+ "suite:test_wheel§계약이 통과하는 한 점에서만 확인되고 있었다 (2026-08-16, D-35)": {
+  "desc": "계약이 통과하는 한 점에서만 확인되고 있었다 (2026-08-16, D-35)",
+  "failed": 0,
+  "passed": 9,
+  "result": "PASS",
+  "script": "web/test_wheel.py",
+  "section_of": "suite:test_wheel",
+  "wall_ms": null
+ },
  "suite:test_wheel§밴드 굽힘 — 접지가 스포크 사이일 때 (2026-08-15 신설, D-11)": {
   "desc": "밴드 굽힘 — 접지가 스포크 사이일 때 (2026-08-15 신설, D-11)",
   "failed": 0,
@@ -725,7 +735,7 @@
  "suite:test_wheel§접선 하중경로 — 제동·선회의 토크가 스포크를 굽힌다 (2026-08-15 신설, D-15)": {
   "desc": "접선 하중경로 — 제동·선회의 토크가 스포크를 굽힌다 (2026-08-15 신설, D-15)",
   "failed": 0,
-  "passed": 20,
+  "passed": 21,
   "result": "PASS",
   "script": "web/test_wheel.py",
   "section_of": "suite:test_wheel",

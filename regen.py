@@ -317,6 +317,15 @@ def main(argv=None):
     if not _bd["pass"]:
         runs["gate:interfaces"]["result"] = "FAIL"
 
+    # 자유경간 계약이 **선언 스윕 범위 전체**에서 어디까지 성립하는가 (D-35).
+    # 계약 자체는 배포 제원 한 점에서만 판정된다 — 그 한 점은 통과한다.
+    _sd = _wh.free_span_domain()
+    say("  자유경간 도메인: " + _sd["why"] + " · 기준선 %d%s"
+        % (_sd["baseline"], "  **증가**" if _sd["grew"] else ""))
+    runs["gate:interfaces"]["span_domain_ok"] = not _sd["grew"]
+    if _sd["grew"]:
+        runs["gate:interfaces"]["result"] = "FAIL"
+
     say("[5/9] BOM · 조립 순서서")
     import bom as _bom                             # noqa: E402
     _items = _bom._collect()

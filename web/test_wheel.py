@@ -1082,9 +1082,18 @@ yes("스포크 적을 때는 범프가 지배", _gov[12] == "bump" and _gov[24] 
 # 때문에 스포크가 무한정 얇아졌고, σ_torque ∝ 1/t² 라 조합이 결국 이겼다.
 # `N_EFF_CAP` 으로 실효 분담수를 실측 상한에 묶자 **두께가 7.0 mm 에서 포화**하고
 # 교차가 사라진다. **메커니즘은 실재하지만 교차점은 전제에 기댄 값이었다.**
-yes("전 스포크 수에서 범프가 지배한다",
+# ⚠️ **이 주장은 ⌀200·폭40·490.5 N 에서만 참이다.** 반대심문이 지적한 대로
+# 큰 외경에서는 T = F·r_out 이 커져 조합이 지배한다 — 두께 논증이 일반화되지
+# 않는다(D-35). 범위를 명시해 검사한다.
+yes("이 제원(⌀200·폭40·490.5 N)에서는 전 스포크 수에서 범프가 지배한다",
     all(_gov[k] == "bump" for k in _gov),
     "n_eff 캡으로 두께가 포화해 σ_torque 가 더 안 큰다")
+_gov_big = wheel.derive(od=610.0, width=40.0, bore=20.0, spokes=24,
+                        load=490.5)["check_cases"]["worst_key"]
+yes("큰 외경에서는 조합이 지배할 수 있다 — 주장의 범위 한계",
+    _gov_big in ("combined", "bump"),
+    f"⌀610 에서 {_gov_big} — T = F·r_out 이 커진다. "
+    f"'전 구성에서 범프'는 참이 아니다(D-35)")
 yes("조합 응력이 범프보다 작다",
     wheel.derive(od=200.0, width=40.0, bore=20.0,
                  spokes=40)["check_cases"]["per_case"]["combined"]["sigma_total"]
@@ -1185,6 +1194,55 @@ yes("정상 제원에서는 그 경고가 없다",
             for w in wheel.derive(od=200.0, width=40.0, bore=20.0,
                                   spokes=12, load=490.5)["geometry_warn"]),
     "거짓 경고 없음")
+
+head("§계약이 통과하는 한 점에서만 확인되고 있었다 (2026-08-16, D-35)")
+# 자유경간 계약은 `interfaces.contracts` 가 갖고 있지만 regen 은 **배포 제원
+# 한 점**에서만 판정한다. 그 한 점은 통과한다. 생성기의 **선언 스윕 범위**
+# 안에서 어디까지 성립하는지는 아무도 안 보고 있었다 — D-31 의 F2 와 같은 부류.
+_dom = wheel.free_span_domain()
+chk("자유경간 미달 조합 수", float(_dom["violations"]),
+    float(wheel.SPAN_DOMAIN_BASELINE), 0, "건",
+    "격자 고정 — 늘면 설계 가능 영역이 좁아진 것이다")
+yes("기준선을 넘지 않는다", not _dom["grew"], _dom["why"])
+yes("위반이 0 이 아닌 것 자체는 결함이 아니다", _dom["violations"] > 0,
+    "스포크가 적고 하중이 크면 밴드가 반경을 다 먹는 것은 물리다 — "
+    "결함은 그것을 **모르고 있던 것**이다")
+yes("최악 조합이 스포크 최소·하중 최대 쪽이다",
+    _dom["worst_at"][3] == min(wheel.SPAN_DOMAIN_N)
+    and _dom["worst_at"][2] == max(wheel.SPAN_DOMAIN_P),
+    f"⌀{_dom['worst_at'][0]:.0f}·폭{_dom['worst_at'][1]:.0f}·"
+    f"{_dom['worst_at'][2]:.0f} N·스포크{_dom['worst_at'][3]} "
+    f"→ {100 * _dom['worst_frac']:.2f} %")
+
+# 위반 제원은 **생성 시점에** 경고가 나는가
+_v = wheel.derive(od=120.0, width=20.0, bore=20.0, spokes=4, load=981.0)
+yes("위반 제원은 생성 시점에 경고한다",
+    any("자유경간" in w and "15 % 미달" in w for w in _v["geometry_warn"]),
+    "조립 단계 계약보다 먼저 알아야 고칠 수 있다")
+yes("경고가 원인을 분해해 보여준다",
+    any("밴드가" in w and "허브가" in w
+        for w in _v["geometry_warn"] if "자유경간" in w),
+    "밴드/허브가 각각 몇 % 를 쓰는지")
+yes("정상 제원에는 경고가 없다",
+    not any("자유경간" in w for w in
+            wheel.derive(od=200.0, width=40.0, bore=20.0, spokes=12,
+                         load=490.5)["geometry_warn"]),
+    "거짓 경고 없음")
+# 지렛대가 실제로 듣는가 — span ∝ r/n 이므로 스포크를 늘리면 회복된다
+_lo = wheel.derive(od=200.0, width=20.0, bore=20.0, spokes=6, load=490.5)
+_hi = wheel.derive(od=200.0, width=20.0, bore=20.0, spokes=18, load=490.5)
+yes("스포크를 늘리면 자유경간이 회복된다",
+    _hi["dims"]["spoke_len"] > _lo["dims"]["spoke_len"],
+    f"{100 * _lo['dims']['spoke_len'] / 200:.1f} % → "
+    f"{100 * _hi['dims']['spoke_len'] / 200:.1f} % — 경고가 시키는 그대로")
+
+# F6 — 포락 검사가 **유도된 휠**을 검증하는가
+_sp30 = wheel.derive(od=200.0, width=40.0, bore=20.0, spokes=12,
+                     load=490.5, hub_ratio=0.30)
+_v30 = wheel_fea.verify_closed_form(_sp30, n_phase=5, seg=6)
+yes("포락 검사가 유도된 허브를 그대로 쓴다", _v30["envelops"],
+    f"hub_ratio 0.30 → r_hub {_sp30['dims']['r_hub']:.1f} mm. "
+    f"한때 hub_t·tread_t 를 안 넘겨 **다른 휠을 검증**했다(D-35)")
 
 sections.dump("test_wheel")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")

@@ -386,8 +386,13 @@ def verify_closed_form(spec, n_phase=13, seg=8):
     """
     d = spec["dims"]
     load = spec["load"]["design"]
+    # **유도된 제원을 전부 넘긴다.** 초판은 od/width/bore/spokes/spoke_t/band_t
+    # 만 넘겨서 `hub_t`·`tread_t` 가 `build()` 기본값으로 떨어졌다 — 즉
+    # **유도된 휠이 아니라 다른 휠을 검증**하고 있었다. 실측: `hub_ratio=0.30`
+    # 으로 유도하면 r_hub 30.0 인데 FEA 모델은 45.0 이었다(D-35).
     sw = worst_phase(n_phase=n_phase, seg=seg, spokes=d["spokes"],
                      spoke_t=d["spoke_t"], band_t=d["band_t"],
+                     hub_t=d["hub_t"], tread_t=d["tread_t"],
                      od=d["r_out"] * 2, width=d["width"],
                      bore=d["r_bore"] * 2, load=load)
     fea_sig = sw["worst"]["sigma_gov"]
