@@ -93,7 +93,7 @@
  "suite:test_wheel§8. 2026-08-13 정정 — 약축 굽힘 · n_eff 연속 · 문헌 비율": {
   "desc": "8. 2026-08-13 정정 — 약축 굽힘 · n_eff 연속 · 문헌 비율",
   "failed": 0,
-  "passed": 40,
+  "passed": 41,
   "result": "PASS",
   "script": "web/test_wheel.py"
  },

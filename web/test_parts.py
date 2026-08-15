@@ -462,10 +462,19 @@ chk("유효 수직하중", s9["loads"]["W_eff"], 490.5, 1e-9, "N", "245.25 × 2"
 chk("제동력 = μ·W·dyn", s9["loads"]["F_brake"], 0.57 * 245.25 * 2, 1e-9, "N", "tpu.MU_DEMAND")
 t9 = s9["dims"]["thickness"]
 hn9 = s9["check"]["h_net"]
-chk("약축 굽힘 = W·arm/S_weak", c9["sigma_weak"],
-    490.5 * 40 / (hn9 * t9 ** 2 / 6), 1e-9, "MPa", "손계산")
-chk("강축 굽힘 = F·arm/S_strong", c9["sigma_strong"],
-    s9["loads"]["F_brake"] * 40 / (t9 * hn9 ** 2 / 6), 1e-9, "MPa", "손계산")
+# **깊은 부재 보정이 곱해진다** — 이 외팔보는 L/h 가 1 근처다(D-37).
+_fw9 = calc.deep_beam_factor(40.0, t9)          # 약축 깊이 = 두께
+_fb9 = calc.deep_beam_factor(40.0, s9["dims"]["height"])   # 강축 깊이 = 높이
+chk("약축 굽힘 = W·arm/S_weak × 깊은부재보정", c9["sigma_weak"],
+    490.5 * 40 / (hn9 * t9 ** 2 / 6) * _fw9, 1e-9, "MPa", "손계산")
+chk("강축 굽힘 = F·arm/S_strong × 깊은부재보정", c9["sigma_strong"],
+    s9["loads"]["F_brake"] * 40 / (t9 * hn9 ** 2 / 6) * _fb9, 1e-9, "MPa", "손계산")
+# 더 **깊은** 쪽(L/h 가 작은 쪽)이 보정이 크다 — 그게 이 보정의 정의다.
+_lw9, _lb9 = 40.0 / t9, 40.0 / s9["dims"]["height"]
+yes("L/h 가 작은 쪽의 보정이 크다", (_fw9 > _fb9) == (_lw9 < _lb9),
+    f"약축 L/h {_lw9:.2f}→{_fw9:.4f} · 강축 {_lb9:.2f}→{_fb9:.4f}")
+yes("둘 다 1 보다 크다 (깊은 부재)", _fw9 > 1.0 and _fb9 > 1.0,
+    "L/h 가 10 을 넘으면 1.0 이 된다")
 yes("약축이 강축보다 크다 (눕혀 출력의 대가)",
     c9["sigma_weak"] > c9["sigma_strong"],
     f"{c9['sigma_weak']:.2f} vs {c9['sigma_strong']:.2f} — 수직하중이 두께를 정한다")
@@ -791,7 +800,10 @@ yes("ILSS 기준을 쓴다", abs(_il["limit"] - calc.ILSS) < 1e-12,
     f"{calc.ILSS} MPa — Reverte 2020, ASTM D2344")
 # 손계산 대조: τ = 1.5·V/(h_net·t), V = 수직하중만(제동 전단은 층면이 아니다)
 _c = _kn["check"]
-_V = _c["sigma_weak"] * _c["S_weak"] / _kn["dims"]["arm"]
+# 보정이 곱해져 있으므로 나눠서 되돌린다 — 층간전단은 전단력이지 굽힘이 아니다
+_V = (_c["sigma_weak"] / calc.deep_beam_factor(_kn["dims"]["arm"],
+                                               _kn["dims"]["thickness"])
+      * _c["S_weak"] / _kn["dims"]["arm"])
 chk("τ = 1.5·V/A 손계산", _il["value"],
     1.5 * _V / (_c["h_net"] * _kn["dims"]["thickness"]), 1e-9, "MPa", "직사각 단면")
 yes("합력이 아니라 수직하중만 쓴다", _V < _c["R_kingpin"],

@@ -709,12 +709,18 @@ def check_spoke(thick: float, length: float, width: float, p: float,
     else:
         kt_tension = kt_bending = 3.0
         kt_note = "필렛 없음 — 직각 모서리 Kt 3.0 가정 (근거없음)"
-    sig_local = direct * kt_tension + sig_bend * kt_bending
+    # 깊은 부재 보정 — 스포크는 L/h ≈ 3 이다(D-37).
+    _f_deep = calc.deep_beam_factor(length, c_min * 2.0)
+    sig_local = (direct * kt_tension + sig_bend * kt_bending) * _f_deep
 
     # 크리프 처짐 — 응력 모델과 **정합**시킨다.
     # 일정 모멘트 M 이 걸린 외팔보:  δ = M·L²/(2·E·I)   (곡률 M/EI 가 일정 → 원호)
     E = mat["E"]
-    delta_el = Mb * length ** 2 / (2 * E * I_min) if I_min else float("inf")
+    # **전단변형을 더한다.** 스포크는 L/h ≈ 3 이라 보이론 처짐이 9 % 낮다
+    # (Timoshenko, 직사각 k=1.2). 교과서 해라 보정이 아니라 항의 추가다(D-37).
+    _f_shear = calc.shear_deflection_factor(length, c_min * 2.0)
+    delta_el = (Mb * length ** 2 / (2 * E * I_min) * _f_shear
+                if I_min else float("inf"))
     cr = calc.creep_deflection(delta_el, hours, aging, sigma=sig_local)
 
     lim = calc.limits(sig_local, mat["ts"])

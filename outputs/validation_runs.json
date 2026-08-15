@@ -6,8 +6,8 @@
   "onepager_all_pass": true,
   "result": "PASS",
   "script": "bom.py",
-  "total_g": 6445.4,
-  "total_h": 86.97
+  "total_g": 6476.0,
+  "total_h": 87.38
  },
  "gate:coefficients": {
   "by_grade": {
@@ -24,7 +24,7 @@
   "no_basis": 13,
   "result": "PASS",
   "script": "coefficients.py",
-  "tables": 28,
+  "tables": 29,
   "with_caution": 31
  },
  "gate:interfaces": {
@@ -42,8 +42,8 @@
  },
  "gate:parts_export": {
   "desc": "제조 익스포터 — STL 생성 + 워터타이트(독립 파서) + 베드핏 + 구조검사",
-  "hours": 26.13,
-  "mass_g": 1933.3,
+  "hours": 26.26,
+  "mass_g": 1943.0,
   "ok": 10,
   "parts": 10,
   "result": "PASS",
@@ -54,17 +54,17 @@
   "exit": 0,
   "result": "PASS",
   "script": "web/pdg/gate.py",
-  "wall_ms": 13154
+  "wall_ms": 9216
  },
  "gate:regen": {
   "anchors_unknown": 0,
-  "anchors_updated": 5,
+  "anchors_updated": 9,
   "artifacts_listed": 12,
   "artifacts_present": 12,
   "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
   "result": "PASS",
   "script": "regen.py",
-  "wall_ms": 141533
+  "wall_ms": 110122
  },
  "suite:test_calc": {
   "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
@@ -73,7 +73,7 @@
   "passed": 319,
   "result": "PASS",
   "script": "web/test_calc.py",
-  "wall_ms": 167
+  "wall_ms": 172
  },
  "suite:test_calc§1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84": {
   "desc": "1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84",
@@ -307,7 +307,7 @@
   "passed": 75,
   "result": "PASS",
   "script": "web/test_fea.py",
-  "wall_ms": 87054
+  "wall_ms": 60215
  },
  "suite:test_fea§1  축력 — δ = P·L/(A·E)": {
   "desc": "1  축력 — δ = P·L/(A·E)",
@@ -412,10 +412,10 @@
   "desc": "부품 8종 · TPU 트레드",
   "exit": 0,
   "failed": 0,
-  "passed": 228,
+  "passed": 230,
   "result": "PASS",
   "script": "web/test_parts.py",
-  "wall_ms": 1388
+  "wall_ms": 1389
  },
  "suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산": {
   "desc": "1. 휠 허브 커플러 — D컷 지압 손계산",
@@ -519,7 +519,7 @@
  "suite:test_parts§9. 조향 너클 — 약축이 지배한다": {
   "desc": "9. 조향 너클 — 약축이 지배한다",
   "failed": 0,
-  "passed": 11,
+  "passed": 13,
   "result": "PASS",
   "script": "web/test_parts.py",
   "section_of": "suite:test_parts",
@@ -583,10 +583,10 @@
   "desc": "메시·판·변환·휠 생성기",
   "exit": 0,
   "failed": 0,
-  "passed": 333,
+  "passed": 334,
   "result": "PASS",
   "script": "web/test_wheel.py",
-  "wall_ms": 10690
+  "wall_ms": 10994
  },
  "suite:test_wheel§1. 메시 프리미티브 — 해석해 대조": {
   "desc": "1. 메시 프리미티브 — 해석해 대조",
@@ -708,7 +708,7 @@
  "suite:test_wheel§8. 2026-08-13 정정 — 약축 굽힘 · n_eff 연속 · 문헌 비율": {
   "desc": "8. 2026-08-13 정정 — 약축 굽힘 · n_eff 연속 · 문헌 비율",
   "failed": 0,
-  "passed": 40,
+  "passed": 41,
   "result": "PASS",
   "script": "web/test_wheel.py",
   "section_of": "suite:test_wheel",

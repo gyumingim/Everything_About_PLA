@@ -9,7 +9,7 @@
 
 | 노드 | 수 | 엣지 | 수 |
 |---|---|---|---|
-| const (모듈수준 UPPER 대입) | 127 | defines (module→const) | 127 |
+| const (모듈수준 UPPER 대입) | 128 | defines (module→const) | 128 |
 | module (web/*.py, 테스트 제외) | 12 | member_of (const→quantity) | 15 |
 | req (requirements.json) | 36 | retires (quantity→폐기값) | 4 |
 | check (checks + result_probe) | 73 | verifies (req→check) | 49 |
@@ -17,11 +17,11 @@
 | doc (스캔한 .md) | 20 | ran (check→validation_runs) | 72 |
 | fact (문서 앵커 유도값) | 12 | artifact (매니페스트 / 실재) | 12 / 7 |
 
-정적평가 커버리지 **96.1%** (122/127) — `ast.literal_eval` 단독 91.3% 대비 +4.7%p. 그중 수치 스칼라 67개.
+정적평가 커버리지 **96.1%** (123/128) — `ast.literal_eval` 단독 91.4% 대비 +4.7%p. 그중 수치 스칼라 67개.
 
-실행 6.760s (파싱 0.913s + 평가 0.003s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 4.636s (파싱 0.661s + 평가 0.002s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `4080a6b78a7a20e4ecdb6d32cc66c93c1bf628c474dc390a17d43585effd89d3`
+`content_sha256` = `f9873c169e70092921e60d0eec4e861db79c567aca1ec54ec2668cd673b159d8`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라
@@ -51,8 +51,8 @@
 
 | fact | 유도값 | 출처 |
 |---|---|---|
-| bom.total_g | 6445 | `run:gate:bom.total_g` |
-| bom.total_h | 87.0 | `run:gate:bom.total_h` |
+| bom.total_g | 6476 | `run:gate:bom.total_g` |
+| bom.total_h | 87.4 | `run:gate:bom.total_h` |
 | design.load_n | 490.5 | `const:calc.DESIGN_LOAD_N` |
 | design.mass_kg | 50 | `const:calc.DESIGN_MASS_KG` |
 | pla.E_compressive | 1370.2 | `const:data.E_COMPRESSIVE` |
@@ -60,9 +60,9 @@
 | pla.creep_limit | 10 | `const:data.CREEP#limit` |
 | tests.calc | 319 | `run:suite:test_calc.passed` |
 | tests.fea | 75 | `run:suite:test_fea.passed` |
-| tests.parts | 228 | `run:suite:test_parts.passed` |
-| tests.total | 955 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
-| tests.wheel | 333 | `run:suite:test_wheel.passed` |
+| tests.parts | 230 | `run:suite:test_parts.passed` |
+| tests.total | 958 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
+| tests.wheel | 334 | `run:suite:test_wheel.passed` |
 
 ## 위반 상세 (파일::라인)
 

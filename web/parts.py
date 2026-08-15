@@ -1191,8 +1191,15 @@ def check_knuckle(W, F_brake, arm, height, thickness,
     M_b = F_brake * arm
     S_weak = h_net * thickness ** 2 / 6.0
     S_strong = thickness * h_net ** 2 / 6.0
-    sig_w = M_w / S_weak
-    sig_b = M_b / S_strong
+    # **깊은 부재 보정** — 이 외팔보는 L/h 가 1 근처라 보이론이 성립하는
+    # 영역이 아니다(D-37). 약축은 두께가, 강축은 높이가 단면 깊이다.
+    #   arm 40 / 두께 52.1 → L/h 0.77 → ×1.056
+    #   arm 40 / 높이 40   → L/h 1.00 → ×1.033
+    # 자체 평면응력 CST 실측이고, L/h=10 에서 1.004 가 나와 방법이 검증된다.
+    f_deep_w = calc.deep_beam_factor(arm, thickness)
+    f_deep_b = calc.deep_beam_factor(arm, height)
+    sig_w = M_w / S_weak * f_deep_w
+    sig_b = M_b / S_strong * f_deep_b
     sig_sum = sig_w + sig_b
 
     R_king = math.hypot(W, F_brake)              # 킹핀 반력 합력
@@ -1319,6 +1326,9 @@ def check_knuckle(W, F_brake, arm, height, thickness,
     if not sized:
         # 끝하중 외팔보: δ = W·L³/(3EI). (한때 일정모멘트 공식 ÷2 를 잘못 써서
         # 1.5배 과대였다 — 보수 방향이었지만 공식이 틀린 건 틀린 거다)
+        # 전단변형 포함(Timoshenko) — 이 외팔보는 L/h < 1 이라
+        # 전단이 굽힘보다 크다. 보이론만 쓰면 처짐이 절반 이하다(D-37).
+        _f_sh = calc.shear_deflection_factor(arm, thickness)
         I_wk = h_net * thickness ** 3 / 12
         cr = calc.creep_deflection(
             W * arm ** 3 / (3 * calc.material(100, 3)["E"] * I_wk),

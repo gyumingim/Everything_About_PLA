@@ -79,7 +79,7 @@
  "suite:test_parts§9. 조향 너클 — 약축이 지배한다": {
   "desc": "9. 조향 너클 — 약축이 지배한다",
   "failed": 0,
-  "passed": 11,
+  "passed": 13,
   "result": "PASS",
   "script": "web/test_parts.py"
  },

@@ -1665,3 +1665,66 @@ def column_critical(E: float, I: float, L: float, end: str, A: float,
                 P_cr=sig * A, P_cr_euler=eb["P_cr"],
                 slenderness_transition=lam_c, mode=mode,
                 euler_valid=(lam >= lam_c), sigma_y=sy, why=why)
+
+
+# ── 깊은 부재 — 보이론이 성립하지 않는 형상 (2026-08-16 신설, D-37) ────────
+#
+# 오일러-베르누이는 **전단변형을 무시**한다. L/h ≳ 10 에서만 타당한데,
+# 이 저장소의 부재는 전부 그 밖이다:
+#
+#   너클 외팔보  arm 40 / 두께 52.1 → L/h **0.77**   (약축)
+#                arm 40 / 높이 40   → L/h **1.00**   (강축)
+#   휠 스포크    39.7 / 13.3        → L/h **2.98**
+#   스티어링 암  60 / 14            → L/h **4.29**
+#
+# **처짐**은 교과서 해가 있다(Timoshenko). 직사각 단면 전단계수 k=1.2:
+#
+#     δ_total/δ_bend = 1 + 0.6·(1+ν)·(h/L)²
+#
+# L/h=1·ν=0.36 이면 **1.82배** — 보이론이 처짐을 45 % 과소평가한다.
+#
+# **응력**은 해석해가 없어 자체 평면응력 CST 로 쟀다. 뿌리 고정단 인공물을
+# 피해 0.35L 지점에서, 메시 2종으로:
+#
+#     L/h      0.77   1.00   2.00   3.00   10.0
+#     σ_FEA/σ_보 1.056  1.033  1.019  1.014  1.004
+#                                            ↑ 보이론이 맞는 영역 — 방법 검증
+#
+# 초판 측정은 뿌리에서 성긴 메시로 재 **1.17~1.24** 가 나왔다. 그것은 대부분
+# **고정단 모서리 특이점**이었다 — 경계에서 떨어뜨리고 세분하니 3~6 % 로 줄었다.
+# *측정값이 크게 나오면 물리인지 인공물인지부터 갈라라.*
+DEEP_BEAM_TABLE = ((0.77, 1.056), (1.00, 1.033), (2.00, 1.019),
+                   (3.00, 1.014), (10.00, 1.004))
+
+
+def shear_deflection_factor(L: float, h: float, nu: float = 0.36,
+                            k: float = 1.2) -> float:
+    """전단변형까지 포함한 처짐 배수 — Timoshenko. 직사각 단면 k=1.2.
+
+        δ_total/δ_bend = 1 + k·(1+ν)·(h/L)²·(3/5)·(5/3)  →  1 + 0.6(1+ν)(h/L)²
+
+    유도: δ_s/δ_b = k·(3EI)/(G·A·L²), I=bh³/12, A=bh, G=E/(2(1+ν))."""
+    if L <= 0 or h <= 0:
+        raise ValueError("L·h 는 양수")
+    if not -1.0 < nu < 0.5 or k <= 0:
+        raise ValueError("포아송비는 −1<ν<0.5, 전단계수는 양수")
+    return 1.0 + 0.5 * k * (1.0 + nu) * (h / L) ** 2
+
+
+def deep_beam_factor(L: float, h: float) -> float:
+    """깊은 부재의 **응력** 보정 — 위 실측표를 선형보간(범위 밖은 끝값 유지).
+
+    보수적으로 쓰려면 이 값을 보이론 응력에 **곱한다.** L/h 가 클수록 1 로
+    간다 — 즉 슬렌더 부재에서는 아무것도 안 한다."""
+    if L <= 0 or h <= 0:
+        raise ValueError("L·h 는 양수")
+    r = L / h
+    tb = DEEP_BEAM_TABLE
+    if r <= tb[0][0]:
+        return tb[0][1]
+    if r >= tb[-1][0]:
+        return 1.0
+    for (r0, f0), (r1, f1) in zip(tb, tb[1:]):
+        if r0 <= r <= r1:
+            return f0 + (f1 - f0) * (r - r0) / (r1 - r0)
+    return 1.0

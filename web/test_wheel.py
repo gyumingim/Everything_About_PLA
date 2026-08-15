@@ -420,9 +420,13 @@ chk("검사에 쓰는 S_min 이 손계산과 일치", ck8["S_min"], S_min8, 1e-9
 
 # 처짐도 같은 모멘트 모델이어야 한다 — 일정 모멘트 외팔보 δ = ML²/(2EI)
 E8 = ck8["material"]["E"]
-d_hand = (P8 * t8 / 2) * L8 ** 2 / (2 * E8 * sec8["I_min"])
-chk("크리프 탄성처짐 = M·L²/(2·E·I_min)", ck8["creep"]["delta_elastic"], d_hand,
-    1e-9, "mm", "손계산 — 편심 축하중은 모멘트가 일정")
+# **전단변형 항이 붙는다**(Timoshenko). 스포크는 L/h ≈ 3 이라 9 % 크다(D-37).
+_fsh8 = calc.shear_deflection_factor(L8, t8)   # 약축 깊이 = 두께
+d_hand = (P8 * t8 / 2) * L8 ** 2 / (2 * E8 * sec8["I_min"]) * _fsh8
+chk("크리프 탄성처짐 = M·L²/(2·E·I_min)·(전단항)", ck8["creep"]["delta_elastic"],
+    d_hand, 1e-9, "mm", "손계산 — 일정 모멘트 + Timoshenko 전단")
+yes("전단항이 실제로 1 보다 크다", _fsh8 > 1.0,
+    f"{_fsh8:.4f} — 보이론만 쓰면 처짐이 그만큼 낮다")
 
 # 좌굴도 약축
 pcr8 = math.pi ** 2 * 1370.2 * sec8["I_min"] / L8 ** 2
@@ -515,12 +519,15 @@ _d55 = wheel.derive(od=200, width=40, bore=20, spokes=12, load=490.5,
                     hub_ratio=0.55)["dims"]
 yes("옛 값 0.55 는 그 하한을 **미달**한다", _d55["spoke_len"] < 0.15 * 200.0,
     f"{100 * _d55['spoke_len'] / 200:.1f} % < 15 % — 인용한 특허를 스스로 어겼다")
-yes("허브 비율은 지배 검사에 영향이 없다",
-    abs(wheel.derive(od=200, width=40, bore=20, spokes=12, load=490.5,
-                     hub_ratio=0.40)["check"]["sigma_local"]
-        - wheel.derive(od=200, width=40, bore=20, spokes=12, load=490.5,
-                       hub_ratio=0.50)["check"]["sigma_local"]) < 1e-9,
-    "그래서 값 선택은 구조가 아니라 문헌·볼트원이 정한다")
+# 허브비는 사이징을 거의 안 움직인다. **정확히 0 은 아니다** — 허브비가
+# 스포크 길이를 바꾸고, 그것이 L/h 를 통해 깊은부재 보정에 들어간다(D-37).
+_h40 = wheel.derive(od=200, width=40, bore=20, spokes=12, load=490.5,
+                    hub_ratio=0.40)["check"]["sigma_local"]
+_h50 = wheel.derive(od=200, width=40, bore=20, spokes=12, load=490.5,
+                    hub_ratio=0.50)["check"]["sigma_local"]
+yes("허브 비율이 지배 검사를 거의 안 움직인다",
+    abs(_h40 - _h50) / max(_h40, _h50) < 0.02,
+    f"{_h40:.3f} vs {_h50:.3f} — 차이는 L/h 를 통한 깊은부재 보정뿐이다")
 yes("자유경간은 허브가 작을수록 길다",
     wheel.derive(od=200, width=40, bore=20, spokes=12,
                  hub_ratio=0.40)["dims"]["spoke_len"] > _d45["spoke_len"],
@@ -620,11 +627,13 @@ yes("스윕 결과 길이가 전부 일치",
         ("spoke_t", "mass", "sigma", "sf_buckle", "delta_t", "n_eff", "sigma_worst")),
     "형식")
 yes("스포크 수는 정수로 나온다", all(float(v).is_integer() for v in sw["x"]), "int 플래그")
-yes("스포크가 늘어도 두께가 평탄하다",
-    abs(sw["spoke_t"][0] - sw["spoke_t"][-1]) < 1e-9,
-    f"{sw['spoke_t'][0]:.1f} → {sw['spoke_t'][-1]:.1f} mm — 분담 미인정(D-33)")
-yes("따라서 최악판 응력도 평탄하다",
-    abs(sw["sigma_worst"][0] - sw["sigma_worst"][-1]) < 1e-9,
+yes("스포크가 늘어도 두께가 거의 평탄하다",
+    abs(sw["spoke_t"][0] - sw["spoke_t"][-1]) / sw["spoke_t"][0] < 0.03,
+    f"{sw['spoke_t'][0]:.1f} → {sw['spoke_t'][-1]:.1f} mm — 분담 미인정(D-33). "
+    f"남은 미세 변화는 L/h 를 통한 깊은부재 보정이다(D-37)")
+yes("따라서 최악판 응력도 거의 평탄하다",
+    abs(sw["sigma_worst"][0] - sw["sigma_worst"][-1])
+    / sw["sigma_worst"][0] < 0.03,
     f"{sw['sigma_worst'][0]:.1f} MPa — 스포크 수는 밴드 쪽으로만 효과가 있다")
 yes("n_eff 는 스포크 수에 비례해 단조 증가",
     all(sw["n_eff"][i] <= sw["n_eff"][i + 1] for i in range(len(sw["n_eff"]) - 1)), "정의")

@@ -121,22 +121,22 @@
    "bed_note": "그대로",
    "file": "out/steering_knuckle.stl",
    "header_count_ok": true,
-   "hours": 2.680965247765118,
+   "hours": 2.7368654637175194,
    "key": "steering_knuckle",
    "label": "조향 너클",
-   "mass_g": 198.55968494919455,
+   "mass_g": 202.7519328245881,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
     79.6,
     40.0,
-    52.1
+    53.2
    ],
    "spec": {},
    "structural_pass": true,
    "triangles": 564,
-   "volume_mm3": 160128.77818483431,
+   "volume_mm3": 163509.62324563556,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "하중 = 최악 케이스 981.0 N (D-16)"
@@ -223,10 +223,10 @@
    "bed_note": "그대로",
    "file": "out/wheel_pla.stl",
    "header_count_ok": true,
-   "hours": 14.01530063378312,
+   "hours": 14.089367590756467,
    "key": "wheel_pla",
    "label": "휠 PLA (허브+스포크+밴드)",
-   "mass_g": 1048.5804340906918,
+   "mass_g": 1054.1351003422994,
    "ok": true,
    "size": [
     196.0,
@@ -238,11 +238,11 @@
     "spokes": 12
    },
    "structural_pass": true,
-   "triangles": 6864,
-   "volume_mm3": 845629.3823312031,
+   "triangles": 7056,
+   "volume_mm3": 850108.9518889511,
    "watertight_indep": true,
    "watertight_self": true,
-   "why": "⌀200 · 폭 40 · 스포크 12 · 밴드 13.3(자동) · 스포크 13.30(자동)"
+   "why": "⌀200 · 폭 40 · 스포크 12 · 밴드 13.3(자동) · 스포크 13.50(자동)"
   },
   {
    "bed_fit": true,
@@ -268,7 +268,7 @@
    "volume_mm3": 57102.94563825324,
    "watertight_indep": true,
    "watertight_self": true,
-   "why": "⌀200 · 폭 40 · 스포크 12 · 밴드 13.3(자동) · 스포크 13.30(자동)"
+   "why": "⌀200 · 폭 40 · 스포크 12 · 밴드 13.3(자동) · 스포크 13.50(자동)"
   }
  ]
 }
