@@ -26,6 +26,132 @@ G_ACC = 9.81             # 중력가속도 [m/s²]
 DESIGN_LOAD_N = DESIGN_MASS_KG * G_ACC   # 휠 1개 설계하중 [N] = 490.5
 
 # ══════════════════════════════════════════════════════════════════════
+# 하중 케이스 — 정지 수직하중 하나로는 부족하다
+# ══════════════════════════════════════════════════════════════════════
+# 2026-08-15 신설. 그 전까지 전 부품이 **정지 수직하중 하나**로만 검사받았다.
+# 실제로 타면 제동·선회가 일어나고 하중이 축·좌우로 옮겨간다. 유도는
+# `HANDOFF.md` §13-5 에 이미 있었으나 코드에 들어가 있지 않았다.
+#
+# 차량 제원은 **이 프로젝트에서 확정된 적이 없다.** 아래 기본값은 HANDOFF §13-5 가
+# 예시로 든 값이며 ⚠️근거없음이다 — 사용자가 실제 제원을 넣으면 그대로 재산출된다.
+VEH_WHEELBASE = 800.0     # mm — ⚠️ 근거없음 (HANDOFF §13-5 예시값)
+VEH_TRACK = 600.0         # mm — ⚠️ 근거없음 (예시값)
+VEH_CG_HEIGHT = 400.0     # mm — ⚠️ 근거없음 (HANDOFF §13-5 예시값)
+VEH_FRONT_FRACTION = 0.5  # 정지 시 전축 분담률 — ⚠️ 근거없음 (대칭 가정)
+
+
+def load_cases(mass_kg: float = None, wheelbase: float = VEH_WHEELBASE,
+               track: float = VEH_TRACK, cg_height: float = VEH_CG_HEIGHT,
+               front_fraction: float = VEH_FRONT_FRACTION,
+               mu_dry: float = None, mu_wet: float = None,
+               dyn: float = None) -> dict:
+    """차량 수준 하중 케이스 → **휠 1개가 받는 최악 수직·접선 하중**.
+
+    이 프로젝트가 그동안 쓴 것은 `static` 하나뿐이다. 나머지는 실제로 타면 반드시
+    일어나는 것들이고, 부품 사이징은 **그중 최악**을 받아야 한다.
+
+    케이스와 그 물리
+    ----------------
+    - `static`   정지. 축별 정적 분담만.
+    - `braking`  제동. 최대 감속은 마찰이 정한다 — `a_x = μ·g`.
+                 세로 하중이동 `ΔW = W·a_x·h/(g·L)` 만큼 **전축으로 옮겨간다**.
+                 접지에는 접선력 `F_x = μ·N` 이 걸린다(휠에 토크를 준다).
+    - `cornering` 선회. 횡가속 상한은 **미끄럼과 전복 중 먼저 오는 쪽**:
+                 `a_y = min(μ, SSF)·g`, `SSF = T/(2h)` (NHTSA 정적안정계수).
+                 가로 하중이동 `ΔW = W·a_y·h/(g·T)` 가 **바깥 바퀴로** 옮겨간다.
+    - `combined` 제동+선회 동시. 마찰 타원 `(a_x/μg)² + (a_y/μg)² ≤ 1` 에서
+                 두 성분을 같게 잡으면 각각 `μ·g/√2` 다. **양쪽 하중이동이 겹친다.**
+    - `bump`     연석·요철. 수직 동하중 배수 `DYN_FACTOR`(⚠️근거없음 2.0)만 적용.
+
+    미끄럼이 먼저인가 전복이 먼저인가
+    ---------------------------------
+    `SSF = T/(2h)` 이고 우리 μ 는 0.24 로 낮다. 전복이 먼저 오려면 `SSF < μ`,
+    즉 `h > T/(2μ) = T × 2.08` 이어야 한다 — 트랙폭 600 mm 면 CG 1250 mm 다.
+    **비현실적이므로 이 차는 전복 전에 미끄러진다.** 그래도 판정은 계산으로 낸다.
+
+    반환의 `worst` 는 **휠 1개 최대 수직하중**과 그때의 접선력이다.
+    """
+    if mass_kg is None:
+        mass_kg = DESIGN_MASS_KG * 4.0     # 휠 1개 설계질량 × 4륜
+    if mu_dry is None or mu_wet is None:
+        import tpu
+        mu_dry = tpu.MU_BRAKE_DRY if mu_dry is None else mu_dry
+        mu_wet = tpu.MU_BRAKE_WET if mu_wet is None else mu_wet
+    if dyn is None:
+        dyn = DYN_FACTOR
+    for nm, v in (("mass_kg", mass_kg), ("wheelbase", wheelbase),
+                  ("track", track), ("cg_height", cg_height)):
+        if v <= 0:
+            raise ValueError("%s 는 양수여야 한다 (받은 값 %g)" % (nm, v))
+    if not 0.0 < front_fraction < 1.0:
+        raise ValueError("front_fraction 은 0~1 사이여야 한다")
+
+    W = mass_kg * G_ACC                       # 총 접지하중 [N]
+    ssf = track / (2.0 * cg_height)           # 정적안정계수
+    cases = {}
+
+    def add(key, label, n_wheel, fx, fy, why):
+        cases[key] = {"label": label, "N": n_wheel, "Fx": fx, "Fy": fy,
+                      "F_tangential": math.hypot(fx, fy), "why": why}
+
+    # ── static ────────────────────────────────────────────────────────
+    n_front = W * front_fraction / 2.0
+    n_rear = W * (1.0 - front_fraction) / 2.0
+    add("static", "정지", max(n_front, n_rear), 0.0, 0.0,
+        "축별 정적 분담. 전축 %.0f N/륜 · 후축 %.0f N/륜" % (n_front, n_rear))
+
+    # ── braking (건조·습윤) ───────────────────────────────────────────
+    for tag, mu in (("dry", mu_dry), ("wet", mu_wet)):
+        dW = W * mu * cg_height / wheelbase          # 후→전 이동량(총)
+        n_f = (W * front_fraction + dW) / 2.0
+        add("braking_%s" % tag, "제동(%s)" % ("건조" if tag == "dry" else "습윤"),
+            n_f, mu * n_f, 0.0,
+            "a_x = %.3f g · 하중이동 %.0f N (총하중의 %.1f %%) → 전륜 %.0f N/륜"
+            % (mu, dW, 100.0 * dW / W, n_f))
+
+    # ── cornering ─────────────────────────────────────────────────────
+    ay = min(mu_dry, ssf)
+    dW_y = W * ay * cg_height / track            # 안→바깥 이동량(총)
+    n_out = (W / 2.0 + dW_y) / 2.0               # 바깥쪽 2륜이 나눠 받는다
+    add("cornering", "선회", n_out, 0.0, ay * n_out,
+        "a_y = min(μ %.3f, SSF %.3f) = %.3f g · %s 가 먼저 온다 · "
+        "하중이동 %.0f N → 바깥 %.0f N/륜"
+        % (mu_dry, ssf, ay, "미끄럼" if mu_dry <= ssf else "전복", dW_y, n_out))
+
+    # ── combined (마찰 타원) ──────────────────────────────────────────
+    a_c = mu_dry / math.sqrt(2.0)
+    dW_x = W * a_c * cg_height / wheelbase
+    dW_yc = W * a_c * cg_height / track
+    n_c = (W * front_fraction + dW_x) / 2.0 + dW_yc / 2.0
+    add("combined", "제동+선회 동시", n_c, a_c * n_c, a_c * n_c,
+        "마찰 타원에서 각 성분 μ/√2 = %.3f g · 세로 %.0f + 가로 %.0f N 이동"
+        % (a_c, dW_x, dW_yc))
+
+    # ── bump ──────────────────────────────────────────────────────────
+    add("bump", "연석·요철", max(n_front, n_rear) * dyn, 0.0, 0.0,
+        "수직 동하중 배수 %.1f (⚠️근거없음)" % dyn)
+
+    worst_key = max(cases, key=lambda k: cases[k]["N"])
+    worst_tan = max(cases, key=lambda k: cases[k]["F_tangential"])
+    return {
+        "cases": cases,
+        "vehicle": {"mass_kg": mass_kg, "W_total": W, "wheelbase": wheelbase,
+                    "track": track, "cg_height": cg_height, "ssf": ssf,
+                    "front_fraction": front_fraction,
+                    "mu_dry": mu_dry, "mu_wet": mu_wet, "dyn": dyn},
+        "worst": dict(cases[worst_key], key=worst_key),
+        "worst_tangential": dict(cases[worst_tan], key=worst_tan),
+        "rollover_before_slide": ssf < mu_dry,
+        "cg_for_rollover": track / (2.0 * mu_dry),
+        "note": ("전복이 미끄럼보다 먼저 오려면 CG 높이 > %.0f mm 여야 한다 "
+                 "(현재 %.0f mm). %s"
+                 % (track / (2.0 * mu_dry), cg_height,
+                    "**전복이 먼저다 — 위험**" if ssf < mu_dry
+                    else "미끄럼이 먼저 온다")),
+    }
+
+
+# ══════════════════════════════════════════════════════════════════════
 # 단면 특성
 # ══════════════════════════════════════════════════════════════════════
 

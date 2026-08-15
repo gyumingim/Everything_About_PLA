@@ -156,6 +156,7 @@ def derive(od: float, width: float, bore: float, spokes: int,
            fillet: float | None = None,
            hub_ratio: float = 0.55,
            load: float = calc.DESIGN_LOAD_N,
+           dynamic: bool = True,
            mode: str = "bottom",
            contact_deg: float = 40.0,
            size_for_worst: bool = False,
@@ -174,6 +175,14 @@ def derive(od: float, width: float, bore: float, spokes: int,
         raise ValueError("스포크는 3개 이상이어야 한다")
     if mode not in ("bottom", "top"):
         raise ValueError("mode 는 bottom(압축) 또는 top(인장)")
+
+    # ── 동하중 배수 ──────────────────────────────────────────────────────
+    # 2026-08-15 신설 (`DEFECTS_LOG` D-13). 그 전까지 **휠만** 정하중 1배로
+    # 설계됐다 — `parts.py` 의 부품 8종은 전부 `dynamic=True` 로 2배를 쓰는데,
+    # 정작 **사람 몸무게가 직접 실리는 부재**가 유일하게 빠져 있었다.
+    # 배수 자체(2.0)는 ⚠️근거없음이지만, 부품과 다른 기준을 쓰는 것은 결함이다.
+    dyn = calc.DYN_FACTOR if dynamic else 1.0
+    load_design = load * dyn
 
     r_out = od / 2
     r_bore = bore / 2
@@ -195,7 +204,7 @@ def derive(od: float, width: float, bore: float, spokes: int,
     # 독립 4사례가 2.9–3.6 % 로 수렴한다 (2026-08-13 조사)
     if band_t is None:
         lit_t = round(od * 0.030, 1)                     # 문헌 비율 (하한으로 쓴다)
-        need_t = _size_band(width, r_out, tread_t, spokes, load)
+        need_t = _size_band(width, r_out, tread_t, spokes, load_design)
         band_t = max(lit_t, need_t)
         if need_t > lit_t:
             note("band_t", band_t,
@@ -237,8 +246,8 @@ def derive(od: float, width: float, bore: float, spokes: int,
     # 16개에서 n_eff=2 로 설계하중이 한 번에 절반이 된다. 스포크 4개
     # 추가로 하중이 반토막 나는 것은 물리가 아니라 계단함수의 부작용이다.
     n_eff = max(1.0, spokes * contact_deg / 360.0)
-    p_spoke = load / n_eff
-    p_spoke_worst = load                    # 스포크 1개가 전량 부담하는 하한판
+    p_spoke = load_design / n_eff
+    p_spoke_worst = load_design             # 스포크 1개가 전량 부담하는 하한판
 
     # ── 스포크 두께 자동 결정 ────────────────────────────────────────────
     auto_t = spoke_t is None
@@ -265,9 +274,9 @@ def derive(od: float, width: float, bore: float, spokes: int,
     # 이 스펙에서 가장 취약한 단일 가정이므로 하한판을 같이 낸다.
     chk_worst = check_spoke(spoke_t, spoke_len, width, p_spoke_worst, mode,
                             fillet, hours, aging, infill, wall)
-    stiff = wheel_stiffness(spoke_t, width, spoke_len, n_eff, load)
+    stiff = wheel_stiffness(spoke_t, width, spoke_len, n_eff, load_design)
     # 밴드 검사 — 2026-08-15 신설. FEA 가 **전 구성에서 밴드가 지배**임을 보였다.
-    band = check_band(band_t, width, r_band + band_t / 2.0, spokes, load)
+    band = check_band(band_t, width, r_band + band_t / 2.0, spokes, load_design)
 
     # ── 형상 성립 검사 ───────────────────────────────────────────────────
     # 뿌리에서 이웃 스포크와 겹치지 않는가. 필렛까지 포함한 실제 폭으로 본다.
@@ -305,7 +314,7 @@ def derive(od: float, width: float, bore: float, spokes: int,
                   "hub_ratio": hub_ratio, "size_for_worst": size_for_worst,
                   "spoke_curve": spoke_curve, "load": load, "mode": mode,
                   "contact_deg": contact_deg, "hours": hours, "aging": aging,
-                  "infill": infill, "wall": wall},
+                  "infill": infill, "wall": wall, "dynamic": dynamic},
         "dims": {
             "r_out": r_out, "r_bore": r_bore,
             "r_hub": r_hub, "r_band": r_band,
@@ -317,7 +326,8 @@ def derive(od: float, width: float, bore: float, spokes: int,
             "gap_hub": gap_hub, "gap_band": gap_band, "root_w": root_w,
         },
         "geometry_warn": geom,
-        "load": {"total": load, "n_eff": n_eff, "per_spoke": p_spoke,
+        "load": {"total": load, "dyn": dyn, "design": load_design,
+                 "n_eff": n_eff, "per_spoke": p_spoke,
                  "per_spoke_worst": p_spoke_worst,
                  "contact_deg": contact_deg,
                  "assumption": f"접지각 {contact_deg:.0f}° 안의 {n_eff:.2f}개가 균등 분담한다고 "

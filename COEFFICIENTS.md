@@ -4,22 +4,22 @@
 > 재유도한다. 손으로 고치지 마라 — 다음 실행에 덮어써진다. 값을 바꾸려면 코드를,
 > 근거를 바꾸려면 **그 상수의 주석**을 고쳐라.
 
-계수 **176개** · 문헌 데이터표 **15개** · 모듈 10개.
+계수 **180개** · 문헌 데이터표 **15개** · 모듈 10개.
 
 ## 근거등급 분포
 
 | 등급 | 개수 | 뜻 |
 |---|---|---|
 | 없음 | 2 | 주석이 없다 — 이 값이 어디서 왔는지 아무도 모른다 |
-| 근거없음 | 7 | 주석이 '근거없음/임의'라고 **스스로 밝힌다** |
+| 근거없음 | 11 | 주석이 '근거없음/임의'라고 **스스로 밝힌다** |
 | 주의 | 14 | 주석에 ⚠️ 경고가 있다 (외삽·스니펫·2차인용·타재료 이식·미실측) |
 | 규격 | 72 | 표준·규격 근거 (ASTM/ISO/DIN/VDI/NHTSA) |
 | 문헌 | 14 | 논문 출처 (PMC/arXiv/DOI/저자+연도) |
 | 유도 | 2 | 다른 상수에서 유도된다 — 자체 값을 정하지 않는다 |
 | 미분류 | 65 | 주석은 있으나 위 어느 표시도 없다 |
 
-**근거가 없는 계수 9개** (등급 `없음` + `근거없음`) = 전체의 5 %.
-주의(⚠️) 까지 합하면 23개 = 13 % 다.
+**근거가 없는 계수 13개** (등급 `없음` + `근거없음`) = 전체의 7 %.
+주의(⚠️) 까지 합하면 27개 = 15 % 다.
 
 > 이 비율이 이 프로젝트의 **정직한 충실도 지표**다. 실물 시험이 영구 불가
 > (`req~physical-test~1`)이므로 근거는 문헌·유도·규격뿐이고, 그중 어느 것도
@@ -29,11 +29,15 @@
 
 | 심볼 | 값 | 등급 | 위치 | 주석 |
 |---|---|---|---|---|
-| `calc.DYN_FACTOR` | 2 | 근거없음 | `web/calc.py:911` | 11.5/47.8 이다. 지압 실측이 아니라 빌려온 값이다 / 사람 탑승 동하중 배수. ⚠️ 근거없음 |
-| `calc.LAYOUT_MIN[e2_D.min]` | 3 | 근거없음 | `web/calc.py:921` | src=W/D ≥ 6 의 절반에서 유도 / grade=⚠️유도값 — 직접 근거 없음 |
-| `calc.LAYOUT_MIN[e2_D.rec]` | 3 | 근거없음 | `web/calc.py:921` | src=W/D ≥ 6 의 절반에서 유도 / grade=⚠️유도값 — 직접 근거 없음 |
-| `calc.NUT_POCKET_M` | 0.2 | 근거없음 | `web/calc.py:913` | ⚠️ 근거없음 (출처 2곳이 4배 차이) |
-| `calc.NUT_POCKET_S` | 0.25 | 근거없음 | `web/calc.py:913` | ⚠️ 근거없음 (출처 2곳이 4배 차이) |
+| `calc.DYN_FACTOR` | 2 | 근거없음 | `web/calc.py:1037` | 11.5/47.8 이다. 지압 실측이 아니라 빌려온 값이다 / 사람 탑승 동하중 배수. ⚠️ 근거없음 |
+| `calc.LAYOUT_MIN[e2_D.min]` | 3 | 근거없음 | `web/calc.py:1047` | src=W/D ≥ 6 의 절반에서 유도 / grade=⚠️유도값 — 직접 근거 없음 |
+| `calc.LAYOUT_MIN[e2_D.rec]` | 3 | 근거없음 | `web/calc.py:1047` | src=W/D ≥ 6 의 절반에서 유도 / grade=⚠️유도값 — 직접 근거 없음 |
+| `calc.NUT_POCKET_M` | 0.2 | 근거없음 | `web/calc.py:1039` | ⚠️ 근거없음 (출처 2곳이 4배 차이) |
+| `calc.NUT_POCKET_S` | 0.25 | 근거없음 | `web/calc.py:1039` | ⚠️ 근거없음 (출처 2곳이 4배 차이) |
+| `calc.VEH_CG_HEIGHT` | 400 | 근거없음 | `web/calc.py:39` | mm — ⚠️ 근거없음 (HANDOFF §13-5 예시값) |
+| `calc.VEH_FRONT_FRACTION` | 0.5 | 근거없음 | `web/calc.py:40` | 정지 시 전축 분담률 — ⚠️ 근거없음 (대칭 가정) |
+| `calc.VEH_TRACK` | 600 | 근거없음 | `web/calc.py:38` | 차량 제원은 **이 프로젝트에서 확정된 적이 없다.** 아래 기본값은 HANDOFF §13-5 가 / 예시로 든 값이며 ⚠️근 |
+| `calc.VEH_WHEELBASE` | 800 | 근거없음 | `web/calc.py:37` | 차량 제원은 **이 프로젝트에서 확정된 적이 없다.** 아래 기본값은 HANDOFF §13-5 가 / 예시로 든 값이며 ⚠️근 |
 | `fea.DOF_PER_NODE` | 3 | 없음 | `web/fea.py:43` | *(주석 없음)* |
 | `parts.BEARING_FIT` | 0.15 | 근거없음 | `web/parts.py:374` | 시트 구멍 = 외경 + 이 값. ⚠️근거없음(클리어런스 끼움 관행) |
 | `parts.ISO_ROTOR_N` | 6 | 없음 | `web/parts.py:1441` | *(주석 없음)* |
@@ -44,73 +48,77 @@
 
 ## 모듈별 전체 대장
 
-### `web/calc.py` (63개)
+### `web/calc.py` (67개)
 
 | 심볼 | 값 | 근거등급 | 행 | 주석 |
 |---|---|---|---|---|
-| `calc.BEAM_CASES[cant_end.M]` | 1 | 미분류 | 101 | 보 (beam) / ═══════════════════════════════════════════════════════ |
-| `calc.BEAM_CASES[cant_end.x_max]` | 0 | 미분류 | 101 | 보 (beam) / ═══════════════════════════════════════════════════════ |
-| `calc.BEAM_CASES[cant_udl.x_max]` | 0 | 미분류 | 102 | 보 (beam) / ═══════════════════════════════════════════════════════ |
-| `calc.BEAM_CASES[fix_center.x_max]` | 0 | 미분류 | 103 | 보 (beam) / ═══════════════════════════════════════════════════════ |
-| `calc.BEAM_CASES[fix_udl.x_max]` | 0 | 미분류 | 104 | 보 (beam) / ═══════════════════════════════════════════════════════ |
-| `calc.BEAM_CASES[ss_center.x_max]` | 0.5 | 미분류 | 99 | 보 (beam) / ═══════════════════════════════════════════════════════ |
-| `calc.BEAM_CASES[ss_udl.x_max]` | 0.5 | 미분류 | 100 | 보 (beam) / ═══════════════════════════════════════════════════════ |
-| `calc.BEARING_REF[sd]` | 1 | 미분류 | 932 | 참고 상한 — **설계에 쓰지 말 것.** 여유가 얼마나 되는지 보여주는 용도 |
-| `calc.BEARING_REF[value]` | 107 | 미분류 | 932 | 참고 상한 — **설계에 쓰지 말 것.** 여유가 얼마나 되는지 보여주는 용도 |
-| `calc.BOLT[M3.d]` | 3 | 규격 | 902 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M3.hole]` | 3.4 | 규격 | 902 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M3.nut_m]` | 2.4 | 규격 | 902 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M3.nut_s]` | 5.5 | 규격 | 902 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M3.w_od]` | 7 | 규격 | 902 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M3.w_t]` | 0.5 | 규격 | 902 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M4.d]` | 4 | 규격 | 903 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M4.hole]` | 4.5 | 규격 | 903 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M4.nut_m]` | 3.2 | 규격 | 903 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M4.nut_s]` | 7 | 규격 | 903 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M4.w_od]` | 9 | 규격 | 903 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M4.w_t]` | 0.8 | 규격 | 903 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M5.d]` | 5 | 규격 | 904 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M5.hole]` | 5.5 | 규격 | 904 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M5.nut_m]` | 4.7 | 규격 | 904 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M5.nut_s]` | 8 | 규격 | 904 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M5.w_od]` | 10 | 규격 | 904 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M5.w_t]` | 1 | 규격 | 904 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M6.d]` | 6 | 규격 | 905 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M6.hole]` | 6.6 | 규격 | 905 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M6.nut_m]` | 5.2 | 규격 | 905 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M6.nut_s]` | 10 | 규격 | 905 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M6.w_od]` | 12 | 규격 | 905 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.BOLT[M6.w_t]` | 1.6 | 규격 | 905 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
-| `calc.CREEP_SIGMA_TEST` | 4.8 | 문헌 | 798 | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 202 |
-| `calc.CREEP_VALID_H` 🔒 | 24 | 유도 | 797 | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 202 |
+| `calc.BEAM_CASES[cant_end.M]` | 1 | 미분류 | 227 | 보 (beam) / ═══════════════════════════════════════════════════════ |
+| `calc.BEAM_CASES[cant_end.x_max]` | 0 | 미분류 | 227 | 보 (beam) / ═══════════════════════════════════════════════════════ |
+| `calc.BEAM_CASES[cant_udl.x_max]` | 0 | 미분류 | 228 | 보 (beam) / ═══════════════════════════════════════════════════════ |
+| `calc.BEAM_CASES[fix_center.x_max]` | 0 | 미분류 | 229 | 보 (beam) / ═══════════════════════════════════════════════════════ |
+| `calc.BEAM_CASES[fix_udl.x_max]` | 0 | 미분류 | 230 | 보 (beam) / ═══════════════════════════════════════════════════════ |
+| `calc.BEAM_CASES[ss_center.x_max]` | 0.5 | 미분류 | 225 | 보 (beam) / ═══════════════════════════════════════════════════════ |
+| `calc.BEAM_CASES[ss_udl.x_max]` | 0.5 | 미분류 | 226 | 보 (beam) / ═══════════════════════════════════════════════════════ |
+| `calc.BEARING_REF[sd]` | 1 | 미분류 | 1058 | 참고 상한 — **설계에 쓰지 말 것.** 여유가 얼마나 되는지 보여주는 용도 |
+| `calc.BEARING_REF[value]` | 107 | 미분류 | 1058 | 참고 상한 — **설계에 쓰지 말 것.** 여유가 얼마나 되는지 보여주는 용도 |
+| `calc.BOLT[M3.d]` | 3 | 규격 | 1028 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M3.hole]` | 3.4 | 규격 | 1028 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M3.nut_m]` | 2.4 | 규격 | 1028 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M3.nut_s]` | 5.5 | 규격 | 1028 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M3.w_od]` | 7 | 규격 | 1028 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M3.w_t]` | 0.5 | 규격 | 1028 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M4.d]` | 4 | 규격 | 1029 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M4.hole]` | 4.5 | 규격 | 1029 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M4.nut_m]` | 3.2 | 규격 | 1029 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M4.nut_s]` | 7 | 규격 | 1029 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M4.w_od]` | 9 | 규격 | 1029 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M4.w_t]` | 0.8 | 규격 | 1029 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M5.d]` | 5 | 규격 | 1030 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M5.hole]` | 5.5 | 규격 | 1030 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M5.nut_m]` | 4.7 | 규격 | 1030 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M5.nut_s]` | 8 | 규격 | 1030 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M5.w_od]` | 10 | 규격 | 1030 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M5.w_t]` | 1 | 규격 | 1030 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M6.d]` | 6 | 규격 | 1031 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M6.hole]` | 6.6 | 규격 | 1031 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M6.nut_m]` | 5.2 | 규격 | 1031 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M6.nut_s]` | 10 | 규격 | 1031 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M6.w_od]` | 12 | 규격 | 1031 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.BOLT[M6.w_t]` | 1.6 | 규격 | 1031 | ISO 273 medium(관통홀) · ISO 7089(와셔) · ISO 4032(육각너트) |
+| `calc.CREEP_SIGMA_TEST` | 4.8 | 문헌 | 924 | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 202 |
+| `calc.CREEP_VALID_H` 🔒 | 24 | 유도 | 923 | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 202 |
 | `calc.DESIGN_LOAD_N` 🔒 | 490.5 | 유도 | 26 | 휠 1개 설계하중 [N] = 490.5 |
 | `calc.DESIGN_MASS_KG` 🔒 | 50 | 규격 | 24 | 50.0 × 9.81 == 490.5 은 부동소수에서 **정확히** 성립한다(검산 완료). / 표준중력 9.80665  |
-| `calc.DYN_FACTOR` 🔒 | 2 | 근거없음 | 911 | 11.5/47.8 이다. 지압 실측이 아니라 빌려온 값이다 / 사람 탑승 동하중 배수. ⚠️ 근거없음 |
-| `calc.END_COND[fixfix.k]` | 0.5 | 문헌 | 187 | 이론 고정-핀은 표에 0.7 로 인쇄돼 있다. tan(x)=x 의 정확한 근은 0.6991556596… / (Yaw 2 |
-| `calc.END_COND[fixfix.k_design]` | 0.65 | 문헌 | 187 | 이론 고정-핀은 표에 0.7 로 인쇄돼 있다. tan(x)=x 의 정확한 근은 0.6991556596… / (Yaw 2 |
-| `calc.END_COND[fixfree.k]` | 2 | 문헌 | 185 | 이론 고정-핀은 표에 0.7 로 인쇄돼 있다. tan(x)=x 의 정확한 근은 0.6991556596… / (Yaw 2 |
-| `calc.END_COND[fixfree.k_design]` | 2.1 | 문헌 | 185 | 이론 고정-핀은 표에 0.7 로 인쇄돼 있다. tan(x)=x 의 정확한 근은 0.6991556596… / (Yaw 2 |
-| `calc.END_COND[fixpin.k]` | 0.699 | 문헌 | 186 | 이론 고정-핀은 표에 0.7 로 인쇄돼 있다. tan(x)=x 의 정확한 근은 0.6991556596… / (Yaw 2 |
-| `calc.END_COND[fixpin.k_design]` | 0.8 | 문헌 | 186 | 이론 고정-핀은 표에 0.7 로 인쇄돼 있다. tan(x)=x 의 정확한 근은 0.6991556596… / (Yaw 2 |
-| `calc.END_COND[pinned.k]` | 1 | 문헌 | 184 | 이론 고정-핀은 표에 0.7 로 인쇄돼 있다. tan(x)=x 의 정확한 근은 0.6991556596… / (Yaw 2 |
-| `calc.END_COND[pinned.k_design]` | 1 | 문헌 | 184 | 이론 고정-핀은 표에 0.7 로 인쇄돼 있다. tan(x)=x 의 정확한 근은 0.6991556596… / (Yaw 2 |
+| `calc.DYN_FACTOR` 🔒 | 2 | 근거없음 | 1037 | 11.5/47.8 이다. 지압 실측이 아니라 빌려온 값이다 / 사람 탑승 동하중 배수. ⚠️ 근거없음 |
+| `calc.END_COND[fixfix.k]` | 0.5 | 문헌 | 313 | 이론 고정-핀은 표에 0.7 로 인쇄돼 있다. tan(x)=x 의 정확한 근은 0.6991556596… / (Yaw 2 |
+| `calc.END_COND[fixfix.k_design]` | 0.65 | 문헌 | 313 | 이론 고정-핀은 표에 0.7 로 인쇄돼 있다. tan(x)=x 의 정확한 근은 0.6991556596… / (Yaw 2 |
+| `calc.END_COND[fixfree.k]` | 2 | 문헌 | 311 | 이론 고정-핀은 표에 0.7 로 인쇄돼 있다. tan(x)=x 의 정확한 근은 0.6991556596… / (Yaw 2 |
+| `calc.END_COND[fixfree.k_design]` | 2.1 | 문헌 | 311 | 이론 고정-핀은 표에 0.7 로 인쇄돼 있다. tan(x)=x 의 정확한 근은 0.6991556596… / (Yaw 2 |
+| `calc.END_COND[fixpin.k]` | 0.699 | 문헌 | 312 | 이론 고정-핀은 표에 0.7 로 인쇄돼 있다. tan(x)=x 의 정확한 근은 0.6991556596… / (Yaw 2 |
+| `calc.END_COND[fixpin.k_design]` | 0.8 | 문헌 | 312 | 이론 고정-핀은 표에 0.7 로 인쇄돼 있다. tan(x)=x 의 정확한 근은 0.6991556596… / (Yaw 2 |
+| `calc.END_COND[pinned.k]` | 1 | 문헌 | 310 | 이론 고정-핀은 표에 0.7 로 인쇄돼 있다. tan(x)=x 의 정확한 근은 0.6991556596… / (Yaw 2 |
+| `calc.END_COND[pinned.k_design]` | 1 | 문헌 | 310 | 이론 고정-핀은 표에 0.7 로 인쇄돼 있다. tan(x)=x 의 정확한 근은 0.6991556596… / (Yaw 2 |
 | `calc.G_ACC` | 9.81 | 규격 | 25 | 50.0 × 9.81 == 490.5 은 부동소수에서 **정확히** 성립한다(검산 완료). / 표준중력 9.80665  |
-| `calc.HOLE_A` | 0.1067 | 미분류 | 912 | 11.5/47.8 이다. 지압 실측이 아니라 빌려온 값이다 / Δ(h) = a + b·h [mm], R²=0.9908 |
-| `calc.HOLE_B` | 1.2 | 미분류 | 912 | 11.5/47.8 이다. 지압 실측이 아니라 빌려온 값이다 / Δ(h) = a + b·h [mm], R²=0.9908 |
-| `calc.ILSS` | 11.4 | 문헌 | 914 | 층간전단강도 [MPa]. Reverte 2020 Flat, ASTM D2344 |
-| `calc.K_DIR_PARA` | 0.241 | 문헌 | 909 | 볼트축 ∥ 층일 때 감쇄. Reverte 2020 Upright/Flat **인장**비 |
-| `calc.K_TORQUE` | 0.2 | 규격 | 908 | 토크계수. VDI 2230 역산 0.186–0.192 를 올림. 강-강 좌면 |
-| `calc.LAYOUT_MIN[W_D.min]` | 6 | 규격 | 923 | src=ASTM D5961-13 §2.1 / grade=규격-원문확인 |
-| `calc.LAYOUT_MIN[W_D.rec]` | 6 | 규격 | 923 | src=ASTM D5961-13 §2.1 / grade=규격-원문확인 |
-| `calc.LAYOUT_MIN[e1_D.min]` | 3 | 미분류 | 918 | 배치 최소비. 항목마다 근거 강도가 다르다 — grade 를 반드시 같이 보여줄 것 |
-| `calc.LAYOUT_MIN[e1_D.rec]` | 5 | 미분류 | 918 | 배치 최소비. 항목마다 근거 강도가 다르다 — grade 를 반드시 같이 보여줄 것 |
-| `calc.LAYOUT_MIN[e2_D.min]` | 3 | 근거없음 | 921 | src=W/D ≥ 6 의 절반에서 유도 / grade=⚠️유도값 — 직접 근거 없음 |
-| `calc.LAYOUT_MIN[e2_D.rec]` | 3 | 근거없음 | 921 | src=W/D ≥ 6 의 절반에서 유도 / grade=⚠️유도값 — 직접 근거 없음 |
-| `calc.LAYOUT_MIN[p1_D.min]` | 4 | 주의 | 925 | src=ASCE Pre-Standard LRFD Pultruded FRP 2010 s_min = 4d / grade=⚠ |
-| `calc.LAYOUT_MIN[p1_D.rec]` | 4 | 주의 | 925 | src=ASCE Pre-Standard LRFD Pultruded FRP 2010 s_min = 4d / grade=⚠ |
-| `calc.NET_TENSION_REF[value]` | 29.96 | 문헌 | 939 | cond=Khosravani D=12: 3595 N / ((36−12)×5). PLA 유일의 net-tension 파괴 |
-| `calc.NUT_POCKET_M` | 0.2 | 근거없음 | 913 | ⚠️ 근거없음 (출처 2곳이 4배 차이) |
-| `calc.NUT_POCKET_S` | 0.25 | 근거없음 | 913 | ⚠️ 근거없음 (출처 2곳이 4배 차이) |
+| `calc.HOLE_A` | 0.1067 | 미분류 | 1038 | 11.5/47.8 이다. 지압 실측이 아니라 빌려온 값이다 / Δ(h) = a + b·h [mm], R²=0.9908 |
+| `calc.HOLE_B` | 1.2 | 미분류 | 1038 | 11.5/47.8 이다. 지압 실측이 아니라 빌려온 값이다 / Δ(h) = a + b·h [mm], R²=0.9908 |
+| `calc.ILSS` | 11.4 | 문헌 | 1040 | 층간전단강도 [MPa]. Reverte 2020 Flat, ASTM D2344 |
+| `calc.K_DIR_PARA` | 0.241 | 문헌 | 1035 | 볼트축 ∥ 층일 때 감쇄. Reverte 2020 Upright/Flat **인장**비 |
+| `calc.K_TORQUE` | 0.2 | 규격 | 1034 | 토크계수. VDI 2230 역산 0.186–0.192 를 올림. 강-강 좌면 |
+| `calc.LAYOUT_MIN[W_D.min]` | 6 | 규격 | 1049 | src=ASTM D5961-13 §2.1 / grade=규격-원문확인 |
+| `calc.LAYOUT_MIN[W_D.rec]` | 6 | 규격 | 1049 | src=ASTM D5961-13 §2.1 / grade=규격-원문확인 |
+| `calc.LAYOUT_MIN[e1_D.min]` | 3 | 미분류 | 1044 | 배치 최소비. 항목마다 근거 강도가 다르다 — grade 를 반드시 같이 보여줄 것 |
+| `calc.LAYOUT_MIN[e1_D.rec]` | 5 | 미분류 | 1044 | 배치 최소비. 항목마다 근거 강도가 다르다 — grade 를 반드시 같이 보여줄 것 |
+| `calc.LAYOUT_MIN[e2_D.min]` | 3 | 근거없음 | 1047 | src=W/D ≥ 6 의 절반에서 유도 / grade=⚠️유도값 — 직접 근거 없음 |
+| `calc.LAYOUT_MIN[e2_D.rec]` | 3 | 근거없음 | 1047 | src=W/D ≥ 6 의 절반에서 유도 / grade=⚠️유도값 — 직접 근거 없음 |
+| `calc.LAYOUT_MIN[p1_D.min]` | 4 | 주의 | 1051 | src=ASCE Pre-Standard LRFD Pultruded FRP 2010 s_min = 4d / grade=⚠ |
+| `calc.LAYOUT_MIN[p1_D.rec]` | 4 | 주의 | 1051 | src=ASCE Pre-Standard LRFD Pultruded FRP 2010 s_min = 4d / grade=⚠ |
+| `calc.NET_TENSION_REF[value]` | 29.96 | 문헌 | 1065 | cond=Khosravani D=12: 3595 N / ((36−12)×5). PLA 유일의 net-tension 파괴 |
+| `calc.NUT_POCKET_M` | 0.2 | 근거없음 | 1039 | ⚠️ 근거없음 (출처 2곳이 4배 차이) |
+| `calc.NUT_POCKET_S` | 0.25 | 근거없음 | 1039 | ⚠️ 근거없음 (출처 2곳이 4배 차이) |
+| `calc.VEH_CG_HEIGHT` | 400 | 근거없음 | 39 | mm — ⚠️ 근거없음 (HANDOFF §13-5 예시값) |
+| `calc.VEH_FRONT_FRACTION` | 0.5 | 근거없음 | 40 | 정지 시 전축 분담률 — ⚠️ 근거없음 (대칭 가정) |
+| `calc.VEH_TRACK` | 600 | 근거없음 | 38 | 차량 제원은 **이 프로젝트에서 확정된 적이 없다.** 아래 기본값은 HANDOFF §13-5 가 / 예시로 든 값이며 |
+| `calc.VEH_WHEELBASE` | 800 | 근거없음 | 37 | 차량 제원은 **이 프로젝트에서 확정된 적이 없다.** 아래 기본값은 HANDOFF §13-5 가 / 예시로 든 값이며 |
 
 ### `web/data.py` (33개)
 
@@ -241,18 +249,18 @@
 | 심볼 | 값 | 근거등급 | 행 | 주석 |
 |---|---|---|---|---|
 | `wheel.OVERLAP` | 0.6 | 미분류 | 35 | 스포크가 허브·밴드에 파고드는 깊이 [mm]. 슬라이서 합집합용. |
-| `wheel.SWEEP_PARAMS[contact_deg.hi]` | 120 | 미분류 | 767 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[contact_deg.lo]` | 10 | 미분류 | 767 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[hub_ratio.hi]` | 0.75 | 미분류 | 766 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[hub_ratio.lo]` | 0.25 | 미분류 | 766 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[load.hi]` | 1500 | 미분류 | 768 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[load.lo]` | 100 | 미분류 | 768 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[od.hi]` | 500 | 미분류 | 770 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[od.lo]` | 100 | 미분류 | 770 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[spokes.hi]` | 48 | 미분류 | 765 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[spokes.lo]` | 4 | 미분류 | 765 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[width.hi]` | 100 | 미분류 | 769 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[width.lo]` | 15 | 미분류 | 769 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[contact_deg.hi]` | 120 | 미분류 | 777 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[contact_deg.lo]` | 10 | 미분류 | 777 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[hub_ratio.hi]` | 0.75 | 미분류 | 776 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[hub_ratio.lo]` | 0.25 | 미분류 | 776 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[load.hi]` | 1500 | 미분류 | 778 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[load.lo]` | 100 | 미분류 | 778 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[od.hi]` | 500 | 미분류 | 780 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[od.lo]` | 100 | 미분류 | 780 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[spokes.hi]` | 48 | 미분류 | 775 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[spokes.lo]` | 4 | 미분류 | 775 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[width.hi]` | 100 | 미분류 | 779 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[width.lo]` | 15 | 미분류 | 779 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
 
 ### `web/wheel_fea.py` (1개)
 
@@ -269,8 +277,8 @@
 
 | 심볼 | 규모 | 위치 |
 |---|---|---|
-| `calc.CREEP_AGING` | 5행 | `web/calc.py:788` |
-| `calc.LEWIS_Y` | 24행 | `web/calc.py:654` |
+| `calc.CREEP_AGING` | 5행 | `web/calc.py:914` |
+| `calc.LEWIS_Y` | 24행 | `web/calc.py:780` |
 | `data.E_COMPRESSIVE_RANGE` | 2행 | `web/data.py:153` |
 | `data.GAPS` | 11행 | `web/data.py:386` |
 | `data.IMPACT_HARDNESS` | 2행 | `web/data.py:328` |

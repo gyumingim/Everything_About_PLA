@@ -168,7 +168,11 @@ chk("r_band = r_out − tread − band", d["r_band"], 100.0 - d["tread_t"] - d["
     1e-9, "mm", "정의")
 chk("spoke_len = r_band − r_hub", d["spoke_len"], d["r_band"] - d["r_hub"], 1e-9, "mm", "정의")
 chk("유효 스포크 수 (접지 40°/8개)", float(s["load"]["n_eff"]), 1.0, 0, "개", "round(8×40/360)")
-chk("스포크당 하중", s["load"]["per_spoke"], 490.5, 1e-9, "N", "490.5 ÷ 1")
+chk("스포크당 하중 = 설계하중(동하중 포함) ÷ n_eff", s["load"]["per_spoke"],
+    490.5 * calc.DYN_FACTOR, 1e-9, "N", "D-13 — 휠도 동하중 배수를 쓴다")
+chk("설계하중 = 정하중 × 배수", s["load"]["design"], 490.5 * calc.DYN_FACTOR, 1e-9,
+    "N", "parts.py 와 같은 기준")
+chk("정하중은 그대로 보존된다", s["load"]["total"], 490.5, 1e-9, "N", "입력값")
 
 # 자동 두께가 정말 최소인가 — 0.1 mm 얇게 하면 떨어져야 한다
 t_auto = d["spoke_t"]
@@ -434,7 +438,8 @@ chk("n_eff 하한 1.0 (스포크 3개, 접지 40°)",
     wheel.derive(od=300, width=40, bore=20, spokes=3, load=490.5)["load"]["n_eff"],
     1.0, 1e-12, "개", "1개 미만은 물리적으로 없다")
 w8b = wheel.derive(od=300, width=40, bore=20, spokes=36, load=490.5)
-chk("최악판 하중 = 전량", w8b["load"]["per_spoke_worst"], 490.5, 1e-9, "N", "n_eff=1")
+chk("최악판 하중 = 설계하중 전량", w8b["load"]["per_spoke_worst"],
+    490.5 * calc.DYN_FACTOR, 1e-9, "N", "n_eff=1")
 
 # ── 8-3. 문헌 유도 비율 ──────────────────────────────────────────────
 for od8 in (200, 400, 610):
@@ -491,7 +496,8 @@ A9 = d9["spoke_t"] * d9["width"]
 k1 = 1370.2 * A9 / d9["spoke_len"]
 chk("스포크 축강성 k = E_c·A/L", st9["k_spoke"], k1, 1e-6, "N/mm", "손계산, 압축 E")
 chk("휠 강성 = n_eff · k", st9["k_wheel"], s9["load"]["n_eff"] * k1, 1e-6, "N/mm", "병렬 스프링")
-chk("휠 처짐 = P/k", st9["delta_wheel"], 490.5 / st9["k_wheel"], 1e-9, "mm", "정의")
+chk("휠 처짐 = P_design/k", st9["delta_wheel"],
+    490.5 * calc.DYN_FACTOR / st9["k_wheel"], 1e-9, "mm", "정의")
 chk("문헌 중앙값", st9["lit_mid"], (139 + 150 + 164.89) / 3, 1e-9, "N/mm", "docs/06")
 yes(f"PLA 휠이 문헌 NPT 보다 훨씬 단단하다 (×{st9['ratio']:.0f})", st9["ratio"] > 20,
     "완충은 TPU 트레드가 맡아야 한다 — docs/05 §29")
@@ -504,7 +510,8 @@ st_thick = wheel.derive(od=200, width=40, bore=20, spokes=16, spoke_t=d9["spoke_
 chk("두께 2배 → 축강성 2배 (A ∝ t)", st_thick["k_spoke"] / st9["k_spoke"], 2.0, 1e-9, "배", "A = t·w")
 
 # ── 최악판 ───────────────────────────────────────────────────────────
-chk("최악판 하중 = 전체 하중", s9["check_worst"]["load"], 490.5, 1e-9, "N", "n_eff = 1")
+chk("최악판 하중 = 설계하중 전체", s9["check_worst"]["load"],
+    490.5 * calc.DYN_FACTOR, 1e-9, "N", "n_eff = 1")
 yes("통상 판정은 통과하는데 최악판은 무너진다 (정직하게 둘 다 낸다)",
     s9["check"]["pass"] and not s9["check_worst"]["pass"],
     f"최악 σ {s9['check_worst']['sigma_local']:.1f} MPa")
@@ -645,7 +652,12 @@ yes(f"생성기 휠처짐 {d_gen:.3f} mm ≈ 문서 강성비 추정 {d_doc:.3f}
 head("12. 출력 가능성")
 
 # 벽 n겹은 양쪽에 2·n·line_w 를 먹는다. 스포크가 그보다 얇으면 슬라이서가 벽을 뭉갠다
-s12 = wheel.derive(od=200, width=40, bore=20, spokes=16, wall=3, load=490.5)
+# 2026-08-15: 이 절은 `printability()` 를 검사하는 것이지 자동 사이징을 검사하는
+# 것이 아니다. 그런데 두께를 derive 의 출력에 의존하고 있어, 동하중 배수 도입으로
+# 스포크가 두꺼워지자 '얇은 벽' 시나리오가 재현되지 않아 깨졌다(D-13 영향).
+# -> **두께를 명시**해 검사 대상을 분리한다. 검사가 한 번에 두 가지를 보면 안 된다.
+s12 = wheel.derive(od=200, width=40, bore=20, spokes=16, wall=3, load=490.5,
+                   spoke_t=3.8)
 pr = wheel.printability(s12, 0.4, 0.42, 0.2)
 chk("벽이 먹는 폭 = 2·n·line_w", pr["wall_width"], 2 * 3 * 0.42, 1e-12, "mm", "정의")
 chk("남는 심부 = t − 벽폭", pr["core"], s12["dims"]["spoke_t"] - 2 * 3 * 0.42, 1e-12,
@@ -654,7 +666,8 @@ chk("층 수 = 폭 / 레이어", float(pr["layers"]), 200.0, 0, "층", "40 / 0.2
 yes("두께 3.80 · 벽 3겹은 통과", pr["pass"], f"심부 {pr['core']:.2f} mm ≥ 선폭 0.42")
 
 # 벽이 안 들어가는 경우를 잡아내는가
-s12b = wheel.derive(od=200, width=40, bore=20, spokes=16, wall=6, load=490.5)
+s12b = wheel.derive(od=200, width=40, bore=20, spokes=16, wall=6, load=490.5,
+                    spoke_t=3.8)
 pr_b = wheel.printability(s12b, 0.4, 0.42, 0.2)
 yes("벽 6겹(5.04 mm)이 두께 3.8 mm 에 안 들어가는 것을 잡는다", not pr_b["pass"],
     "슬라이서가 벽을 지우면 실제 두께가 설계와 달라진다")
@@ -662,7 +675,8 @@ yes("그 항목이 bad 상태다",
     any(i["state"] == "bad" for i in pr_b["items"]), "판정")
 
 # 제안값이 현재값보다 커야 쓸모가 있다 (내림하면 같은 값이 나온다)
-s12c = wheel.derive(od=200, width=40, bore=20, spokes=24, wall=3, load=490.5)
+s12c = wheel.derive(od=200, width=40, bore=20, spokes=24, wall=3, load=490.5,
+                    spoke_t=2.9)
 pr_c = wheel.printability(s12c, 0.4, 0.42, 0.2)
 warn_c = [i for i in pr_c["items"] if i["state"] == "warn"]
 yes("틈이 선폭보다 좁으면 경고한다", len(warn_c) > 0,
@@ -934,13 +948,22 @@ yes("옛 3 % 밴드(6.0 mm)는 확정 불합격이었다", _old["verdict"] == "b
     "D-11 — 회귀 감시")
 chk("옛 3 % 밴드 양단고정 응력", _old["sigma_fixfix"], 12.7075, 1e-3, "MPa",
     "허용 10 MPa 초과")
-# 물리와 문헌이 만나는 지점 — ⌀600 에서 구조 요구가 문헌 3.0 % 와 일치한다.
-# 문헌 규칙이 나온 지름(⌀554~610)에서 두 독립 경로가 겹친다.
-_d600 = wheel.derive(od=600.0, width=40.0, bore=20.0, spokes=12)
-chk("⌀600 구조 요구 = 문헌 3.0 %", _d600["dims"]["band_t"] / 600.0, 0.030, 0.002, "",
-    "문헌 유래 지름에서 물리와 일치")
+# **스케일칙**이 성립하는가 — 이것이 검사할 대상이다.
+# ⚠️ 2026-08-15 정정: 이전 판은 "⌀600 에서 구조 요구가 문헌 3.0 % 와 정확히 일치한다"를
+# 검사했다. 그것은 **정하중 기준**이었고 동하중 배수(D-13)를 넣으니 3.9 % 로 갈라진다.
+# 문헌 휠은 재료(PU/고무)·허용응력·설계하중이 우리와 다르므로 절대값 일치는 애초에
+# 우연이었다 — 검증으로 쓸 수 없다. **스케일칙만 검사한다.**
+_ratios = []
+for _od in (200.0, 300.0, 450.0, 600.0):
+    _dd = wheel.derive(od=_od, width=40.0, bore=20.0, spokes=12)
+    _ratios.append(_dd["dims"]["band_t"] / _od)
+yes("필요 밴드비가 지름에 따라 단조 감소한다",
+    all(_ratios[i] > _ratios[i + 1] for i in range(len(_ratios) - 1)),
+    "σ ∝ P/(n·w·r) — 작은 휠일수록 나쁘다")
+yes("⌀200 필요비 > ⌀600 필요비 × 1.3",
+    _ratios[0] > _ratios[-1] * 1.3, "스케일 효과가 유의미하다")
 _d200 = wheel.derive(od=200.0, width=40.0, bore=20.0, spokes=12)
-yes("⌀200 은 문헌 비율보다 두꺼워야 한다",
+yes("⌀200 은 문헌 3 % 비율보다 두꺼워야 한다",
     _d200["dims"]["band_t"] / 200.0 > 0.030 * 1.3, "소구경일수록 나쁘다")
 
 # **자동 사이징 결과를 FEA 로 교차검증한다.** 폐형식이 통과시킨 밴드가 실제 구조에서도

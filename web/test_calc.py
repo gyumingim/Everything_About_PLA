@@ -635,6 +635,62 @@ _p = calc.euler_buckling(_E, _I, _L, "pinned", _A)
 chk("pinned 은 이론=설계라 P_cr 불변", _p["P_cr"], _p["P_cr_theory"], 1e-12, "N",
     "휠 설계 영향 0")
 
+
+head("§하중 케이스 — 정지 수직하중 하나로는 부족하다 (2026-08-15 신설)")
+_lc = calc.load_cases()
+_v, _C = _lc["vehicle"], _lc["cases"]
+chk("총 접지하중 = m·g", _v["W_total"], _v["mass_kg"] * calc.G_ACC, 1e-9, "N", "정의")
+chk("SSF = T/(2h)", _v["ssf"], _v["track"] / (2 * _v["cg_height"]), 1e-12, "",
+    "NHTSA 정적안정계수")
+# 정지: 대칭 분담이면 휠 1개 = 총하중/4 = 설계하중
+chk("정지 휠하중 = 총/4", _C["static"]["N"], _v["W_total"] / 4.0, 1e-9, "N",
+    "front_fraction 0.5")
+chk("정지 휠하중 = DESIGN_LOAD_N", _C["static"]["N"], calc.DESIGN_LOAD_N, 1e-9, "N",
+    "헌법값과 일치해야 한다")
+# 제동: 세로 하중이동 ΔW = W·μ·h/L, 전륜이 그 절반씩 더 받는다
+_dW = _v["W_total"] * _v["mu_dry"] * _v["cg_height"] / _v["wheelbase"]
+chk("제동(건조) 전륜 = (W/2 + ΔW)/2", _C["braking_dry"]["N"],
+    (_v["W_total"] * 0.5 + _dW) / 2.0, 1e-9, "N", "ΔW = W·μ·h/L")
+chk("제동 접선력 = μ·N", _C["braking_dry"]["Fx"],
+    _v["mu_dry"] * _C["braking_dry"]["N"], 1e-9, "N", "마찰 상한")
+yes("습윤 제동이 건조보다 하중이동이 작다",
+    _C["braking_wet"]["N"] < _C["braking_dry"]["N"], "μ 0.13 < 0.24")
+# 선회: a_y = min(μ, SSF)
+chk("선회 횡가속 = min(μ, SSF)", _C["cornering"]["Fy"] / _C["cornering"]["N"],
+    min(_v["mu_dry"], _v["ssf"]), 1e-9, "g", "미끄럼·전복 중 먼저 오는 쪽")
+yes("이 제원에서는 미끄럼이 먼저다", not _lc["rollover_before_slide"],
+    "μ 0.24 ≪ SSF 0.75")
+chk("전복 임계 CG = T/(2μ)", _lc["cg_for_rollover"],
+    _v["track"] / (2 * _v["mu_dry"]), 1e-9, "mm", "SSF = μ 가 되는 높이")
+# 조합: 마찰 타원에서 각 성분 μ/√2
+chk("조합 가속 성분 = μ/√2", _C["combined"]["Fx"] / _C["combined"]["N"],
+    _v["mu_dry"] / math.sqrt(2.0), 1e-9, "g", "(ax/μg)²+(ay/μg)²=1")
+# 범프
+chk("범프 = 정지 × 동하중 배수", _C["bump"]["N"],
+    _C["static"]["N"] * calc.DYN_FACTOR, 1e-9, "N", "DYN_FACTOR")
+# 최악 판정
+yes("최악 수직은 범프다", _lc["worst"]["key"] == "bump", "2.0배가 지배")
+yes("최악 접선은 조합이다", _lc["worst_tangential"]["key"] == "combined",
+    "세로·가로가 겹친다")
+yes("모든 동적 케이스가 정지보다 무겁다",
+    all(_C[k]["N"] >= _C["static"]["N"] - 1e-9
+        for k in ("braking_dry", "braking_wet", "cornering", "combined", "bump")),
+    "하중이동은 언제나 한쪽을 늘린다")
+# 전복이 먼저 오는 제원을 만들면 판정이 뒤집히는가
+_hi = calc.load_cases(cg_height=1400.0)
+yes("CG 를 올리면 전복이 먼저라고 판정한다", _hi["rollover_before_slide"],
+    "SSF 0.214 < μ 0.24")
+chk("그때 횡가속은 SSF 로 제한된다",
+    _hi["cases"]["cornering"]["Fy"] / _hi["cases"]["cornering"]["N"],
+    _hi["vehicle"]["ssf"], 1e-9, "g", "전복이 먼저")
+for _bad, _why in (({"mass_kg": 0}, "질량 0"), ({"track": -1}, "트랙 음수"),
+                   ({"front_fraction": 1.0}, "전축 분담률 1.0")):
+    try:
+        calc.load_cases(**_bad)
+        yes(f"거부함: {_why}", False, "입력 방어")
+    except ValueError:
+        yes(f"거부함: {_why}", True, "입력 방어")
+
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
     print("\n※ 실패 항목이 있습니다. 수정 전까지 이 도구의 결과를 신뢰하지 마십시오.")
