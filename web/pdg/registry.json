@@ -203,6 +203,16 @@
    "name": "pla.creep_limit",
    "source": "const:data.CREEP#limit",
    "fmt": "%.0f"
+  },
+  {
+   "name": "bom.total_g",
+   "source": "run:gate:bom.total_g",
+   "fmt": "%.0f"
+  },
+  {
+   "name": "bom.total_h",
+   "source": "run:gate:bom.total_h",
+   "fmt": "%.1f"
   }
  ],
  "baseline": {

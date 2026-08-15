@@ -208,19 +208,7 @@ def main(argv=None):
                       encoding="utf-8", newline="\n") as f:
                 json.dump(runs, f, ensure_ascii=False, indent=1, sort_keys=True)
 
-    say("[2/9] 유도값 앵커 동기화")
-    g = _scan.scan()
-    reg = _scan.load_registry()
-    facts = _gate.derive_facts(g, reg, runs)
-    changed, unknown = sync_anchors(facts, write=write)
-    for rel, name, was, now in changed:
-        say("  %-34s %-18s %s -> %s" % (rel, name, was, now))
-    for rel, name in unknown:
-        say("  ⚠️ %s: 앵커 '%s' 의 출처가 없다 (registry.facts 에 등재하라)" % (rel, name))
-    if not changed and not unknown:
-        say("  앵커 전부 최신 (%d개 fact)" % len(facts))
-
-    say("[3/9] 산출물 매니페스트")
+    say("[2/9] 산출물 매니페스트")
     man = build_manifest()
     n_ok = sum(1 for v in man["artifacts"].values() if not v.get("missing"))
     say("  등재 %d / 실재 %d" % (len(man["artifacts"]), n_ok))
@@ -232,7 +220,7 @@ def main(argv=None):
                   encoding="utf-8", newline="\n") as f:
             json.dump(man, f, ensure_ascii=False, indent=1, sort_keys=True)
 
-    say("[4/9] 제조 익스포터")
+    say("[3/9] 제조 익스포터")
     import parts_export as _pe                    # noqa: E402 — 경로 삽입 후
     _recs = ([_pe.export_one(k, lb, g, b, kw, why, write)
               for (k, lb, g, b, kw, why) in _pe._specs()] + _pe.export_wheel(write))
@@ -261,7 +249,7 @@ def main(argv=None):
         "hours": round(sum(r.get("hours", 0) for r in _pok), 2),
     }
 
-    say("[5/9] 부품 간 치수 계약")
+    say("[4/9] 부품 간 치수 계약")
     import interfaces as _IF                       # noqa: E402
     _ifspecs = {}
     for _k, _lb, _g, _b, _kw, _why in _pe._specs():
@@ -281,7 +269,7 @@ def main(argv=None):
         "contracts": _ifrep["n"], "ok": _ifrep["ok"], "bad": _ifrep["bad"],
     }
 
-    say("[6/9] BOM · 조립 순서서")
+    say("[5/9] BOM · 조립 순서서")
     import bom as _bom                             # noqa: E402
     _items = _bom._collect()
     _bom_md = _bom.build_bom(_items, _recs)
@@ -303,6 +291,19 @@ def main(argv=None):
         "total_g": round(_tg, 1), "total_h": round(_th, 2),
         "fastener_kinds": len(_roll), "fasteners": sum(_roll.values()),
     }
+
+    say("[6/9] 유도값 앵커 동기화")
+    g = _scan.scan()
+    reg = _scan.load_registry()
+    facts = _gate.derive_facts(g, reg, runs)
+    changed, unknown = sync_anchors(facts, write=write)
+    for rel, name, was, now in changed:
+        say("  %-34s %-18s %s -> %s" % (rel, name, was, now))
+    for rel, name in unknown:
+        say("  ⚠️ %s: 앵커 '%s' 의 출처가 없다 (registry.facts 에 등재하라)" % (rel, name))
+    if not changed and not unknown:
+        say("  앵커 전부 최신 (%d개 fact)" % len(facts))
+
 
     say("[7/9] 계수 대장")
     import coefficients as _coef                   # noqa: E402 — 경로 삽입 후
