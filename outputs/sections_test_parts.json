@@ -97,6 +97,13 @@
   "result": "PASS",
   "script": "web/test_parts.py"
  },
+ "suite:test_parts§층 방향 — 선언만 하고 안 쓰던 것 (2026-08-15, D-29)": {
+  "desc": "층 방향 — 선언만 하고 안 쓰던 것 (2026-08-15, D-29)",
+  "failed": 0,
+  "passed": 6,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ },
  "suite:test_parts§트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17)": {
   "desc": "트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17)",
   "failed": 0,

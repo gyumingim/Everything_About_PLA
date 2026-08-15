@@ -52,7 +52,7 @@
   "exit": 0,
   "result": "PASS",
   "script": "web/pdg/gate.py",
-  "wall_ms": 8057
+  "wall_ms": 8000
  },
  "gate:regen": {
   "anchors_unknown": 0,
@@ -62,7 +62,7 @@
   "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
   "result": "PASS",
   "script": "regen.py",
-  "wall_ms": 81426
+  "wall_ms": 79642
  },
  "suite:test_calc": {
   "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
@@ -71,7 +71,7 @@
   "passed": 299,
   "result": "PASS",
   "script": "web/test_calc.py",
-  "wall_ms": 178
+  "wall_ms": 157
  },
  "suite:test_calc§1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84": {
   "desc": "1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84",
@@ -296,7 +296,7 @@
   "passed": 69,
   "result": "PASS",
   "script": "web/test_fea.py",
-  "wall_ms": 37327
+  "wall_ms": 37044
  },
  "suite:test_fea§1  축력 — δ = P·L/(A·E)": {
   "desc": "1  축력 — δ = P·L/(A·E)",
@@ -401,10 +401,10 @@
   "desc": "부품 8종 · TPU 트레드",
   "exit": 0,
   "failed": 0,
-  "passed": 222,
+  "passed": 228,
   "result": "PASS",
   "script": "web/test_parts.py",
-  "wall_ms": 1392
+  "wall_ms": 1429
  },
  "suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산": {
   "desc": "1. 휠 허브 커플러 — D컷 지압 손계산",
@@ -532,6 +532,15 @@
   "section_of": "suite:test_parts",
   "wall_ms": null
  },
+ "suite:test_parts§층 방향 — 선언만 하고 안 쓰던 것 (2026-08-15, D-29)": {
+  "desc": "층 방향 — 선언만 하고 안 쓰던 것 (2026-08-15, D-29)",
+  "failed": 0,
+  "passed": 6,
+  "result": "PASS",
+  "script": "web/test_parts.py",
+  "section_of": "suite:test_parts",
+  "wall_ms": null
+ },
  "suite:test_parts§트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17)": {
   "desc": "트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17)",
   "failed": 0,
@@ -566,7 +575,7 @@
   "passed": 310,
   "result": "PASS",
   "script": "web/test_wheel.py",
-  "wall_ms": 22648
+  "wall_ms": 22154
  },
  "suite:test_wheel§1. 메시 프리미티브 — 해석해 대조": {
   "desc": "1. 메시 프리미티브 — 해석해 대조",

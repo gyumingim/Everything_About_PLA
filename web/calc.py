@@ -1506,9 +1506,15 @@ def hole_peak(P_pin: float, sigma_bypass: float, d: float, W: float,
             "d_over_W": d / W, "e_over_D": e / d,
             "limit": YIELD_MIN, "pass": peak <= YIELD_MIN,
             "sf": YIELD_MIN / peak if peak else float("inf"),
-            "note": "첨두는 **파단** 기준(제조사 5종 항복 하한 26.0)에 댄다. "
-                    "크리프 한계 10 은 순단면응력이 받는다 — 크리프는 첨두를 "
-                    "완화시키는 기구라 첨두에 대면 이중계상이다"}
+            "layer_direction": "in_plane",
+            "note": "첨두는 **파단** 기준(제조사 5종 항복 하한 %g)에 댄다. "
+                    "크리프 한계 %g 는 순단면응력이 받는다 — 크리프는 첨두를 "
+                    "완화시키는 기구라 첨두에 대면 이중계상이다. "
+                    "**층 방향**: 후프 응력은 판 평면 안에서 작용하고 볼트축이 "
+                    "층법선이라 이 첨두는 **층내**(강한 방향)다 — `K_DIR_PARA` "
+                    "감쇄를 적용하지 않는다. 층을 가로지르는 성분은 "
+                    "`interlaminar()` 가 따로 받는다"
+                    % (YIELD_MIN, data.CREEP["limit"])}
 
 
 def hole_peak_bound(sigma_bearing_limit: float = None,

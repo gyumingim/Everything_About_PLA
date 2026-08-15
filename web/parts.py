@@ -1214,6 +1214,29 @@ def check_knuckle(W, F_brake, arm, height, thickness,
     # 강축(제동) 굽힘은 **구멍이 중립축에 있어** 구멍 가장자리 공칭이 외단
     # 첨두의 d/height 배(여기선 ~17 %)뿐이다. 게다가 코드가 쓰는 S_strong 은
     # 정확 순단면계수보다 1.4배 보수라 그 몫을 이미 덮는다 — 그래서 안 더한다.
+    # 층간전단 — FDM 고유의 약면. **눕혀 출력하므로 층은 두께 방향으로 쌓인다.**
+    # 수직하중 W 가 평판을 가로지르는 전단력이고, 그 상보전단이 **층면 위에서**
+    # 작용한다 → 층간전단이다. 제동력 F 의 전단은 높이 방향이라 층면이 아니다
+    # (층내 전단) — 그래서 합력이 아니라 **W 만** 넘긴다.
+    #
+    # 2026-08-15 이전에는 `calc.interlaminar` 가 **휠에서만** 불렸다. 차량 부품
+    # 8종은 층간전단을 한 번도 검사하지 않았다 — D-21 이 "선언만 돼 있고 어떤
+    # 검사에도 안 쓰인다"를 고쳤는데 그 고침이 부품까지 오지 않았다(D-29).
+    il = calc.interlaminar(W, h_net, thickness)
+    tests.append({
+        "name": "층간전단 (수직하중 면외)", "value": il["tau_max"],
+        "limit": il["allow"], "unit": "MPa", "pass": il["pass"],
+        "state": "ok" if il["pass"] and il["sf"] >= 1.2
+                 else ("warn" if il["pass"] else "bad"),
+        "sf": il["sf"], "sizing": True,
+        "desc": f"τ = 1.5·{W:.0f}/({h_net:.1f}×{thickness:g}) — 층은 두께 방향으로 "
+                f"쌓인다. 제동 전단은 층면이 아니라 층내라 안 더한다. "
+                f"ILSS {il['allow']:g} (Reverte 2020, ASTM D2344)"})
+
+    # 구멍 첨두는 **층면 안**에서 작용한다 — 후프 응력이 판 평면 방향이고 볼트축이
+    # 층법선이라 그렇다. 따라서 `K_DIR_PARA`(층을 가로지를 때의 감쇄) 를 적용하지
+    # 않는다. **적용하지 않는다는 것도 판단이라 여기 적어 둔다** — 침묵은 "처리됨"
+    # 으로 읽힌다(D-29). 층을 가로지르는 성분은 바로 위 층간전단이 받는다.
     peak_k = calc.hole_peak(R_king, sig_w, kb["hole"], height, thickness, e_kingpin)
     peak_a = calc.hole_peak(W, 0.0, ab["hole"], height, thickness, e_axle)
     for nm, pk, extra in (("킹핀 구멍 첨두 (지압+바이패스)", peak_k,

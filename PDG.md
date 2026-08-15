@@ -19,9 +19,9 @@
 
 정적평가 커버리지 **95.6%** (109/114) — `ast.literal_eval` 단독 90.4% 대비 +5.3%p. 그중 수치 스칼라 63개.
 
-실행 4.109s (파싱 0.559s + 평가 0.002s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 4.123s (파싱 0.564s + 평가 0.003s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `11b1bc4d57ea1aea4cc5119232c70140d5c0a90a0eec39837ef04991a3e66e88`
+`content_sha256` = `67ecda94921874c6c369a74788b55ee9efa09a8a88ea9cbb8a8d1e8710c12e8c`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라
@@ -60,8 +60,8 @@
 | pla.creep_limit | 10 | `const:data.CREEP#limit` |
 | tests.calc | 299 | `run:suite:test_calc.passed` |
 | tests.fea | 69 | `run:suite:test_fea.passed` |
-| tests.parts | 222 | `run:suite:test_parts.passed` |
-| tests.total | 900 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
+| tests.parts | 228 | `run:suite:test_parts.passed` |
+| tests.total | 906 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
 | tests.wheel | 310 | `run:suite:test_wheel.passed` |
 
 ## 위반 상세 (파일::라인)

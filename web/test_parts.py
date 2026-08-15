@@ -779,6 +779,30 @@ yes("페이지가 대표하는 제원 = 익스포터 제원",
     OP.WHEEL_KW["od"] == 200.0 and OP.WHEEL_KW["spokes"] == 12,
     "다르면 인쇄물과 다른 물건을 설명하게 된다")
 
+head("§층 방향 — 선언만 하고 안 쓰던 것 (2026-08-15, D-29)")
+# §0-4 는 "FEA 결과는 등방성 상한이며 층방향 계수를 별도 적용해야 한다"고
+# 선언해 뒀다. 그런데 `calc.interlaminar` 는 **휠에서만** 불렸고 차량 부품
+# 8종은 층간전단을 한 번도 검사하지 않았다 — 침묵이 "처리됨"으로 읽히던 자리다.
+_kn = parts.steering_knuckle()
+_ils = [t for t in _kn["check"]["tests"] if "층간전단" in t["name"]]
+yes("너클이 층간전단을 검사한다", len(_ils) == 1, "D-21 의 고침이 부품까지 오지 않았다")
+_il = _ils[0]
+yes("ILSS 기준을 쓴다", abs(_il["limit"] - calc.ILSS) < 1e-12,
+    f"{calc.ILSS} MPa — Reverte 2020, ASTM D2344")
+# 손계산 대조: τ = 1.5·V/(h_net·t), V = 수직하중만(제동 전단은 층면이 아니다)
+_c = _kn["check"]
+_V = _c["sigma_weak"] * _c["S_weak"] / _kn["dims"]["arm"]
+chk("τ = 1.5·V/A 손계산", _il["value"],
+    1.5 * _V / (_c["h_net"] * _kn["dims"]["thickness"]), 1e-9, "MPa", "직사각 단면")
+yes("합력이 아니라 수직하중만 쓴다", _V < _c["R_kingpin"],
+    f"V {_V:.0f} < 합력 {_c['R_kingpin']:.0f} — 제동 전단은 층내라 안 더한다")
+# 구멍 첨두는 층 방향을 **명시**하는가 (적용 안 함도 판단이다)
+_hp = calc.hole_peak(1000.0, 1.0, 6.6, 40.0, 20.0, 19.8)
+yes("구멍 첨두가 층 방향을 명시한다", _hp.get("layer_direction") == "in_plane",
+    "후프는 판 평면 안 — K_DIR_PARA 미적용이 판단으로 적혀 있다")
+yes("미적용 이유가 글로 남아 있다", "K_DIR_PARA" in _hp["note"],
+    "침묵은 '처리됨'으로 읽힌다")
+
 sections.dump("test_parts")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
