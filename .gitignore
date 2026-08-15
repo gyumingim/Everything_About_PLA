@@ -1,0 +1,8 @@
+# PDG·검증 파이프라인이 매 실행 재생성하는 캐시. 진실원천이 아니다.
+# PDG.md / VALIDATION.md 는 사람이 읽는 산출물이라 커밋한다(내용 해시로 결정론 보증).
+outputs/graph.json
+outputs/pdg_report.json
+
+__pycache__/
+*.pyc
+.autopilot.lock

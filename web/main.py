@@ -48,7 +48,7 @@ class CalcIn(BaseModel):
 
     # 보
     beam_case: str = "ss_center"
-    load: float = Field(490.5, ge=0)
+    load: float = Field(calc.DESIGN_LOAD_N, ge=0)
     span: float = Field(100, gt=0)
 
     # 좌굴
@@ -191,7 +191,8 @@ class WheelIn(BaseModel):
     spoke_curve: float = Field(0, ge=-120, le=120, description="스포크 곡률 [deg]")
     hub_ratio: float = Field(0.55, gt=0.05, lt=0.95, description="허브 외경 / 휠 외경")
     fillet: float | None = Field(None, ge=0, le=100)
-    load: float = Field(490.5, ge=0, le=1e5, description="휠 1개가 받는 하중 [N]")
+    load: float = Field(calc.DESIGN_LOAD_N, ge=0, le=1e5,
+                        description="휠 1개가 받는 하중 [N]")
     mode: Literal["bottom", "top"] = "bottom"
     contact_deg: float = Field(40, gt=0, le=180)
     size_for_worst: bool = Field(False, description="스포크 1개가 전량 부담한다고 보고 사이징")

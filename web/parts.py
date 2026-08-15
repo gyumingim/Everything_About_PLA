@@ -1445,7 +1445,7 @@ PLA_CP = 1800.0             # J/(kg·K) — PLA 비열(문헌 통상값 1200–2
                             # ⚠️근거 등급 낮음. 단발 정지 검토에만 쓴다
 
 
-def disc_adapter(wheel_load: float = 490.5, wheel_od: float = 200.0,
+def disc_adapter(wheel_load: float = calc.DESIGN_LOAD_N, wheel_od: float = 200.0,
                  hub_bolt: str = "M5", n_hub_bolts: int = 4,
                  hub_bcd: float = None,
                  thickness: float = None,
