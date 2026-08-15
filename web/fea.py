@@ -42,6 +42,10 @@ import numpy as np
 
 DOF_PER_NODE = 3
 
+# 조건수(cond) 는 SVD 라 O(n³) 이고 상수가 크다. 이 크기 이하에서만 진단용으로 낸다 —
+# 특이성의 실제 검출은 LinAlgError · 유한성 · **평형 잔여력**이 담당한다(solve 주석 참조).
+COND_MAX_DOF = 400
+
 
 class Frame(object):
     """2D 평면 프레임. 보 요소는 Euler-Bernoulli(전단변형 무시).
@@ -197,24 +201,35 @@ class Frame(object):
             raise ValueError("자유도가 전부 구속됐다")
 
         Kff = K[np.ix_(free, free)]
-        # 특이성 사전 검사 — 강체운동이 남아 있으면 여기서 정직하게 죽는다.
+        # 특이성 검사 — 강체운동이 남아 있으면 여기서 정직하게 죽는다.
         # (선형해에서 조용히 쓰레기 값을 내는 것이 최악이다)
-        cond = np.linalg.cond(Kff)
-        if not np.isfinite(cond) or cond > 1e14:
+        #
+        # **초판은 매 해마다 `np.linalg.cond` 를 불렀는데 그것은 SVD 라 O(n³) 이고
+        # 상수가 크다.** 밴드 576절점(DOF 1764) 모델에서 위상 25개를 쓸자 수 분이
+        # 걸렸다 — 정확도에 기여하지 않는 순수 낭비였다. 지금은 세 겹으로 본다:
+        #   (1) 정확 특이 -> LAPACK 이 LinAlgError 를 던진다
+        #   (2) 근사 특이 -> 해가 발산해 유한성 검사에 걸린다
+        #   (3) 그 외 -> **평형 잔여력**이 진짜 검출기다(아래). O(n²) 로 충분하다.
+        # cond 는 작은 계에서만(진단이 싼 구간) 참고로 낸다.
+        try:
+            d = np.zeros(ndof)
+            d[free] = np.linalg.solve(Kff, F[free])
+        except np.linalg.LinAlgError:
             raise ValueError(
-                "강성행렬이 특이하다(cond = %.3g). 구속이 부족해 강체운동이 "
-                "남아 있거나 요소가 끊겨 있다." % cond)
+                "강성행렬이 특이하다. 구속이 부족해 강체운동이 남아 있거나 "
+                "요소가 끊겨 있다.")
+        if not np.isfinite(d).all():
+            raise ValueError("해가 유한하지 않다 — 강성행렬이 사실상 특이하다.")
 
-        d = np.zeros(ndof)
-        d[free] = np.linalg.solve(Kff, F[free])
         R = K @ d - F                      # 전 절점 잔여력 = 반력(구속점) / ~0(자유점)
 
-        # 평형 검사: 자유 자유도의 잔여력은 0 이어야 한다.
+        # 평형 검사: 자유 자유도의 잔여력은 0 이어야 한다. **이것이 주 검출기다.**
         resid = float(np.abs(R[free]).max()) if free.size else 0.0
         scale = max(1.0, float(np.abs(F).max()))
         if resid / scale > 1e-8:
             raise ValueError("평형이 안 맞는다 (잔여 %.3g / 하중 %.3g)" % (resid, scale))
 
+        cond = float(np.linalg.cond(Kff)) if free.size <= COND_MAX_DOF else None
         return Result(self, d, R, warnings, cond)
 
     def _dofs(self, e):

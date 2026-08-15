@@ -875,6 +875,61 @@ except ValueError:
     yes("경계 밖 구멍을 거부한다", True, "입력 방어")
 
 
+
+head("§밴드 굽힘 — 접지가 스포크 사이일 때 (2026-08-15 신설, D-11)")
+# FEA(wheel_fea)가 **시험한 12개 구성 전부에서 밴드가 지배 부재**임을 보였다.
+# 여기서는 폐형식 상하한이 물리적으로 옳은지, 그리고 FEA 가 그 사이에 드는지 본다.
+import wheel_fea as WF                                          # noqa: E402
+_g = dict(od=200.0, width=40.0, bore=20.0)
+_b = wheel.check_band(band_t=6.0, width=40.0, r_band_mid=95.0, spokes=12,
+                      load=calc.DESIGN_LOAD_N)
+chk("밴드 스팬 = 2πr/n", _b["span"], 2 * math.pi * 95.0 / 12, 1e-12, "mm", "호길이")
+chk("밴드 I = w·t³/12", _b["I"], 40.0 * 6.0 ** 3 / 12, 1e-12, "mm⁴", "평면내 굽힘")
+chk("σ 양단고정 = (PL/8)c/I", _b["sigma_fixfix"],
+    (calc.DESIGN_LOAD_N * (2 * math.pi * 95.0 / 12) / 8) * 3.0 / 720.0, 1e-9,
+    "MPa", "M=PL/8")
+chk("σ 단순지지 = 2× 양단고정", _b["sigma_simple"] / _b["sigma_fixfix"], 2.0, 1e-12,
+    "배", "PL/4 ÷ PL/8")
+yes("상한 > 하한", _b["sigma_simple"] > _b["sigma_fixfix"], "물리 순서")
+yes("기본 ⌀200·12스포크 밴드는 불합격", _b["verdict"] == "bad",
+    "양단고정 12.7 MPa > 허용 10")
+
+# σ ∝ span/band_t² 스케일이 실제로 성립하는가
+_b2 = wheel.check_band(12.0, 40.0, 95.0, 12, calc.DESIGN_LOAD_N)
+chk("두께 2배 -> σ 1/4", _b["sigma_fixfix"] / _b2["sigma_fixfix"], 4.0, 1e-9, "배",
+    "σ ∝ 1/t²")
+_b3 = wheel.check_band(6.0, 40.0, 95.0, 24, calc.DESIGN_LOAD_N)
+chk("스포크 2배 -> σ 1/2", _b["sigma_fixfix"] / _b3["sigma_fixfix"], 2.0, 1e-9, "배",
+    "σ ∝ span ∝ 1/n")
+
+# **FEA 교차검증** — 실제 해가 두 경계 사이에 드는가. 이것이 모델 타당성의 증명이다.
+_sw = WF.worst_phase(n_phase=13, seg=8, spokes=12, spoke_t=5.0, band_t=6.0, **_g)
+_w = _sw["worst"]
+_hb = WF.band_hand_bounds(_w["res"]["geom"], _w["res"]["load"])
+yes("FEA 밴드응력 ≥ 양단고정 하한",
+    _w["res"]["sigma_band"] >= _hb["sigma_fixfix"] * 0.99, "구속이 완전하지 않다")
+yes("FEA 밴드응력 ≤ 단순지지 상한",
+    _w["res"]["sigma_band"] <= _hb["sigma_simple"] * 1.01, "구속이 0 은 아니다")
+yes("FEA 최악위상에서 밴드가 지배한다", _w["governs"] == "band",
+    "스포크만 보면 안 된다")
+yes("접지 정렬 위상은 최악이 아니다",
+    _sw["worst"]["phase"] > 0.05, "스포크 바로 아래가 최악이 아니다")
+yes("최악/최선 위상 응력비 > 2", _sw["sigma_ratio"] > 2.0, "구르면 매 회전 지난다")
+
+# derive() 가 밴드 검사를 실제로 싣는가
+_d = wheel.derive(od=200.0, width=40.0, bore=20.0, spokes=12)
+yes("derive 가 check_band 를 낸다", "check_band" in _d, "회귀 방지")
+yes("기본 제원이 밴드 불합격을 보고한다", _d["check_band"]["verdict"] == "bad",
+    "숨기지 않는다")
+for _bad, _why in (((0.0, 40.0, 95.0, 12, 490.5), "밴드 두께 0"),
+                   ((6.0, 40.0, 95.0, 2, 490.5), "스포크 2개"),
+                   ((6.0, 40.0, 95.0, 12, 0.0), "하중 0")):
+    try:
+        wheel.check_band(*_bad)
+        yes(f"거부함: {_why}", False, "입력 방어")
+    except ValueError:
+        yes(f"거부함: {_why}", True, "입력 방어")
+
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
     print("\n※ 실패가 있습니다. 이 STL 을 출력하지 마십시오.")

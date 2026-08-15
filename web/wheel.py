@@ -254,6 +254,8 @@ def derive(od: float, width: float, bore: float, spokes: int,
     chk_worst = check_spoke(spoke_t, spoke_len, width, p_spoke_worst, mode,
                             fillet, hours, aging, infill, wall)
     stiff = wheel_stiffness(spoke_t, width, spoke_len, n_eff, load)
+    # 밴드 검사 — 2026-08-15 신설. FEA 가 **전 구성에서 밴드가 지배**임을 보였다.
+    band = check_band(band_t, width, r_band + band_t / 2.0, spokes, load)
 
     # ── 형상 성립 검사 ───────────────────────────────────────────────────
     # 뿌리에서 이웃 스포크와 겹치지 않는가. 필렛까지 포함한 실제 폭으로 본다.
@@ -311,6 +313,7 @@ def derive(od: float, width: float, bore: float, spokes: int,
                                f"최악(스포크 1개가 전량 부담)이면 {p_spoke_worst:.0f} N 이고, "
                                f"반대로 전단밴드가 하중을 퍼뜨리는 효과는 계산에 안 넣었다(보수적)"},
         "check": chk,
+        "check_band": band,
         "check_worst": {"pass": chk_worst["pass"], "load": p_spoke_worst,
                         "sigma_local": chk_worst["sigma_local"],
                         "sf_buckle": chk_worst["sf_buckle"],
@@ -341,6 +344,58 @@ def _size_spoke(p: float, length: float, width: float, mode: str,
         if hi - lo < 0.01:
             break
     return round(math.ceil(hi * 10) / 10, 1)
+
+
+def check_band(band_t: float, width: float, r_band_mid: float, spokes: int,
+               load: float) -> dict:
+    """전단밴드 굽힘 검사 — **접지가 스포크 사이에 있을 때**.
+
+    왜 이 검사가 필요한가 (2026-08-15 신설, `DEFECTS_LOG` D-11)
+    ---------------------------------------------------------
+    이 저장소는 스포크만 사이징하고 **밴드는 한 번도 검사하지 않았다.** 그런데
+    평면 프레임 FEA(`wheel_fea.py`)로 한 바퀴를 쓸어 보니 **시험한 12개 구성 전부에서
+    밴드가 지배 부재**였다. 휠은 굴러가므로 접지는 매 회전 스포크 사이를 지나고,
+    그때 밴드는 인접 스포크 두 개 사이를 잇는 보가 되어 중앙에 전하중을 받는다.
+
+    상하한으로 판정하는 이유
+    ------------------------
+    스포크가 밴드를 얼마나 회전구속하는지는 **제원마다 다르다**. FEA 로 재보니
+    구속계수 k = σ_FEA / σ(PL/8) 가 **0.95 ~ 1.70** 으로 흔들려 단일 보정계수를
+    쓸 수 없었다. 그래서 물리적으로 확실한 두 경계만 낸다:
+
+        양단고정  M = P·L/8   -> σ_lo   (스포크가 밴드를 완전 고정)
+        단순지지  M = P·L/4   -> σ_hi   (스포크가 회전을 전혀 안 잡음)
+        L = 2π·r_band_mid / spokes      (스포크 사이 호길이)
+
+    실제는 반드시 그 사이다. **σ_lo 조차 허용치를 넘으면 확정 불합격**이고,
+    그 사이면 "FEA 로 확인 필요"다 — 없는 정밀도를 지어내지 않는다.
+    """
+    if min(band_t, width, r_band_mid, load) <= 0 or spokes < 3:
+        raise ValueError("밴드 검사 입력이 유효하지 않다")
+    span = 2 * math.pi * r_band_mid / spokes
+    sec = calc.section_props("rect", [width, band_t])
+    I = width * band_t ** 3 / 12.0        # 휠 평면 안 굽힘 — 깊이는 반경방향 band_t
+    c = band_t / 2.0
+    sigma_lo = (load * span / 8.0) * c / I
+    sigma_hi = (load * span / 4.0) * c / I
+    allow = data.CREEP["limit"]
+    verdict = ("bad" if sigma_lo > allow else
+               "warn" if sigma_hi > allow else "ok")
+    return {
+        "span": span, "I": I, "c": c, "A": sec["A"],
+        "sigma_fixfix": sigma_lo, "sigma_simple": sigma_hi, "allow": allow,
+        "verdict": verdict, "pass": verdict == "ok",
+        "sf_lo": allow / sigma_lo if sigma_lo else float("inf"),
+        "why": {
+            "ok": "가장 불리한 단순지지 가정으로도 허용치 안이다",
+            "warn": f"양단고정({sigma_lo:.1f})은 통과하나 단순지지({sigma_hi:.1f})는 "
+                    f"넘는다. 실제 구속은 그 사이라 wheel_fea.worst_phase() 로 "
+                    f"확인해야 한다",
+            "bad": f"**가장 유리한 양단고정 가정으로도 {sigma_lo:.1f} MPa 로 허용 "
+                   f"{allow:.0f} MPa 를 넘는다.** 밴드를 두껍게 하거나 스포크를 "
+                   f"늘려 스팬을 줄여야 한다 (σ ∝ span/band_t²)",
+        }[verdict],
+    }
 
 
 def check_spoke(thick: float, length: float, width: float, p: float,

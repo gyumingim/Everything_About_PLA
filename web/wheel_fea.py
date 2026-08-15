@@ -1,0 +1,315 @@
+"""휠 하중분담 해석 — 접지각 가정을 **구조 계산으로 대체한다**.
+
+    python wheel_fea.py            # 기본 제원 리포트 + 스윕
+
+무엇을 푸는가
+-------------
+`wheel.py` 는 스포크당 하중을 이렇게 정한다:
+
+    n_eff = spokes × contact_deg / 360      (contact_deg = 40° 기본값)
+    p_spoke = load / n_eff
+
+이 `contact_deg` 는 **실측 0건의 임의값**이고(`req~contact-angle~1`), 스포크당 하중
+전체가 여기 비례한다. 이 저장소의 **최대 미해결 가정**이다.
+
+그런데 이것은 원래 가정할 문제가 아니라 **풀 수 있는 구조 문제**다. 접지에서 몇 개의
+스포크가 하중을 나눠 받는지는 **전단밴드(림)와 스포크의 상대강성**이 정한다. 밴드가
+무한히 뻣뻣하면 전 스포크가 균등 분담하고, 밴드가 무르면 접지 바로 위 스포크 하나가
+전량 받는다. 그 사이 어디인지는 계산으로 나온다.
+
+여기서 하는 일: 밴드를 원환 보로, 스포크를 방사 보로 모델링하고 접지에 반력을 걸어
+**스포크별 축력을 실제로 뽑는다.** 그리고 그것을 `wheel.py` 의 `n_eff` 와 대조한다.
+
+모델과 그 한계 (정직하게)
+-------------------------
+- **2D 평면 프레임.** 휠 자체 평면 안의 거동만 본다. 면외(캠버·측력) 거동은 안 본다.
+- **허브는 강체·접지**로 본다. 축이 반력점이므로 자유물체도가 맞고, 허브는 스포크보다
+  훨씬 두꺼운 환이라 강체 가정이 보수적이지도 비보수적이지도 않다.
+- **트레드(TPU)를 모델에 넣지 않는다.** 트레드는 PLA 밴드보다 2 자릿수 무르고
+  (E 46 MPa vs 1370 MPa) 접지압을 **퍼뜨리는** 역할을 한다. 빼면 접지가 더 집중되고
+  분담 스포크 수가 **적게** 나온다 → **보수적**이다. 이 방향을 확인하려면
+  `contact_arc_deg` 를 키워 보면 된다(그 결과도 이 모듈이 낸다).
+- **선형탄성·소변형.** 좌굴 후 거동, 접촉 비선형은 안 본다.
+- **E 는 분담비에 거의 영향이 없다** — 밴드와 스포크가 같은 재료라 강성비에서 상쇄된다.
+  그 사실 자체를 `sensitivity()` 가 수치로 확인한다.
+"""
+from __future__ import annotations
+
+import math
+
+import data
+import fea
+
+# 밴드 원주를 스포크 피치당 몇 조각으로 자를 것인가. 원환 수렴은 `test_fea.py` §8 에서
+# n=256 에 0.01 % 였다. 스포크 12개 × 8 = 96 조각이면 그 곡선 위에 있다.
+SEG_PER_PITCH = 8
+
+
+def build(od=200.0, width=40.0, bore=20.0, spokes=12, spoke_t=3.8,
+          hub_t=None, band_t=None, tread_t=None, hub_ratio=0.55,
+          load=None, E=None, seg=SEG_PER_PITCH, contact_arc_deg=0.0,
+          phase=0.0):
+    """휠 평면 프레임 모델을 만든다. 치수 유도는 `wheel.py` 와 같은 규칙이다.
+
+    `contact_arc_deg` : 접지 반력을 퍼뜨릴 원호 각도. 0 이면 **점 접지**(가장 보수적).
+    `phase` : 스포크 배열을 접지 대비 얼마나 돌릴지. **0 = 접지 바로 위에 스포크**,
+              0.5 = 스포크와 스포크의 **정중앙**에 접지. 단위는 스포크 피치.
+
+    **왜 phase 가 필요한가**: 휠은 굴러간다. 접지가 스포크 바로 아래일 때는 그 스포크가
+    순수 압축을 받고, 스포크 사이일 때는 밴드가 휘면서 양옆 스포크가 **굽힘**을 받는다.
+    둘은 다른 파손 모드이고 **어느 쪽이 나쁜지는 제원마다 다르다.** 초판은 phase 를
+    두지 않아 우연히 정렬된 경우만 봤고, 스포크 6개 구성에서 축력이 작게 나오는 것을
+    '하중분담이 좋다'로 오독했다(실제로는 굽힘으로 넘어간 것) — `worst_phase()` 가
+    이제 한 바퀴를 쓸어 최악을 찾는다.
+    """
+    if load is None:
+        import calc
+        load = calc.DESIGN_LOAD_N
+    if E is None:
+        E = data.E_COMPRESSIVE          # 스포크가 압축 지배라 압축 계수
+
+    r_out = od / 2.0
+    r_bore = bore / 2.0
+    if tread_t is None:
+        tread_t = round(min(6.0, max(1.2, od * 0.010)), 1)
+    if band_t is None:
+        band_t = round(od * 0.030, 1)
+    if hub_t is None:
+        hub_t = round(max(3.0, od * hub_ratio / 2.0 - r_bore), 1)
+    r_hub = r_bore + hub_t
+    r_band = r_out - tread_t - band_t          # 밴드 안쪽 = 스포크 끝
+    if r_band <= r_hub:
+        raise ValueError("스포크 자리가 없다 (허브 %.1f ≥ 밴드 안쪽 %.1f)"
+                         % (r_hub, r_band))
+    r_band_mid = r_band + band_t / 2.0         # 밴드 중립축 반경
+
+    # 단면: 휠 평면 안의 굽힘이므로 **깊이는 반경방향/접선방향 치수**다.
+    #  밴드 — 깊이 = band_t(반경방향), 폭 = width(축방향)
+    #  스포크 — 깊이 = spoke_t(접선방향), 폭 = width(축방향)  ← wheel.py 의 약축과 동일
+    A_b, I_b, c_b = fea.rect(width, band_t)
+    A_s, I_s, c_s = fea.rect(width, spoke_t)
+
+    f = fea.Frame()
+    nb = spokes * seg
+    # 접지를 항상 정확히 아래(−y)에 두고 **스포크 배열을 phase 만큼 돌린다.**
+    # 밴드 절점은 접지 절점이 반드시 존재하도록 아래를 기준으로 깐다.
+    off = 2.0 * math.pi * (phase % 1.0) / spokes      # 라디안, 스포크 피치의 phase 배
+    band = []
+    for k in range(nb):
+        th = -math.pi / 2.0 + 2.0 * math.pi * k / nb
+        band.append(f.node(r_band_mid * math.cos(th), r_band_mid * math.sin(th)))
+    for k in range(nb):
+        f.beam(band[k], band[(k + 1) % nb], E, A_b, I_b, c=c_b)
+
+    # 스포크: 허브 원 -> 밴드. phase 가 0 이 아니면 밴드 부착점이 절점 사이에 오므로
+    # 가장 가까운 밴드 절점에 붙인다(이산화 오차는 seg 를 키우면 준다).
+    spoke_elems, hub_nodes, spoke_band = [], [], []
+    for s in range(spokes):
+        k = int(round((s * seg + off / (2.0 * math.pi) * nb))) % nb
+        bk = band[k]
+        th = -math.pi / 2.0 + 2.0 * math.pi * k / nb
+        hn = f.node(r_hub * math.cos(th), r_hub * math.sin(th))
+        hub_nodes.append(hn)
+        spoke_band.append(bk)
+        spoke_elems.append(f.beam(hn, bk, E, A_s, I_s, c=c_s))
+        f.fix(hn)
+
+    # 접지 반력: 밴드 절점 0 이 정확히 아래(−y)다.
+    ground = band[0]
+    if contact_arc_deg <= 0:
+        f.load(ground, fy=+load)                   # 점 접지 — 지면이 위로 민다
+        contact = [ground]
+    else:
+        half = math.radians(contact_arc_deg) / 2.0
+        gi = band.index(ground)
+        contact = [band[(gi + d) % nb] for d in range(-nb, nb)
+                   if abs(2.0 * math.pi * d / nb) <= half]
+        contact = sorted(set(contact))
+        for n in contact:
+            f.load(n, fy=+load / len(contact))
+
+    L_spoke = r_band_mid - r_hub
+    note = fea.Frame.slenderness_note(L_spoke, spoke_t)
+    if note:
+        f.warn("스포크: " + note)
+    return {
+        "frame": f, "band": band, "hub": hub_nodes, "spokes": spoke_elems,
+        "spoke_band": spoke_band, "phase": phase,
+        "ground": ground, "contact": contact, "load": load, "E": E,
+        "geom": {"od": od, "width": width, "bore": bore, "spokes": spokes,
+                 "spoke_t": spoke_t, "hub_t": hub_t, "band_t": band_t,
+                 "tread_t": tread_t, "r_hub": r_hub, "r_band": r_band,
+                 "r_band_mid": r_band_mid, "spoke_len": L_spoke},
+    }
+
+
+def load_sharing(model=None, **kw):
+    """스포크별 축력을 뽑아 **실효 분담 개수**를 낸다.
+
+    `n_eff_fea = 총하중 / |가장 큰 스포크 축력|`
+
+    왜 이 정의인가: `wheel.py` 가 `p_spoke = load / n_eff` 로 쓰므로, **가장 많이 받는
+    스포크의 하중**이 설계를 지배한다. 그 스포크가 P/n 을 받으면 n 이 곧 실효 분담수다.
+    평균으로 정의하면 최악 스포크를 숨기게 되어 설계에 쓸 수 없다."""
+    m = model if model is not None else build(**kw)
+    r = m["frame"].solve()
+    P = m["load"]
+    n_band_el = len(m["band"])          # 밴드 요소가 요소목록 앞쪽 전부다
+    band_sigma = max(r.stress(e) for e in range(n_band_el))
+    band_worst = max(range(n_band_el), key=lambda e: r.stress(e))
+    forces = []
+    for s, eid in enumerate(m["spokes"]):
+        n_ax = r.axial(eid)                # 인장 +, 압축 −
+        th = 360.0 * s / m["geom"]["spokes"]
+        forces.append({"spoke": s, "angle_deg": th, "axial": n_ax,
+                       "stress": r.stress(eid)})
+    fmax = max(abs(x["axial"]) for x in forces)
+    comp = [x for x in forces if x["axial"] < 0]
+    tens = [x for x in forces if x["axial"] > 0]
+    n_eff = P / fmax if fmax > 0 else float("inf")
+    # '유효하게 참여하는' 스포크: 최대치의 절반 이상을 받는 것들.
+    # 임계값 0.5 는 관행이며 근거없음 — 그래서 분포 전량을 같이 낸다.
+    active = [x for x in forces if abs(x["axial"]) >= 0.5 * fmax]
+    spoke_sigma = max(x["stress"] for x in forces)
+    return {
+        "n_eff_fea": n_eff, "f_max": fmax, "sigma_max": spoke_sigma,
+        "sigma_spoke": spoke_sigma, "sigma_band": band_sigma,
+        "sigma_gov": max(spoke_sigma, band_sigma),
+        "governs": "band" if band_sigma > spoke_sigma else "spoke",
+        "band_worst_elem": band_worst,
+        "forces": forces, "n_active_half": len(active),
+        "compression": len(comp), "tension": len(tens),
+        "sum_compression": sum(x["axial"] for x in comp),
+        "sum_tension": sum(x["axial"] for x in tens),
+        "warnings": r.warnings, "load": P, "geom": m["geom"],
+        "worst_angle": max(forces, key=lambda x: abs(x["axial"]))["angle_deg"],
+    }
+
+
+def worst_phase(n_phase=17, **kw):
+    """스포크 피치 한 칸을 쓸어 **최악 위상**을 찾는다.
+
+    왜 필수인가: 휠은 굴러가므로 접지는 스포크 바로 아래(phase 0)와 스포크 사이
+    (phase 0.5) 사이를 **매 회전 지난다.** 두 상태의 파손 모드가 다르다 —
+    정렬됐을 때는 순수 압축, 어긋났을 때는 밴드가 휘며 스포크에 **굽힘**이 실린다.
+    실측: ⌀200·스포크 12·t 5.0 에서 σ_max 가 phase 0.00 에서 2.37 MPa,
+    phase 0.25 에서 **8.59 MPa** 로 3.6배다. **정렬된 경우만 보면 설계가 무너진다.**
+
+    대칭성상 한 피치의 절반(0~0.5)만 쓸면 되지만, 이산 부착(가장 가까운 밴드 절점)
+    때문에 완전 대칭이 아니라 한 피치 전량을 쓴다."""
+    out = []
+    for i in range(n_phase):
+        ph = i / float(n_phase - 1)
+        r = load_sharing(phase=ph, **kw)
+        out.append({"phase": ph, "sigma_max": r["sigma_max"],
+                    "sigma_spoke": r["sigma_spoke"], "sigma_band": r["sigma_band"],
+                    "sigma_gov": r["sigma_gov"], "governs": r["governs"],
+                    "n_eff": r["n_eff_fea"], "f_max": r["f_max"], "res": r})
+    worst = max(out, key=lambda x: x["sigma_gov"])
+    best = min(out, key=lambda x: x["sigma_gov"])
+    return {"worst": worst, "best": best, "sweep": out,
+            "sigma_ratio": worst["sigma_gov"] / max(1e-12, best["sigma_gov"])}
+
+
+def band_hand_bounds(geom, load):
+    """밴드 굽힘응력의 **손계산 상하한**. FEA 를 믿기 전에 이것과 대조한다.
+
+    접지가 스포크 사이 정중앙일 때, 밴드는 인접 스포크 두 개 사이를 잇는 보이고
+    중앙에 집중하중 P 를 받는다. 스팬은 그 호길이다:
+
+        L = 2π·r_band_mid / spokes
+
+    스포크가 밴드를 **완전 고정**하면 M = PL/8, **단순지지**면 M = PL/4 다.
+    실제 구속은 그 사이(스포크가 유한한 회전강성을 준다)이므로
+
+        σ(고정-고정)  ≤  σ_FEA  ≤  σ(단순지지)
+
+    이 성립해야 한다. 이 부등식이 깨지면 FEA 모델이 틀린 것이다.
+    """
+    L = 2.0 * math.pi * geom["r_band_mid"] / geom["spokes"]
+    A, I, c = fea.rect(geom["width"], geom["band_t"])
+    lo = (load * L / 8.0) * c / I          # 양단고정
+    hi = (load * L / 4.0) * c / I          # 단순지지
+    return {"span_mm": L, "sigma_fixfix": lo, "sigma_simple": hi, "I": I, "c": c}
+
+
+def equivalent_contact_deg(res):
+    """FEA 실효 분담수를 `wheel.py` 의 접지각 언어로 되돌린다.
+
+    `n_eff = spokes × deg / 360` 의 역산 = **이 구조가 실제로 행동하는 접지각**."""
+    return 360.0 * res["n_eff_fea"] / res["geom"]["spokes"]
+
+
+def sensitivity(**kw):
+    """분담비가 무엇에 민감한지 실제로 흔들어 본다.
+
+    E 는 밴드·스포크가 같은 재료라 강성비에서 상쇄돼야 한다 — 그 예상을 검사한다.
+    분담을 실제로 지배하는 것은 **밴드/스포크 강성비**이며 그것은 두께비가 정한다."""
+    base = load_sharing(**kw)
+    out = {"base": base, "E": [], "band_t": [], "spoke_t": [], "contact_arc": []}
+    for E in (data.E_COMPRESSIVE, data.E_TENSILE, 500.0):
+        r = load_sharing(**dict(kw, E=E))
+        out["E"].append({"E": E, "n_eff": r["n_eff_fea"]})
+    for bt in (2.0, 4.0, 6.0, 9.0, 12.0):
+        r = load_sharing(**dict(kw, band_t=bt))
+        out["band_t"].append({"band_t": bt, "n_eff": r["n_eff_fea"]})
+    for st in (2.0, 3.0, 3.8, 5.0, 7.0):
+        r = load_sharing(**dict(kw, spoke_t=st))
+        out["spoke_t"].append({"spoke_t": st, "n_eff": r["n_eff_fea"]})
+    for ca in (0.0, 10.0, 20.0, 40.0):
+        r = load_sharing(**dict(kw, contact_arc_deg=ca))
+        out["contact_arc"].append({"arc_deg": ca, "n_eff": r["n_eff_fea"]})
+    return out
+
+
+def _fmt_report(res):
+    g = res["geom"]
+    L = []
+    A = L.append
+    A("=" * 78)
+    A("휠 하중분담 FEA — ⌀%.0f · 폭 %.0f · 스포크 %d개 t=%.1f · 밴드 %.1f · 하중 %.1f N"
+      % (g["od"], g["width"], g["spokes"], g["spoke_t"], g["band_t"], res["load"]))
+    A("=" * 78)
+    A("  스포크별 축력 (인장 +, 압축 −)")
+    for x in res["forces"]:
+        bar = "#" * int(round(abs(x["axial"]) / max(1e-9, res["f_max"]) * 40))
+        A("   %3.0f°  %9.1f N  σ %6.2f MPa  %s"
+          % (x["angle_deg"], x["axial"], x["stress"], bar))
+    A("-" * 78)
+    A("  최대 축력          %.1f N  (%.0f° 스포크)" % (res["f_max"], res["worst_angle"]))
+    A("  스포크 최대 응력   %.3f MPa" % res["sigma_spoke"])
+    A("  **밴드 최대 응력   %.3f MPa**  -> 지배 부재: %s"
+      % (res["sigma_band"], "밴드" if res["governs"] == "band" else "스포크"))
+    A("  압축 %d개 합 %.1f N · 인장 %d개 합 %.1f N"
+      % (res["compression"], res["sum_compression"],
+         res["tension"], res["sum_tension"]))
+    A("  **n_eff (FEA)      %.3f**   = 총하중 / 최대 스포크 축력" % res["n_eff_fea"])
+    A("  최대치의 50 %% 이상 받는 스포크: %d개" % res["n_active_half"])
+    A("  등가 접지각        %.1f°   (wheel.py 언어로 되돌린 값)"
+      % equivalent_contact_deg(res))
+    for w in res["warnings"]:
+        A("  ⚠️ %s" % w)
+    A("=" * 78)
+    return "\n".join(L)
+
+
+if __name__ == "__main__":
+    import sys
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except (AttributeError, OSError):
+        pass
+    res = load_sharing()
+    print(_fmt_report(res))
+    print()
+    s = sensitivity()
+    print("민감도 — n_eff 가 무엇에 반응하는가")
+    print("-" * 78)
+    print("  E [MPa]      : " + " · ".join("%.0f→%.3f" % (d["E"], d["n_eff"])
+                                           for d in s["E"]))
+    print("  밴드두께[mm] : " + " · ".join("%.1f→%.3f" % (d["band_t"], d["n_eff"])
+                                          for d in s["band_t"]))
+    print("  스포크두께   : " + " · ".join("%.1f→%.3f" % (d["spoke_t"], d["n_eff"])
+                                          for d in s["spoke_t"]))
+    print("  접지원호[°]  : " + " · ".join("%.0f→%.3f" % (d["arc_deg"], d["n_eff"])
+                                          for d in s["contact_arc"]))

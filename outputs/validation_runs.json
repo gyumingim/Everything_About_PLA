@@ -4,12 +4,12 @@
    "규격": 72,
    "근거없음": 7,
    "문헌": 14,
-   "미분류": 63,
+   "미분류": 65,
    "없음": 2,
    "유도": 2,
    "주의": 14
   },
-  "coefficients": 174,
+  "coefficients": 176,
   "desc": "계수 대장 — 근거등급 분포 (COEFFICIENTS.md)",
   "no_basis": 9,
   "result": "PASS",
@@ -22,7 +22,7 @@
   "exit": 0,
   "result": "PASS",
   "script": "web/pdg/gate.py",
-  "wall_ms": 5955
+  "wall_ms": 5928
  },
  "gate:regen": {
   "anchors_unknown": 0,
@@ -32,7 +32,7 @@
   "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
   "result": "PASS",
   "script": "regen.py",
-  "wall_ms": 715
+  "wall_ms": 719
  },
  "suite:test_calc": {
   "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
@@ -41,7 +41,7 @@
   "passed": 231,
   "result": "PASS",
   "script": "web/test_calc.py",
-  "wall_ms": 26
+  "wall_ms": 25
  },
  "suite:test_fea": {
   "desc": "2D 평면 프레임 해석기 — 전부 해석해 대조",
@@ -50,7 +50,7 @@
   "passed": 43,
   "result": "PASS",
   "script": "web/test_fea.py",
-  "wall_ms": 1887
+  "wall_ms": 1174
  },
  "suite:test_parts": {
   "desc": "부품 8종 · TPU 트레드",
@@ -59,15 +59,15 @@
   "passed": 159,
   "result": "PASS",
   "script": "web/test_parts.py",
-  "wall_ms": 1094
+  "wall_ms": 1124
  },
  "suite:test_wheel": {
   "desc": "메시·판·변환·휠 생성기",
   "exit": 0,
   "failed": 0,
-  "passed": 240,
+  "passed": 258,
   "result": "PASS",
   "script": "web/test_wheel.py",
-  "wall_ms": 7333
+  "wall_ms": 10048
  }
 }
