@@ -8,8 +8,8 @@
   "result": "PASS",
   "script": "bom.py",
   "thin_margins_shown": true,
-  "total_g": 8020.9,
-  "total_h": 107.98,
+  "total_g": 8240.7,
+  "total_h": 110.91,
   "variants_declared": true
  },
  "gate:coefficients": {
@@ -45,8 +45,8 @@
  },
  "gate:parts_export": {
   "desc": "제조 익스포터 — STL 생성 + 워터타이트(독립 파서) + 베드핏 + 구조검사",
-  "hours": 29.32,
-  "mass_g": 2172.0,
+  "hours": 30.58,
+  "mass_g": 2266.5,
   "ok": 10,
   "parts": 10,
   "result": "PASS",
@@ -57,7 +57,7 @@
   "exit": 0,
   "result": "PASS",
   "script": "web/pdg/gate.py",
-  "wall_ms": 10412
+  "wall_ms": 10326
  },
  "gate:regen": {
   "anchors_unknown": 0,
@@ -67,7 +67,7 @@
   "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
   "result": "PASS",
   "script": "regen.py",
-  "wall_ms": 110026
+  "wall_ms": 111073
  },
  "suite:test_calc": {
   "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
@@ -76,7 +76,7 @@
   "passed": 347,
   "result": "PASS",
   "script": "web/test_calc.py",
-  "wall_ms": 487
+  "wall_ms": 482
  },
  "suite:test_calc§1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84": {
   "desc": "1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84",
@@ -328,7 +328,7 @@
   "passed": 75,
   "result": "PASS",
   "script": "web/test_fea.py",
-  "wall_ms": 59499
+  "wall_ms": 60249
  },
  "suite:test_fea§1  축력 — δ = P·L/(A·E)": {
   "desc": "1  축력 — δ = P·L/(A·E)",
@@ -436,7 +436,7 @@
   "passed": 261,
   "result": "PASS",
   "script": "web/test_parts.py",
-  "wall_ms": 1992
+  "wall_ms": 1986
  },
  "suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산": {
   "desc": "1. 휠 허브 커플러 — D컷 지압 손계산",
@@ -643,7 +643,7 @@
   "passed": 334,
   "result": "PASS",
   "script": "web/test_wheel.py",
-  "wall_ms": 10820
+  "wall_ms": 10949
  },
  "suite:test_wheel§1. 메시 프리미티브 — 해석해 대조": {
   "desc": "1. 메시 프리미티브 — 해석해 대조",

@@ -6,12 +6,12 @@
     "declared": [
      88.0,
      88.0,
-     4.3
+     5.2
     ],
     "measured": [
      88.0,
      87.9,
-     4.3
+     5.2
     ],
     "ok": true,
     "tol": 0.1,
@@ -21,17 +21,17 @@
    "bed_note": "그대로",
    "file": "out/hub_coupler.stl",
    "header_count_ok": true,
-   "hours": 0.4503572335833211,
+   "hours": 0.5376412648612022,
    "key": "hub_coupler",
    "label": "휠 허브 커플러",
-   "mass_g": 31.274790804027884,
+   "mass_g": 37.820674186518836,
    "mode": "steel_flange",
    "ok": true,
    "prescription": "⚠️ 강재 플랜지 필수 — PLA D컷으로는 이 토크를 못 받는다",
    "size": [
     88.0,
     87.9,
-    4.3
+    5.2
    ],
    "spec": {
     "bolt_circle_d": 55.0,
@@ -40,7 +40,7 @@
    },
    "structural_pass": true,
    "triangles": 1664,
-   "volume_mm3": 25221.60548711926,
+   "volume_mm3": 30500.54369880551,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "축 ⌀12 · 토크 = 트랙션 캡 11.77 N·m · 볼트원 ⌀55 (살 ⌀20.0~⌀90.0 에 M5 볼트원은 ⌀53.0~⌀57.0 (e ≥ 16.5))"
@@ -50,12 +50,12 @@
     "declared": [
      174.4967,
      108.4967,
-     11.4
+     11.8
     ],
     "measured": [
      174.496,
      108.496,
-     11.4
+     11.8
     ],
     "ok": true,
     "tol": 0.1,
@@ -65,17 +65,17 @@
    "bed_note": "그대로",
    "file": "out/bearing_housing.stl",
    "header_count_ok": true,
-   "hours": 3.4839750143707415,
+   "hours": 3.6071716576943365,
    "key": "bearing_housing",
    "label": "베어링 하우징",
-   "mass_g": 258.78156299773667,
+   "mass_g": 268.02071990311833,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
     174.5,
     108.5,
-    11.4
+    11.8
    ],
    "spec": {
     "bearing": "6001",
@@ -85,7 +85,7 @@
    },
    "structural_pass": true,
    "triangles": 1520,
-   "volume_mm3": 208694.80886914246,
+   "volume_mm3": 216145.74185735348,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "6001 · 하중 = 최악 케이스 981.0 N · M5×4 (기본 2본은 마운트 볼트 지압 17.2 MPa 로 초과했다)"
@@ -95,12 +95,12 @@
     "declared": [
      137.4,
      51.4,
-     9.0
+     10.8
     ],
     "measured": [
      137.4,
      51.4,
-     9.0
+     10.8
     ],
     "ok": true,
     "tol": 0.1,
@@ -110,24 +110,24 @@
    "bed_note": "그대로",
    "file": "out/motor_mount.stl",
    "header_count_ok": true,
-   "hours": 0.9931492424938145,
+   "hours": 1.185112444667062,
    "key": "motor_mount",
    "label": "모터 마운트",
-   "mass_g": 71.98158607067214,
+   "mass_g": 86.37790481029526,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
     137.4,
     51.4,
-    9.0
+    10.8
    ],
    "spec": {
     "motor": "NEMA17"
    },
    "structural_pass": true,
    "triangles": 976,
-   "volume_mm3": 58049.66618602591,
+   "volume_mm3": 69659.60065346392,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "NEMA17 · 토크 = 트랙션 캡"
@@ -137,12 +137,12 @@
     "declared": [
      132.0,
      132.0,
-     20.4
+     24.4
     ],
     "measured": [
      132.0,
      132.0,
-     20.4
+     24.4
     ],
     "ok": true,
     "tol": 0.1,
@@ -152,17 +152,17 @@
    "bed_note": "그대로",
    "file": "out/spur_gear.stl",
    "header_count_ok": true,
-   "hours": 3.7147469764604075,
+   "hours": 4.4365928023364285,
    "key": "spur_gear",
    "label": "평기어 m6 z20",
-   "mass_g": 276.08835244904355,
+   "mass_g": 330.223324529781,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
     132.0,
     132.0,
-    20.4
+    24.4
    ],
    "spec": {
     "bore_d": 12.0,
@@ -171,7 +171,7 @@
    },
    "structural_pass": true,
    "triangles": 7472,
-   "volume_mm3": 222651.89713632545,
+   "volume_mm3": 266309.13268530724,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "m6 — 트랙션 캡에서 성립하는 최소 모듈(D-17) · 보어 ⌀12 = 구동축"
@@ -261,12 +261,12 @@
     "declared": [
      78.0,
      78.0,
-     8.9
+     10.7
     ],
     "measured": [
      78.0,
      78.0,
-     8.9
+     10.7
     ],
     "ok": true,
     "tol": 0.1,
@@ -276,22 +276,22 @@
    "bed_note": "그대로",
    "file": "out/handlebar_hub.stl",
    "header_count_ok": true,
-   "hours": 0.704839056583888,
+   "hours": 0.8406492230713063,
    "key": "handlebar_hub",
    "label": "핸들 허브",
-   "mass_g": 50.359706016320004,
+   "mass_g": 60.544816614077234,
    "mode": "steel_flange",
    "ok": true,
    "prescription": "⚠️ 강재 플랜지 필수 — PLA D컷으로는 이 토크를 못 받는다",
    "size": [
     78.0,
     78.0,
-    8.9
+    10.7
    ],
    "spec": {},
    "structural_pass": true,
    "triangles": 1616,
-   "volume_mm3": 40612.66614219355,
+   "volume_mm3": 48826.46501135261,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "손힘 50 N × 반폭 200 → 20 N·m (⚠️근거없음)"

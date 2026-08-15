@@ -216,7 +216,14 @@ def _size_coupler_t(T, shaft_d, dcut_depth, bolt, n_bolts, bc_d,
         c = check_hub_coupler(shaft_d, dcut_depth, t, T, bolt, n_bolts,
                               bc_d, hours, aging_h, sized=True)
         if bolts_only:
-            return all(x["pass"] for x in c["tests"] if "볼트" in x["name"])
+            # 여기도 **목표 안전율까지**. D-44 가 이 가지를 놓쳤고, 그래서
+            # 강재 플랜지 모드 부품들만 SF 1.00 에 남아 있었다(D-45).
+            bt = [x for x in c["tests"] if "볼트" in x["name"]]
+            return all(x["pass"] for x in bt) and min(
+                (x["sf"] for x in bt
+                 if isinstance(x.get("sf"), (int, float))
+                 and not x.get("higher_better")),
+                default=float("inf")) >= calc.SIZING_SF_TARGET
         # 합격선이 아니라 **목표 안전율**까지 키운다(D-44).
         return c["pass"] and min(
             (t_["sf"] for t_ in c["tests"]
@@ -455,6 +462,17 @@ def bearing_housing(bearing: str, load: float,
     total_w = mount_span + 2 * ear
     total_h = max(body_w, 6.0 * D_hole)         # 세로도 e/D 만족
 
+
+    # 마운트 볼트 지압은 σ = F/(d·(seat_t+lip_t)) 다. `seat_t` 는 베어링 폭이
+    # 정하므로 못 움직인다 — **립이 유일한 레버**다. 목표 안전율에 못 미치면
+    # 립을 키운다(D-45). 초판은 립을 3.0 으로 고정해 SF 1.162 에 머물렀다.
+    _c0 = check_bearing_housing(brg, seat_bore, seat_t, seat_wall, P,
+                                bolt, n_bolts, mount_span, total_h, lip_t,
+                                sized=True)
+    _mb = next((t for t in _c0["tests"] if "마운트 볼트" in t["name"]), None)
+    if _mb and _mb.get("sf") and _mb["sf"] < calc.SIZING_SF_TARGET:
+        _need = (seat_t + lip_t) * calc.SIZING_SF_TARGET / _mb["sf"] - seat_t
+        lip_t = math.ceil(max(lip_t, _need) * 10) / 10
     chk = check_bearing_housing(brg, seat_bore, seat_t, seat_wall, P,
                                 bolt, n_bolts, mount_span, total_h, lip_t)
 
@@ -694,9 +712,12 @@ def motor_mount(motor: str = None,
     auto_t = thickness is None
     if auto_t:
         # 지압 σ = F/(d·t) ≤ 10  →  t ≥ F/(10·d). 모터볼트·프레임볼트 중 큰 쪽
-        t_motor = F_mbolt / (data.CREEP["limit"] * mb["d"])
+        # 목표 안전율까지 — 지압은 t 에 반비례한다(D-45).
+        t_motor = (F_mbolt / (data.CREEP["limit"] * mb["d"])
+                   * calc.SIZING_SF_TARGET)
         F_fbolt = F_chain / 2 if F_chain else 0.0     # 프레임 볼트 2개 가정
-        t_frame = F_fbolt / (data.CREEP["limit"] * fb["d"]) if F_fbolt else 0.0
+        t_frame = (F_fbolt / (data.CREEP["limit"] * fb["d"])
+                   * calc.SIZING_SF_TARGET) if F_fbolt else 0.0
         thickness = max(4.0, math.ceil(max(t_motor, t_frame) * 10) / 10)
         _note(basis, "thickness", thickness,
               f"모터볼트 지압 필요 {t_motor:.1f} / 프레임볼트 {t_frame:.1f} mm 중 "
@@ -951,7 +972,11 @@ def spur_gear(module: float, z: int, face_w: float = None,
         g0 = calc.gear(T, z, module, 1.0, "spur", 45.0)
         _gear_warn = list(g0.get("warn", ()))
         Y = g0["Y"]
-        face_w = max(4.0, math.ceil(Wt / (data.CREEP["limit"] * module * Y) * 10) / 10)
+        # **목표 안전율까지** — 합격선(10 MPa)에 딱 붙이지 않는다(D-44/D-45).
+        # σ = Wt/(b·m·Y) 라 b 에 반비례하므로 목표 배수를 그대로 곱한다.
+        face_w = max(4.0, math.ceil(
+            Wt / (data.CREEP["limit"] * module * Y)
+            * calc.SIZING_SF_TARGET * 10) / 10)
         _note(basis, "face_w", face_w,
               f"Lewis σ = Wt/(b·m·Y) ≤ 10 MPa 를 만족하는 최소 치폭",
               "Shigley Table 14-2 · 허용 Dogan 2022")

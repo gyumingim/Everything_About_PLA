@@ -19,9 +19,9 @@
 
 정적평가 커버리지 **96.2%** (126/131) — `ast.literal_eval` 단독 91.6% 대비 +4.6%p. 그중 수치 스칼라 70개.
 
-실행 5.265s (파싱 0.705s + 평가 0.002s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 5.250s (파싱 0.702s + 평가 0.001s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `94fae4eed601bdea7c9261d46d12224187b6fb19454fdad27ec6863cbc64c074`
+`content_sha256` = `1eff7a65e2d22d661ee23f1d4d481b4e6cacba4cb491639bf48df6e8d466f5ee`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라
@@ -52,8 +52,8 @@
 
 | fact | 유도값 | 출처 |
 |---|---|---|
-| bom.total_g | 8021 | `run:gate:bom.total_g` |
-| bom.total_h | 108.0 | `run:gate:bom.total_h` |
+| bom.total_g | 8241 | `run:gate:bom.total_g` |
+| bom.total_h | 110.9 | `run:gate:bom.total_h` |
 | design.load_n | 490.5 | `const:calc.DESIGN_LOAD_N` |
 | design.mass_kg | 50 | `const:calc.DESIGN_MASS_KG` |
 | pla.E_compressive | 1370.2 | `const:data.E_COMPRESSIVE` |

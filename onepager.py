@@ -81,41 +81,37 @@ THIN_SF = 1.2
 
 
 def thin_margins():
-    """**여유가 얇은 채로 통과한 검사**를 전 부품에서 모은다.
+    """**여유가 얇은 채로 통과한 검사**를 — 실제로 **인쇄되는 구성**에서 모은다.
 
     2026-08-16 이전에는 이 페이지가 `통과` 를 6번 적으면서 **안전율을 한 번도
     보여주지 않았다**(D-43). SF 1.001 과 SF 3.6 이 똑같이 "통과" 였다.
 
-    *"인쇄 전에 한 페이지만 읽는다면 이것"* 이라고 선언한 문서가 **여유를
-    숨기면** 사용자는 넉넉한 줄 알고 탄다. 통과 여부만큼 **얼마나 통과했는지**가
-    이 결정에 필요한 정보다."""
-    import parts as P                               # noqa: E402
+    그리고 초판 수집기는 **자체 인자로 부품을 새로 만들었다** — 익스포트가
+    쓰는 구성과 달랐다(하우징 `n_bolts` 2 vs 4, 커플러 축경·토크 전부 다름).
+    **인쇄되지 않는 물건의 여유를 보고**하고 있었던 것이다(D-45).
+    이제 `parts_export._specs()` 를 읽는다 — **무엇이 인쇄되는가의 단일 출처**다.
+
+    `steel_flange` 모드의 D컷 검사는 **일부러 불합격**시켜 강재 부품 구매를
+    지시하는 신호다(D-18) — 얇은 여유가 아니라 **처방**이라 제외한다."""
+    import parts_export as PX                       # noqa: E402
     import wheel as W2                              # noqa: E402
     rows = []
-    srcs = [("휠", W2.derive(load=calc.DESIGN_LOAD_N, **WHEEL_KW))]
-    # **전 부품을 훑는다.** 초판은 너클·암만 봐서 나머지의 얇은 여유를
-    # 놓쳤다 — 요약이 과소보고하면 D-43 이 고치려던 것이 그대로 돌아온다.
-    for label, fn, kw in (("조향 너클", P.steering_knuckle, {}),
-                          ("스티어링 암", P.steering_arm, {}),
-                          ("허브 커플러", P.hub_coupler,
-                           dict(shaft_d=8.0, torque=1500.0)),
-                          ("베어링 하우징", P.bearing_housing,
-                           dict(bearing="608", load=calc.DESIGN_LOAD_N)),
-                          ("모터 마운트", P.motor_mount, dict(motor="NEMA17")),
-                          ("평기어", P.spur_gear, dict(module=6.0, z=20)),
-                          ("핸들바 허브", P.handlebar_hub, {}),
-                          ("디스크 어댑터", P.disc_adapter, {})):
+    srcs = [("휠", W2.derive(load=calc.DESIGN_LOAD_N, **WHEEL_KW), None)]
+    for key, label, gen, _build, kw, _why in PX._specs():
         try:
-            srcs.append((label, fn(**kw)))
+            srcs.append((label, gen(**kw), key))
         except Exception:
             continue
-    for label, spec in srcs:
+    for label, spec, _key in srcs:
+        steel = (spec.get("mode") or {}).get("kind") == "steel_flange"
         for t in (spec.get("check", {}).get("tests") or []):
             sf = t.get("sf")
             if not isinstance(sf, (int, float)) or sf != sf:
                 continue
             if t.get("higher_better"):
                 continue                            # 안전율 자체를 재는 항목
+            if steel and "D컷" in t.get("name", ""):
+                continue                            # 강재 처방 신호 — 결함 아님
             if t.get("pass") and sf < THIN_SF:
                 rows.append({"part": label, "name": t["name"], "sf": sf,
                              "value": t.get("value"), "limit": t.get("limit"),

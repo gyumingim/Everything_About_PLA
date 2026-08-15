@@ -4,12 +4,12 @@
   "out/bearing_housing.stl": {
    "bytes": 76084,
    "generator": "parts_export.py",
-   "sha256": "85c210c7a588ff70990e87241bda3c70c2dd175ed8fe70788763fb9314804d1d"
+   "sha256": "d9a8ab183972f74ec53a9f4f7c1bf6bccf4ab7138e66e4422a5b1b03e7d25ffc"
   },
   "out/disc_adapter.stl": {
    "bytes": 117284,
    "generator": "parts_export.py",
-   "sha256": "60f76caee9e314e1291a58e44f65334bf5e11c7ec4b0193d91ac2a28699618c8"
+   "sha256": "a6fdeb8f6647a55c07257907e49c73f31bf3f4d18f9059227476f1df3233df87"
   },
   "out/handlebar_hub.stl": {
    "bytes": 80884,
@@ -44,12 +44,12 @@
   "out/steering_arm.stl": {
    "bytes": 14684,
    "generator": "parts_export.py",
-   "sha256": "976728bfe9ca6a6f678647dfebc390cb6dd5df04fa2b5b6b383ee75943a45b4e"
+   "sha256": "d4dac8633a3b860bf5e1dc43626f76c2ea520c61ecd75b1ce280b441ae32524b"
   },
   "out/steering_knuckle.stl": {
    "bytes": 28284,
    "generator": "parts_export.py",
-   "sha256": "7ea4cdfaebc9bea87b1d6077febe9e343decf57dcc029b9c8529717120dd9e18"
+   "sha256": "53a331dc49bcd8da586eeada096ed8234b8b96864002afda3a3a252718a71929"
   },
   "out/wheel_pla.stl": {
    "bytes": 352884,
