@@ -48,13 +48,13 @@
   {
    "bbox_match": {
     "declared": [
-     117.8967,
-     51.896699999999996,
+     174.4967,
+     108.4967,
      11.4
     ],
     "measured": [
-     117.896,
-     51.896,
+     174.496,
+     108.496,
      11.4
     ],
     "ok": true,
@@ -65,16 +65,16 @@
    "bed_note": "그대로",
    "file": "out/bearing_housing.stl",
    "header_count_ok": true,
-   "hours": 1.068677822507714,
+   "hours": 3.4839750143707415,
    "key": "bearing_housing",
    "label": "베어링 하우징",
-   "mass_g": 77.64586703453051,
+   "mass_g": 258.78156299773667,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
-    117.9,
-    51.9,
+    174.5,
+    108.5,
     11.4
    ],
    "spec": {
@@ -85,7 +85,7 @@
    },
    "structural_pass": true,
    "triangles": 1520,
-   "volume_mm3": 62617.634705266544,
+   "volume_mm3": 208694.80886914246,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "6001 · 하중 = 최악 케이스 981.0 N · M5×4 (기본 2본은 마운트 볼트 지압 17.2 MPa 로 초과했다)"
@@ -181,12 +181,12 @@
     "declared": [
      79.6,
      40,
-     53.2
+     59.9
     ],
     "measured": [
      79.6,
      40.0,
-     53.2
+     59.9
     ],
     "ok": true,
     "tol": 0.1,
@@ -196,22 +196,22 @@
    "bed_note": "그대로",
    "file": "out/steering_knuckle.stl",
    "header_count_ok": true,
-   "hours": 2.7368654637175194,
+   "hours": 3.0773479275603397,
    "key": "steering_knuckle",
    "label": "조향 너클",
-   "mass_g": 202.7519328245881,
+   "mass_g": 228.2864832969732,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
     79.6,
     40.0,
-    53.2
+    59.9
    ],
    "spec": {},
    "structural_pass": true,
    "triangles": 564,
-   "volume_mm3": 163509.62324563556,
+   "volume_mm3": 184102.00265884935,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "하중 = 최악 케이스 981.0 N (D-16)"
@@ -221,12 +221,12 @@
     "declared": [
      87.0,
      27,
-     14.0
+     16.8
     ],
     "measured": [
      87.0,
      27.0,
-     14.0
+     16.8
     ],
     "ok": true,
     "tol": 0.1,
@@ -236,22 +236,22 @@
    "bed_note": "그대로",
    "file": "out/steering_arm.stl",
    "header_count_ok": true,
-   "hours": 0.5687594683679741,
+   "hours": 0.6758446661964936,
    "key": "steering_arm",
    "label": "스티어링 암",
-   "mass_g": 40.154390082149895,
+   "mass_g": 48.185265910339275,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
     87.0,
     27.0,
-    14.0
+    16.8
    ],
    "spec": {},
    "structural_pass": true,
    "triangles": 292,
-   "volume_mm3": 32382.572646895074,
+   "volume_mm3": 38859.08541156393,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "하중 = 최악 케이스"
@@ -301,12 +301,12 @@
     "declared": [
      88.0,
      88.0,
-     10.2
+     12.3
     ],
     "measured": [
      88.0,
      87.9,
-     10.2
+     12.3
     ],
     "ok": true,
     "tol": 0.1,
@@ -316,24 +316,24 @@
    "bed_note": "그대로",
    "file": "out/disc_adapter.stl",
    "header_count_ok": true,
-   "hours": 0.9605297171005155,
+   "hours": 1.1514231284748808,
    "key": "disc_adapter",
    "label": "브레이크 디스크 어댑터",
-   "mass_g": 69.53527823989658,
+   "mass_g": 83.85136780459939,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
     88.0,
     87.9,
-    10.2
+    12.3
    ],
    "spec": {
     "hub_bcd": 55.0
    },
    "structural_pass": true,
    "triangles": 2344,
-   "volume_mm3": 56076.83729023918,
+   "volume_mm3": 67622.0708101608,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "ISO 6볼트 BCD44 · 휠하중 = 헌법값 · 허브 볼트원 ⌀55 (휠 허브 살 계약)"

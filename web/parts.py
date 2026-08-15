@@ -217,7 +217,12 @@ def _size_coupler_t(T, shaft_d, dcut_depth, bolt, n_bolts, bc_d,
                               bc_d, hours, aging_h, sized=True)
         if bolts_only:
             return all(x["pass"] for x in c["tests"] if "볼트" in x["name"])
-        return c["pass"]
+        # 합격선이 아니라 **목표 안전율**까지 키운다(D-44).
+        return c["pass"] and min(
+            (t_["sf"] for t_ in c["tests"]
+             if isinstance(t_.get("sf"), (int, float))
+             and not t_.get("higher_better")),
+            default=float("inf")) >= calc.SIZING_SF_TARGET
     if not ok(hi):
         return hi
     for _ in range(60):
@@ -268,7 +273,7 @@ def check_hub_coupler(shaft_d: float, dcut_depth: float, thickness: float,
         okv = value >= lim if higher else value <= lim
         sf = (value / lim) if higher else (lim / value if value else float("inf"))
         st = "ok" if okv else "bad"
-        if st == "ok" and sf < 1.2:
+        if st == "ok" and sf < calc.SIZING_SF_TARGET:
             st = "warn"
         return {"name": key, "value": value, "limit": lim, "unit": "MPa",
                 "pass": okv, "state": st, "sf": sf, "desc": desc}
@@ -495,7 +500,13 @@ def _size_housing_wall(P, brg, seat_bore, seat_t, lo=1.5, hi=40.0) -> float:
     def ok(w):
         c = check_bearing_housing(brg, seat_bore, seat_t, w, P,
                                   "M5", 2, 0, 0, 3.0, sized=True)
-        return all(t["pass"] for t in c["tests"] if t.get("sizing"))
+        # 합격선이 아니라 **목표 안전율**까지(D-44).
+        sz = [t for t in c["tests"] if t.get("sizing")]
+        return all(t["pass"] for t in sz) and min(
+            (t["sf"] for t in sz
+             if isinstance(t.get("sf"), (int, float))
+             and not t.get("higher_better")),
+            default=float("inf")) >= calc.SIZING_SF_TARGET
     if not ok(hi):
         return hi
     for _ in range(60):
@@ -532,7 +543,7 @@ def check_bearing_housing(brg, seat_bore, seat_t, seat_wall, P,
         okv = value <= lim
         sf = lim / value if value else float("inf")
         st = "ok" if okv else "bad"
-        if st == "ok" and sf < 1.2:
+        if st == "ok" and sf < calc.SIZING_SF_TARGET:
             st = "warn"
         return {"name": key, "value": value, "limit": lim, "unit": "MPa",
                 "pass": okv, "state": st, "sf": sf, "desc": desc, "sizing": sizing}
@@ -768,7 +779,7 @@ def check_motor_mount(pattern_square, pilot_d, motor_bolt, n_motor_bolts,
         okv = value <= lim
         sf = lim / value if value else float("inf")
         st = "ok" if okv else "bad"
-        if st == "ok" and sf < 1.2:
+        if st == "ok" and sf < calc.SIZING_SF_TARGET:
             st = "warn"
         return {"name": key, "value": value, "limit": lim, "unit": "MPa",
                 "pass": okv, "state": st, "sf": sf, "desc": desc}
@@ -1157,7 +1168,12 @@ def _size_knuckle_t(W, F_brake, arm, height, axle_bolt, kingpin_bolt,
     def ok(t):
         c = check_knuckle(W, F_brake, arm, height, t, axle_bolt, kingpin_bolt,
                           3.0, 5.0, sized=True)
-        return c["pass"]
+        # 합격선이 아니라 **목표 안전율**까지 키운다(D-44).
+        return c["pass"] and min(
+            (t_["sf"] for t_ in c["tests"]
+             if isinstance(t_.get("sf"), (int, float))
+             and not t_.get("higher_better")),
+            default=float("inf")) >= calc.SIZING_SF_TARGET
     if not ok(hi):
         return hi
     for _ in range(60):
@@ -1231,7 +1247,7 @@ def check_knuckle(W, F_brake, arm, height, thickness,
         okv = value <= lim
         sf = lim / value if value else float("inf")
         st = "ok" if okv else "bad"
-        if st == "ok" and sf < 1.2:
+        if st == "ok" and sf < calc.SIZING_SF_TARGET:
             st = "warn"
         return {"name": key, "value": value, "limit": lim, "unit": "MPa",
                 "pass": okv, "state": st, "sf": sf, "desc": desc,
@@ -1328,7 +1344,7 @@ def check_knuckle(W, F_brake, arm, height, thickness,
         okv = pk["pass"]
         sf = pk["sf"]
         st = "ok" if okv else "bad"
-        if st == "ok" and sf < 1.2:
+        if st == "ok" and sf < calc.SIZING_SF_TARGET:
             st = "warn"
         tests.append({
             "name": nm, "value": pk["peak"], "limit": pk["limit"], "unit": "MPa",
@@ -1473,12 +1489,16 @@ def steering_arm(force: float = None,
     auto_t = thickness is None
     if auto_t:
         # 지압과 좌굴 중 큰 쪽. 좌굴: P_cr = π²·E_c·(w·t³/12)/L² ≥ 2F
-        t_bear = F / (data.CREEP["limit"] * b["d"])
+        # **목표 안전율까지** 키운다 — 합격선에 딱 붙이지 않는다(D-44).
+        # 지압은 t 에 반비례하므로 목표 배수를 그대로 곱하면 된다.
+        t_bear = (F / (data.CREEP["limit"] * b["d"])) * calc.SIZING_SF_TARGET
+        # 좌굴은 P_cr ∝ t³ 이라 세제곱근으로 들어간다.
         t_buck = (2.0 * F * length ** 2 * 12.0 /
                   (math.pi ** 2 * data.E_COMPRESSIVE * width)) ** (1.0 / 3.0)
         thickness = max(3.0, math.ceil(max(t_bear, t_buck) * 10) / 10)
         _note(basis, "thickness", thickness,
-              f"지압 필요 {t_bear:.1f} / 좌굴 필요 {t_buck:.1f} mm 중 큰 쪽 (최소 3)",
+              f"지압 필요 {t_bear:.1f}(목표 SF {calc.SIZING_SF_TARGET:g} 포함) / "
+              f"좌굴 필요 {t_buck:.1f} mm 중 큰 쪽 (최소 3)",
               "좌굴은 압축 E 1370.2 · 양단 핀 · SF 2")
 
     chk = check_steering_arm(F, length, width, thickness, bolt)
@@ -1526,7 +1546,7 @@ def check_steering_arm(F, length, width, thickness, bolt, edge=None) -> dict:
         okv = value >= lim if higher else value <= lim
         sf = (value / lim) if higher else (lim / value if value else float("inf"))
         st = "ok" if okv else "bad"
-        if st == "ok" and sf < 1.2:
+        if st == "ok" and sf < calc.SIZING_SF_TARGET:
             st = "warn"
         return {"name": key, "value": value, "limit": lim,
                 "unit": "배" if higher else "MPa",
@@ -1680,6 +1700,9 @@ def disc_adapter(wheel_load: float = calc.DESIGN_LOAD_N, wheel_od: float = 200.0
     if auto_t:
         t_r = F_rotor / (data.CREEP["limit"] * rb["d"])
         t_h = F_hub / (data.CREEP["limit"] * hb["d"])
+        # 목표 안전율까지 키운다 — 지압은 t 에 반비례한다(D-44).
+        t_r *= calc.SIZING_SF_TARGET
+        t_h *= calc.SIZING_SF_TARGET
         thickness = max(4.0, math.ceil(max(t_r, t_h) * 10) / 10)
         _note(basis, "thickness", thickness,
               f"로터볼트 지압 필요 {t_r:.1f} / 허브볼트 {t_h:.1f} mm 중 큰 쪽 (최소 4)",
@@ -1733,7 +1756,7 @@ def check_disc_adapter(T, thickness, hub_bolt, n_hub_bolts, hub_bcd) -> dict:
         okv = value <= lim
         sf = lim / value if value else float("inf")
         st = "ok" if okv else "bad"
-        if st == "ok" and sf < 1.2:
+        if st == "ok" and sf < calc.SIZING_SF_TARGET:
             st = "warn"
         return {"name": key, "value": value, "limit": lim, "unit": "MPa",
                 "pass": okv, "state": st, "sf": sf, "desc": desc}

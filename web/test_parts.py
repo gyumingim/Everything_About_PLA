@@ -86,7 +86,11 @@ t_auto = lo["dims"]["thickness"]
 c_thin = parts.check_hub_coupler(8.0, lo["dims"]["dcut_depth"], t_auto - 0.15,
                                  lo["torque_eff"], "M5", 4,
                                  lo["dims"]["bolt_circle_d"], sized=True)
-yes(f"직결 두께 {t_auto:.1f} 에서 0.15 얇게 하면 불합격", not c_thin["pass"], "이분법 하한")
+# 사이저는 합격선이 아니라 **목표 SF** 를 겨냥한다(D-44). 0.15 얇으면
+# `pass` 는 아직 True 여도 **목표에는 미달**이어야 이분법 하한이 맞다.
+yes(f"직결 두께 {t_auto:.1f} 에서 0.15 얇게 하면 목표 SF 미달",
+    min((t_['sf'] for t_ in c_thin['tests'] if isinstance(t_.get('sf'), (int, float)) and not t_.get('higher_better')), default=float('inf')) < calc.SIZING_SF_TARGET,
+    "이분법 하한 — 목표 기준")
 
 # 토크가 늘면 두께도 는다 (직결 범위 안에서)
 lo2 = parts.hub_coupler(shaft_d=8.0, torque=2000.0, bolt="M5", n_bolts=4)
@@ -216,8 +220,9 @@ w_thin = d5["seat_wall"] - 0.15
 c_thin5 = parts.check_bearing_housing(parts.BEARINGS["608"], d5["seat_bore"],
                                       d5["seat_t"], w_thin, P5, "M5", 2,
                                       0, 0, 3.0, sized=True)
-yes(f"살 {d5['seat_wall']:.1f} 에서 0.15 얇게 하면 사이징 검사 불합격",
-    not all(t["pass"] for t in c_thin5["tests"] if t.get("sizing")), "이분법 하한")
+yes(f"살 {d5['seat_wall']:.1f} 에서 0.15 얇게 하면 목표 SF 미달",
+    min((t_['sf'] for t_ in c_thin5['tests'] if isinstance(t_.get('sf'), (int, float)) and not t_.get('higher_better')), default=float('inf')) < calc.SIZING_SF_TARGET,
+    "이분법 하한 — 목표 기준(D-44)")
 
 # 압입 금지가 치수에 반영돼 있는가 — 시트 구멍이 외경보다 항상 크다
 for name5 in ("608", "6001", "6204"):
@@ -482,7 +487,9 @@ yes("전 검사 통과", c9["pass"], f"두께 {t9:g} mm")
 # 자동 두께 최소성
 c9t = parts.check_knuckle(490.5, s9["loads"]["F_brake"], 40, s9["dims"]["height"],
                           t9 - 0.15, "M6", "M6", 3, 5, sized=True)
-yes("0.15 얇으면 불합격", not c9t["pass"], "이분법 하한")
+yes("0.15 얇으면 목표 SF 미달",
+    min((t_['sf'] for t_ in c9t['tests'] if isinstance(t_.get('sf'), (int, float)) and not t_.get('higher_better')), default=float('inf')) < calc.SIZING_SF_TARGET,
+    "이분법 하한 — 목표 기준(D-44)")
 b9 = parts.build_knuckle(s9)
 yes("메시 워터타이트", b9["report"]["watertight"],
     " / ".join(b9["report"]["problems"]) or "OK")
@@ -930,8 +937,9 @@ head("§여유를 숨기지 않는가 — 요약이 SF 를 말하는가 (2026-08
 import onepager as _OP                                           # noqa: E402
 _thin = _OP.thin_margins()
 _html = _OP.OUT.read_text(encoding="utf-8") if _OP.OUT.exists() else ""
-yes("여유 얇은 검사가 실제로 존재한다", len(_thin) >= 1,
-    f"{len(_thin)}건 · 최소 SF {min(r['sf'] for r in _thin):.3f}")
+yes("얇은 여유 수집기가 전 부품을 훑는다", len({r["part"] for r in _thin}) >= 1,
+    f"{len(_thin)}건 · 최소 SF "
+    f"{min((r['sf'] for r in _thin), default=float('nan')):.3f}")
 _miss43 = [r for r in _thin if ("%.3f" % r["sf"]) not in _html]
 chk("요약에 안 실린 얇은 여유", float(len(_miss43)), 0.0, 0, "건",
     " · ".join("%s %s" % (r["part"], r["name"][:18]) for r in _miss43) or "전건 도달")

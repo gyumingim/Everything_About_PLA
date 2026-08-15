@@ -11,19 +11,19 @@
 | 파일 | 이름 | 수량 | 1개 g | 합계 g | 합계 h | 재료 |
 |---|---|---|---|---|---|---|
 | hub_coupler | 휠 허브 커플러 | 2 | 31 | 63 | 0.9 | PLA |
-| bearing_housing | 베어링 하우징 | 8 | 78 | 621 | 8.5 | PLA |
+| bearing_housing | 베어링 하우징 | 8 | 259 | 2070 | 27.9 | PLA |
 | motor_mount | 모터 마운트 | 1 | 72 | 72 | 1.0 | PLA |
 | spur_gear | 평기어 m6 z20 | 2 | 276 | 552 | 7.4 | PLA |
-| steering_knuckle | 조향 너클 | 2 | 203 | 406 | 5.5 | PLA |
-| steering_arm | 스티어링 암 | 2 | 40 | 80 | 1.1 | PLA |
+| steering_knuckle | 조향 너클 | 2 | 228 | 457 | 6.2 | PLA |
+| steering_arm | 스티어링 암 | 2 | 48 | 96 | 1.4 | PLA |
 | handlebar_hub | 핸들 허브 | 1 | 50 | 50 | 0.7 | PLA |
-| disc_adapter | 브레이크 디스크 어댑터 | 2 | 70 | 139 | 1.9 | PLA |
+| disc_adapter | 브레이크 디스크 어댑터 | 2 | 84 | 168 | 2.3 | PLA |
 | wheel_pla | 휠 (PLA: 허브+스포크+밴드) | 4 | 1054 | 4217 | 56.4 | PLA |
 | wheel_tread | 휠 트레드 (TPU) | 4 | 69 | 276 | 3.9 | TPU |
 
-**총 필라멘트 6476 g · 총 인쇄 87.4 h** (≈ 3.6 일 연속 가동)
+**총 필라멘트 8021 g · 총 인쇄 108.0 h** (≈ 4.5 일 연속 가동)
 
-PLA 6200 g · TPU 276 g.
+PLA 7745 g · TPU 276 g.
 
 ⚠️ 시간·질량은 **1차 근사**다(`PRINT_PLAN.md` 의 한계 서술 참조). ±30 % 는 예사다.
 

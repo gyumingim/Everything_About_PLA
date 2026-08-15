@@ -9,7 +9,7 @@
 
 | 노드 | 수 | 엣지 | 수 |
 |---|---|---|---|
-| const (모듈수준 UPPER 대입) | 130 | defines (module→const) | 130 |
+| const (모듈수준 UPPER 대입) | 131 | defines (module→const) | 131 |
 | module (web/*.py, 테스트 제외) | 12 | member_of (const→quantity) | 15 |
 | req (requirements.json) | 36 | retires (quantity→폐기값) | 4 |
 | check (checks + result_probe) | 73 | verifies (req→check) | 49 |
@@ -17,11 +17,11 @@
 | doc (스캔한 .md) | 20 | ran (check→validation_runs) | 72 |
 | fact (문서 앵커 유도값) | 12 | artifact (매니페스트 / 실재) | 12 / 7 |
 
-정적평가 커버리지 **96.2%** (125/130) — `ast.literal_eval` 단독 91.5% 대비 +4.6%p. 그중 수치 스칼라 69개.
+정적평가 커버리지 **96.2%** (126/131) — `ast.literal_eval` 단독 91.6% 대비 +4.6%p. 그중 수치 스칼라 70개.
 
-실행 5.178s (파싱 0.684s + 평가 0.001s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 5.265s (파싱 0.705s + 평가 0.002s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `9d9d69617ebfe653436157bffcdf0a604417ce234e055f12ba3602a00523cfc5`
+`content_sha256` = `94fae4eed601bdea7c9261d46d12224187b6fb19454fdad27ec6863cbc64c074`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라
@@ -52,8 +52,8 @@
 
 | fact | 유도값 | 출처 |
 |---|---|---|
-| bom.total_g | 6476 | `run:gate:bom.total_g` |
-| bom.total_h | 87.4 | `run:gate:bom.total_h` |
+| bom.total_g | 8021 | `run:gate:bom.total_g` |
+| bom.total_h | 108.0 | `run:gate:bom.total_h` |
 | design.load_n | 490.5 | `const:calc.DESIGN_LOAD_N` |
 | design.mass_kg | 50 | `const:calc.DESIGN_MASS_KG` |
 | pla.E_compressive | 1370.2 | `const:data.E_COMPRESSIVE` |
@@ -97,7 +97,7 @@
 
 | 위치 | 심볼 | 값 | 지목 모듈 | 주석 |
 |---|---|---|---|---|
-| `web/calc.py:1671` | `COMP_STRENGTH` | 26.87 | data | σ_y 는 **압축 강도**를 쓴다. `data.TCF` 의 단주 각주 실측 26.87 MPa — / 네 형상 중 **가장 낮은** 값이 |
+| `web/calc.py:1690` | `COMP_STRENGTH` | 26.87 | data | σ_y 는 **압축 강도**를 쓴다. `data.TCF` 의 단주 각주 실측 26.87 MPa — / 네 형상 중 **가장 낮은** 값이 |
 | `web/calc.py:1029` | `CREEP_SIGMA_TEST` | 4.8 | data | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 2026-08-15 이전 |
 | `web/calc.py:1028` | `CREEP_VALID_H` | 24 | data | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 2026-08-15 이전 |
 | `web/calc.py:1468` | `KT_FIT_MARGIN` | 1.06 | fea | ② CST 메시 수렴 부족   ≈ −1.6 %  (nr 16→20→28 에서 Kt_br 1.1610→1.1683→1.1739, / 차분비 |

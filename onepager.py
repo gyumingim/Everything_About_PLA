@@ -93,10 +93,20 @@ def thin_margins():
     import wheel as W2                              # noqa: E402
     rows = []
     srcs = [("휠", W2.derive(load=calc.DESIGN_LOAD_N, **WHEEL_KW))]
-    for label, fn in (("조향 너클", P.steering_knuckle),
-                      ("스티어링 암", P.steering_arm)):
+    # **전 부품을 훑는다.** 초판은 너클·암만 봐서 나머지의 얇은 여유를
+    # 놓쳤다 — 요약이 과소보고하면 D-43 이 고치려던 것이 그대로 돌아온다.
+    for label, fn, kw in (("조향 너클", P.steering_knuckle, {}),
+                          ("스티어링 암", P.steering_arm, {}),
+                          ("허브 커플러", P.hub_coupler,
+                           dict(shaft_d=8.0, torque=1500.0)),
+                          ("베어링 하우징", P.bearing_housing,
+                           dict(bearing="608", load=calc.DESIGN_LOAD_N)),
+                          ("모터 마운트", P.motor_mount, dict(motor="NEMA17")),
+                          ("평기어", P.spur_gear, dict(module=6.0, z=20)),
+                          ("핸들바 허브", P.handlebar_hub, {}),
+                          ("디스크 어댑터", P.disc_adapter, {})):
         try:
-            srcs.append((label, fn()))
+            srcs.append((label, fn(**kw)))
         except Exception:
             continue
     for label, spec in srcs:
