@@ -479,3 +479,149 @@ def repeated_rules(src_dir=SRC_DIR_DEFAULT, roots=None, min_funcs=None):
                         "sites": sorted(sites)})
     out.sort(key=lambda r: (-r["n_funcs"], -r["n_sites"], r["rule"]))
     return out
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# G10 — 생산된 경고가 소비되는가 (2026-08-16 신설, D-39)
+# ═══════════════════════════════════════════════════════════════════════════
+#
+# D-38 이 크리프 경고가 **만들어지고 버려지는** 것을 잡았다. 그 뒤 세어 보니
+# `parts.py` 와 `main.py` 는 `["warn"]` 을 **한 번도** 읽지 않는다 — 경고를
+# 내는 함수를 열넷이나 부르면서.
+#
+# **선언만 하고 안 쓰는 것(D-21·D-29)보다 나쁘다.** 코드에 경고 기구가 있으니
+# 있다고 믿게 되는데, 실제로는 아무 데도 도달하지 않는다.
+#
+# 판정:
+#   생산자  = 반환 dict 에 `"warn"` 키가 있는 함수
+#   소비    = 호출 결과에서 `["warn"]` 을 읽거나, **결과를 통째로** 반환/수납
+#   버림    = 다른 키만 꺼내 쓰고 warn 은 어디에도 안 감
+
+_WARN_KEY = "warn"
+
+
+def _warn_producers(paths):
+    out = {}
+    for path in paths:
+        try:
+            tree = ast.parse(open(path, encoding="utf-8").read())
+        except (SyntaxError, OSError):
+            continue
+        for n in ast.walk(tree):
+            if not isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            for sub in ast.walk(n):
+                if isinstance(sub, ast.Dict):
+                    for k in sub.keys:
+                        if isinstance(k, ast.Constant) and k.value == _WARN_KEY:
+                            out[n.name] = os.path.basename(path)
+    return out
+
+
+def _enclosing_func(tree, node):
+    for f in ast.walk(tree):
+        if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for s in ast.walk(f):
+                if s is node:
+                    return f
+    return None
+
+
+def warn_consumption(src_dir=SRC_DIR_DEFAULT, roots=None):
+    """경고 생산자의 호출부마다 **소비/전파/버림**을 판정한다."""
+    paths = sorted(glob.glob(os.path.join(src_dir, "*.py")))
+    for r in (roots or []):
+        paths.extend(sorted(glob.glob(os.path.join(r, "*.py"))))
+    paths = [p for p in paths
+             if not os.path.basename(p).startswith("test_")
+             and os.path.basename(p) != "__init__.py"]
+    prod = _warn_producers(paths)
+    rows = []
+    for path in paths:
+        name = os.path.basename(path)
+        try:
+            tree = ast.parse(open(path, encoding="utf-8").read())
+        except (SyntaxError, OSError):
+            continue
+        for n in ast.walk(tree):
+            if not isinstance(n, ast.Call):
+                continue
+            fn = (n.func.attr if isinstance(n.func, ast.Attribute)
+                  else n.func.id if isinstance(n.func, ast.Name) else None)
+            if fn not in prod:
+                continue
+            fdef = _enclosing_func(tree, n)
+            verdict, why = _classify_call(tree, fdef, n, fn)
+            rows.append({"file": name, "line": n.lineno, "callee": fn,
+                         "verdict": verdict, "why": why,
+                         "func": fdef.name if fdef else "<module>"})
+    dropped = [r for r in rows if r["verdict"] == "dropped"]
+    return {"producers": prod, "calls": rows, "dropped": dropped,
+            "n_dropped": len(dropped), "n_calls": len(rows)}
+
+
+def _classify_call(tree, fdef, call, callee):
+    """호출 하나를 소비/전파/버림으로 가른다."""
+    scope = fdef if fdef is not None else tree
+    # 1) 대입되지 않고 바로 쓰이면 — 그 자리가 반환/수납이면 전파
+    parent_assign = None
+    for n in ast.walk(scope):
+        if isinstance(n, ast.Assign) and n.value is call:
+            parent_assign = n
+            break
+    if parent_assign is None:
+        for n in ast.walk(scope):
+            if isinstance(n, ast.Subscript) and n.value is call:
+                k = n.slice
+                if isinstance(k, ast.Constant) and k.value == _WARN_KEY:
+                    return "consumed", "호출 즉시 [\"warn\"] 를 읽는다"
+                return "dropped", "호출 즉시 다른 키만 꺼낸다 (%r)" % (
+                    getattr(k, "value", "?"),)
+        return "propagated", "대입 없이 쓰인다 — 반환/수납으로 본다"
+    tgts = [t.id for t in parent_assign.targets if isinstance(t, ast.Name)]
+    if not tgts:
+        return "propagated", "튜플/속성 대입 — 추적하지 않는다"
+    var = tgts[0]
+    saw_warn, saw_other, saw_whole = False, False, False
+    for n in ast.walk(scope):
+        if isinstance(n, ast.Subscript) and isinstance(n.value, ast.Name) \
+                and n.value.id == var:
+            k = n.slice
+            if isinstance(k, ast.Constant) and k.value == _WARN_KEY:
+                saw_warn = True
+            else:
+                saw_other = True
+        # `var.get("warn", ...)` 도 소비다. 초판은 첨자만 봐서 `.get` 을
+        # 놓쳤고, 내가 그 형태로 고친 코드를 **버림으로 오탐**했다(D-39).
+        elif isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) \
+                and n.func.attr == "get" \
+                and isinstance(n.func.value, ast.Name) \
+                and n.func.value.id == var and n.args \
+                and isinstance(n.args[0], ast.Constant) \
+                and n.args[0].value == _WARN_KEY:
+            saw_warn = True
+        elif isinstance(n, ast.Name) and n.id == var and n is not \
+                getattr(parent_assign.targets[0], "id", None):
+            # 통째로 쓰이는가 — 수납/반환/인자
+            pass
+    for n in ast.walk(scope):
+        if isinstance(n, (ast.Return, ast.Dict, ast.Call)):
+            for sub in ast.iter_child_nodes(n):
+                if isinstance(sub, ast.Name) and sub.id == var:
+                    saw_whole = True
+            if isinstance(n, ast.Dict):
+                for v in n.values:
+                    if isinstance(v, ast.Name) and v.id == var:
+                        saw_whole = True
+        # `out["creep"] = cr` — 통째로 출력 구조에 담는 형태. 초판 분류기가
+        # dict **리터럴**만 봐서 이걸 버림으로 오탐했다(D-39).
+        elif isinstance(n, ast.Assign) and isinstance(n.value, ast.Name) \
+                and n.value.id == var:
+            saw_whole = True
+    if saw_warn:
+        return "consumed", "`%s[\"warn\"]` 를 읽는다" % var
+    if saw_whole:
+        return "propagated", "`%s` 를 통째로 반환/수납한다" % var
+    if saw_other:
+        return "dropped", "`%s` 에서 다른 키만 꺼낸다" % var
+    return "dropped", "`%s` 가 쓰이지 않는다" % var

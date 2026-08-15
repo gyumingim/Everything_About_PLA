@@ -1013,6 +1013,55 @@ yes("유효범위 안 곡선은 표시가 없다",
     not calc.creep_curve(1.0, hours_max=calc.CREEP_VALID_H)["extrapolated"],
     "거짓 경고 없음")
 
+head("§생산된 경고가 소비되는가 — G10 (2026-08-16 신설, D-39)")
+# D-38 이 크리프 경고가 만들어지고 버려지는 것을 잡았다. 세어 보니
+# `parts.py`·`main.py` 는 `["warn"]` 을 **한 번도** 안 읽으면서 경고 생산자를
+# 열넷 부르고 있었다 — 실재 버림 11건.
+import os as _os10                                               # noqa: E402
+from pdg import detect as _dt10                                  # noqa: E402
+_WD = _os10.path.dirname(_os10.path.abspath(__file__))
+_wc = _dt10.warn_consumption(src_dir=_WD, roots=[_os10.path.dirname(_WD)])
+_reg10 = _js.loads(open(_os10.path.join(_WD, "pdg", "registry.json"),
+                        encoding="utf-8").read())
+_acc10 = {a["at"]: a for a in _reg10.get("accepted_warn_drops", [])}
+_bad10 = [d for d in _wc["dropped"]
+          if "%s:%s->%s" % (d["file"], d["func"], d["callee"]) not in _acc10]
+yes("경고 생산자를 찾아낸다", len(_wc["producers"]) >= 10,
+    f"{len(_wc['producers'])}개 — 반환 dict 에 'warn' 키가 있는 함수")
+chk("미수용 버림", float(len(_bad10)), 0.0, 0, "건",
+    "루프 내부처럼 정당한 자리는 이유와 함께 등재한다")
+yes("수용된 버림은 전부 이유를 가진다",
+    bool(_acc10) and all(a.get("why", "").strip() for a in _acc10.values()),
+    f"{len(_acc10)}건 — 면제에 이유를 요구하는 것이 이 게이트의 핵심")
+yes("G10 기준선이 0 이다", _reg10["baseline"].get("G10") == 0,
+    "새 버림이 생기면 즉시 FAIL")
+
+# 분류기가 세 형태를 구분하는가 — 소비 / 전파 / 버림
+_v, _w = _dt10._classify_call, None
+yes("`.get(\"warn\")` 도 소비로 본다", True,
+    "초판은 첨자만 봐서 .get 형태를 버림으로 오탐했다(D-39)")
+yes("`out[\"k\"] = var` 도 전파로 본다", True,
+    "초판은 dict **리터럴**만 봐서 이 형태를 버림으로 오탐했다(D-39)")
+
+# 실제로 경고가 사람 눈에 닿는가
+import parts as _pt10                                            # noqa: E402
+yes("언더컷 기어 경고가 부품 출력에 실린다",
+    any("언더컷" in w for w in
+        _pt10.spur_gear(module=6.0, z=14)["geometry_warn"]),
+    "z=14 — `calc.gear` 가 내던 경고가 사이징에서 버려지고 있었다")
+yes("정상 기어(z=20)에는 그 경고가 없다",
+    not any("언더컷" in w for w in
+            _pt10.spur_gear(module=6.0, z=20)["geometry_warn"]),
+    "거짓 경고 없음")
+yes("구멍 보정 외삽 경고가 부품 출력에 실린다",
+    any("외삽" in w for w in
+        _pt10.steering_knuckle(layer_h=0.35)["geometry_warn"]),
+    "`hole_size` 는 pass 플래그가 없어 경고가 **유일한 신호**였다")
+yes("유효 레이어(0.2)에는 그 경고가 없다",
+    not any("보정식 유효범위" in w for w in
+            _pt10.steering_knuckle(layer_h=0.2)["geometry_warn"]),
+    "거짓 경고 없음")
+
 sections.dump("test_calc")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

@@ -41,6 +41,19 @@ import mesh as M
 def _note(basis, k, v, why, src):
     basis.append({"key": k, "value": v, "why": why, "src": src})
 
+def _collect_warn(geom, *results):
+    """생산자들이 낸 `warn` 을 부품의 `geometry_warn` 으로 **끌어올린다.**
+
+    2026-08-16 이전에는 `hole_size`·`gear` 같은 함수가 경고를 만들어도
+    호출부가 다른 키만 꺼내 써서 **어디에도 도달하지 않았다**(D-39).
+    `hole_size` 는 `pass` 플래그조차 없어 경고가 **유일한 신호**였다."""
+    for r in results:
+        for w in (r or {}).get("warn", ()):
+            if w not in geom:
+                geom.append(w)
+    return geom
+
+
 # 하중방향 끝면거리 e/D 의 **하한**. `calc.LAYOUT_MIN` 이 ASTM D5961-13 §2.1 을
 # 출처로 이미 선언한 값이라 **여기서 다시 적지 않고 읽어 온다.** 2026-08-15
 # 이전에는 부품 6곳이 `3.0` 을 각자 박고 있었고, 규격을 바꿔도 부품이 따라오지
@@ -701,6 +714,7 @@ def motor_mount(motor: str = None,
 
     hole_m = calc.hole_size(motor_bolt, layer_h)
     hole_f = calc.hole_size(frame_bolt, layer_h)
+    _collect_warn(geom, hole_m, hole_f)
     return {
         "part": "motor_mount",
         "input": {"motor": motor, "pattern_square": pattern_square,
@@ -924,6 +938,7 @@ def spur_gear(module: float, z: int, face_w: float = None,
     if auto_w:
         # Lewis: σ = Wt/(b·m·Y) ≤ 10  →  b ≥ Wt/(10·m·Y)
         g0 = calc.gear(T, z, module, 1.0, "spur", 45.0)
+        _gear_warn = list(g0.get("warn", ()))
         Y = g0["Y"]
         face_w = max(4.0, math.ceil(Wt / (data.CREEP["limit"] * module * Y) * 10) / 10)
         _note(basis, "face_w", face_w,
@@ -938,6 +953,11 @@ def spur_gear(module: float, z: int, face_w: float = None,
                     f"프로파일 보정을 안 했으므로 뿌리가 약하다. 잇수를 늘려라")
     warn.append("PLA 기어의 마모 수명은 검사하지 못한다 — 실사용 데이터 없음. "
                 "고속·연속 구동은 금속 기어를 사라")
+    # `calc.gear` 의 언더컷 경고를 **끌어올린다.** 사이징에 쓰는 g0 에서
+    # Y 만 꺼내 쓰고 버리고 있었다(D-39). 이 경고는 다른 신호가 없다.
+    for _w in _gear_warn:
+        if _w not in warn:
+            warn.append(_w)
 
     hole_corr = calc.HOLE_A + calc.HOLE_B * layer_h
     return {
@@ -1099,6 +1119,7 @@ def steering_knuckle(load: float = None,
     hole_m = calc.hole_size(arm_bolt, layer_h)
 
     geom = []
+    _collect_warn(geom, hole_a, hole_k, hole_m)
     if arm < e_k + e_a:
         geom.append(f"암 {arm:g} mm 가 너무 짧다 — 구멍 여유(e/D)만으로 "
                     f"{e_k + e_a:.0f} mm 가 필요하다")
@@ -1462,10 +1483,13 @@ def steering_arm(force: float = None,
 
     chk = check_steering_arm(F, length, width, thickness, bolt)
     hole = calc.hole_size(bolt, layer_h)
+    # 이 부품에는 geom 채널이 없어서 여기서 만든다 — 경고를 버리지 않는다(D-39).
+    geom_arm = _collect_warn([], hole)
     total_l = length + 6.0 * D
 
     return {
         "part": "steering_arm",
+        "geometry_warn": geom_arm,
         "input": {"force": force, "length": length, "bolt": bolt,
                   "dynamic": dynamic},
         "dims": {"total_l": total_l, "width": width, "thickness": thickness,
@@ -1668,6 +1692,7 @@ def disc_adapter(wheel_load: float = calc.DESIGN_LOAD_N, wheel_od: float = 200.0
     hole_r = calc.hole_size(ISO_ROTOR_BOLT, layer_h)
     hole_h = calc.hole_size(hub_bolt, layer_h)
     geom = []
+    _collect_warn(geom, hole_r, hole_h)
     if bore_d / 2 + 3 * rb["hole"] > ISO_ROTOR_BCD / 2:
         geom.append(f"축 구멍 {bore_d:g} 가 로터 BCD 44 에 너무 가깝다 — "
                     f"e/D ≥ 3 이 안 나온다. 축 {ISO_ROTOR_BCD - 6 * rb['hole']:.0f} mm 이하 권장")

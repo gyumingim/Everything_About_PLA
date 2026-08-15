@@ -146,6 +146,13 @@
   "result": "PASS",
   "script": "web/test_calc.py"
  },
+ "suite:test_calc§생산된 경고가 소비되는가 — G10 (2026-08-16 신설, D-39)": {
+  "desc": "생산된 경고가 소비되는가 — G10 (2026-08-16 신설, D-39)",
+  "failed": 0,
+  "passed": 10,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
  "suite:test_calc§유효범위 밖에서 조용한 값을 내지 않는가 (2026-08-16, D-38)": {
   "desc": "유효범위 밖에서 조용한 값을 내지 않는가 (2026-08-16, D-38)",
   "failed": 0,

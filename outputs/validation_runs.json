@@ -54,7 +54,7 @@
   "exit": 0,
   "result": "PASS",
   "script": "web/pdg/gate.py",
-  "wall_ms": 13527
+  "wall_ms": 10284
  },
  "gate:regen": {
   "anchors_unknown": 0,
@@ -64,16 +64,16 @@
   "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
   "result": "PASS",
   "script": "regen.py",
-  "wall_ms": 124896
+  "wall_ms": 109459
  },
  "suite:test_calc": {
   "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
   "exit": 0,
   "failed": 0,
-  "passed": 337,
+  "passed": 347,
   "result": "PASS",
   "script": "web/test_calc.py",
-  "wall_ms": 170
+  "wall_ms": 478
  },
  "suite:test_calc§1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84": {
   "desc": "1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84",
@@ -264,6 +264,15 @@
   "section_of": "suite:test_calc",
   "wall_ms": null
  },
+ "suite:test_calc§생산된 경고가 소비되는가 — G10 (2026-08-16 신설, D-39)": {
+  "desc": "생산된 경고가 소비되는가 — G10 (2026-08-16 신설, D-39)",
+  "failed": 0,
+  "passed": 10,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
  "suite:test_calc§유효범위 밖에서 조용한 값을 내지 않는가 (2026-08-16, D-38)": {
   "desc": "유효범위 밖에서 조용한 값을 내지 않는가 (2026-08-16, D-38)",
   "failed": 0,
@@ -316,7 +325,7 @@
   "passed": 75,
   "result": "PASS",
   "script": "web/test_fea.py",
-  "wall_ms": 59732
+  "wall_ms": 59804
  },
  "suite:test_fea§1  축력 — δ = P·L/(A·E)": {
   "desc": "1  축력 — δ = P·L/(A·E)",
@@ -424,7 +433,7 @@
   "passed": 230,
   "result": "PASS",
   "script": "web/test_parts.py",
-  "wall_ms": 1399
+  "wall_ms": 1396
  },
  "suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산": {
   "desc": "1. 휠 허브 커플러 — D컷 지압 손계산",
@@ -595,7 +604,7 @@
   "passed": 334,
   "result": "PASS",
   "script": "web/test_wheel.py",
-  "wall_ms": 10964
+  "wall_ms": 10888
  },
  "suite:test_wheel§1. 메시 프리미티브 — 해석해 대조": {
   "desc": "1. 메시 프리미티브 — 해석해 대조",

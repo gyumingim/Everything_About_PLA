@@ -264,7 +264,8 @@
   "G6": 0,
   "G7": 0,
   "G8": 0,
-  "G9": 0
+  "G9": 0,
+  "G10": 0
  },
  "accepted_repeats": [
   {
@@ -302,6 +303,16 @@
   {
    "rule": "(call(?,#0) Mul _['qty'])",
    "why": "`float(x or 0) * qty` — 결측 방어 관용구다. 0 은 기본값이지 물리량이 아니다"
+  }
+ ],
+ "accepted_warn_drops": [
+  {
+   "at": "calc.py:creep_curve->creep_factor",
+   "why": "곡선의 **점마다** 부르는 루프라 여기서 경고를 모으면 80번 중복된다. 곡선 전체의 경고는 끝점 기준으로 따로 한 번 만들어 반환에 싣는다."
+  },
+  {
+   "at": "wheel.py:_size_band->check_band",
+   "why": "밴드 두께 **이분 탐색 루프** 내부다. 탐색 도중의 중간 형상이 내는 경고는 최종 설계의 경고가 아니다. 확정된 제원의 check_band 는 wheel.py:352 에서 불리고 그쪽은 전파한다."
   }
  ]
 }

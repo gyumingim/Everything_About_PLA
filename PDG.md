@@ -19,9 +19,9 @@
 
 정적평가 커버리지 **96.1%** (124/129) — `ast.literal_eval` 단독 91.5% 대비 +4.7%p. 그중 수치 스칼라 68개.
 
-실행 6.908s (파싱 0.982s + 평가 0.003s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 5.192s (파싱 0.678s + 평가 0.001s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `0ad38f3acf9f4a9badca52b3673a00bf0341fdbeceacee8786874e53a114838d`
+`content_sha256` = `cd2d9310ec30bae66b2116191a71b4fdeab1ac76c62075936124b5a231feb6b5`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라
@@ -40,6 +40,7 @@
 | G7 | .py 산문이 인용한 값 = 실제 값 | 0 | 0 | PASS |
 | G8 | .md 문서가 인용한 값 = 실제 값 (심볼·폐기값·fact앵커) | 0 | 0 | PASS |
 | G9 | 같은 규칙이 여러 함수에 반복되지 않는다 (미수용 반복 수) | 0 | 0 | PASS |
+| G10 | 생산된 경고가 소비된다 (미수용 버림 수) | 0 | 0 | PASS |
 
 총 위반 **0건**. `--strict` 는 전 게이트 0 을 요구한다.
 
@@ -58,10 +59,10 @@
 | pla.E_compressive | 1370.2 | `const:data.E_COMPRESSIVE` |
 | pla.E_tensile | 2388.8 | `const:data.E_TENSILE` |
 | pla.creep_limit | 10 | `const:data.CREEP#limit` |
-| tests.calc | 337 | `run:suite:test_calc.passed` |
+| tests.calc | 347 | `run:suite:test_calc.passed` |
 | tests.fea | 75 | `run:suite:test_fea.passed` |
 | tests.parts | 230 | `run:suite:test_parts.passed` |
-| tests.total | 976 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
+| tests.total | 986 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
 | tests.wheel | 334 | `run:suite:test_wheel.passed` |
 
 ## 위반 상세 (파일::라인)
@@ -101,7 +102,7 @@
 | `web/calc.py:1028` | `CREEP_VALID_H` | 24 | data | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 2026-08-15 이전 |
 | `web/calc.py:1468` | `KT_FIT_MARGIN` | 1.06 | fea | ② CST 메시 수렴 부족   ≈ −1.6 %  (nr 16→20→28 에서 Kt_br 1.1610→1.1683→1.1739, / 차분비 |
 | `web/calc.py:1496` | `YIELD_MIN` | 26 | data | 허용치 10 MPa(크리프 한계)를 첨두에 대는 것은 이중계상이다: 크리프는 첨두를 / **완화시키는** 기구이고, 하중에는 이미 동하중 |
-| `web/parts.py:49` | `E_D_MIN` | 3 | calc | 하중방향 끝면거리 e/D 의 **하한**. `calc.LAYOUT_MIN` 이 ASTM D5961-13 §2.1 을 / 출처로 이미 선언 |
+| `web/parts.py:62` | `E_D_MIN` | 3 | calc | 하중방향 끝면거리 e/D 의 **하한**. `calc.LAYOUT_MIN` 이 ASTM D5961-13 §2.1 을 / 출처로 이미 선언 |
 
 ## 증거 포인터 파손
 

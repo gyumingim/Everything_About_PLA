@@ -64,7 +64,8 @@ REPORT_MD = os.path.join(ROOT, "PDG.md")
 REGISTRY = os.path.join(HERE, "registry.json")
 
 REQ_PER_CHECK_CAP = 8                 # G5 상한
-GATE_IDS = ("G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9")
+GATE_IDS = ("G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9",
+             "G10")
 GATE_DESC = {
     "G1": "물리량 1개 = 선언 1곳 (초과 선언 사이트 수)",
     "G2": "같은 물리량 = 같은 값 (canonical 과 갈린 멤버 수)",
@@ -75,6 +76,7 @@ GATE_DESC = {
     "G7": ".py 산문이 인용한 값 = 실제 값",
     "G8": ".md 문서가 인용한 값 = 실제 값 (심볼·폐기값·fact앵커)",
     "G9": "같은 규칙이 여러 함수에 반복되지 않는다 (미수용 반복 수)",
+    "G10": "생산된 경고가 소비된다 (미수용 버림 수)",
 }
 
 Finding = namedtuple("Finding", "gate severity file line symbol observed expected msg")
@@ -431,6 +433,35 @@ def gate(g, reg, baseline, strict=False, runs=None, doc=None, quotes=None, dochi
                     "accepted": [{"rule": k, "why": v.get("why", "")}
                                  for k, v in sorted(acc.items())],
                     "scanned_rules": len(rules)}
+
+    # ---- G10 : 생산된 경고가 소비되는가 ------------------------------------
+    # D-38 이 크리프 경고가 **만들어지고 버려지는** 것을 잡았다. 세어 보니
+    # `parts.py`·`main.py` 는 `["warn"]` 을 한 번도 안 읽으면서 경고 생산자를
+    # 열넷 부르고 있었다 — 실재 버림 **11건**.
+    #
+    # **선언만 하고 안 쓰는 것(D-21·D-29)보다 나쁘다.** 경고 기구가 코드에
+    # 있으니 있다고 믿게 되는데 실제로는 아무 데도 도달하지 않는다.
+    #
+    # 루프 내부처럼 버리는 것이 옳은 자리가 있다 — `accepted_warn_drops` 에
+    # **이유와 함께** 등재해 면제한다(G9 와 같은 규율).
+    accw = {a["at"]: a for a in reg.get("accepted_warn_drops", [])}
+    wc = _detect.warn_consumption(src_dir=_scan.SRC_DIR_DEFAULT,
+                                  roots=[_scan.ROOT])
+    g10 = []
+    for d in wc["dropped"]:
+        key = "%s:%s->%s" % (d["file"], d["func"], d["callee"])
+        if key in accw:
+            continue
+        g10.append(dict(d, key=key))
+        F.append(Finding("G10", "", d["file"], d["line"], d["callee"],
+                         "버림", "소비/전파",
+                         "%s() 가 %s() 의 경고를 버린다 — %s"
+                         % (d["func"], d["callee"], d["why"])))
+    counts["G10"] = len(g10)
+    detail["G10"] = {"dropped": g10, "n_calls": wc["n_calls"],
+                     "producers": sorted(wc["producers"]),
+                     "accepted": [{"at": k, "why": v.get("why", "")}
+                                  for k, v in sorted(accw.items())]}
 
     # ---- G6 : verified REQ 의 검사는 이번 런에서 실행됐다 -------------------
     # **G6 을 마지막에 두는 이유(순환 차단)**: `gate:pdg` 자신이 여러 REQ 의 검사다.
