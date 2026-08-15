@@ -146,6 +146,13 @@
   "result": "PASS",
   "script": "web/test_calc.py"
  },
+ "suite:test_calc§유효범위 밖에서 조용한 값을 내지 않는가 (2026-08-16, D-38)": {
+  "desc": "유효범위 밖에서 조용한 값을 내지 않는가 (2026-08-16, D-38)",
+  "failed": 0,
+  "passed": 18,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
  "suite:test_calc§좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1)": {
   "desc": "좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1)",
   "failed": 0,

@@ -755,11 +755,15 @@ def check_spoke(thick: float, length: float, width: float, p: float,
                       "desc": f"P_cr {bk['P_cr']:.0f} N, 세장비 {bk['slenderness']:.0f}. "
                               f"약축 I_min {I_min:.0f} mm⁴, 양단 핀(보수적), "
                               f"압축 E {data.E_COMPRESSIVE:.0f} MPa. 안전율 2 는 근거없음"})
+    # 크리프 경고를 **버리지 않는다.** `calc.creep_deflection` 이 외삽·비선형
+    # 경고를 만드는데 2026-08-16 이전에는 아무도 읽지 않았다(D-38).
+    _cw = " ⚠️ " + " / ".join(cr["warn"]) if cr.get("warn") else ""
     tests.append({"name": "모델 성립 (처짐 ≤ 두께)", "value": cr["delta_t"], "limit": thick,
                   "unit": "mm", "pass": cr["delta_t"] <= thick,
+                  "creep_warn": list(cr.get("warn", [])),
                   "desc": f"{hours:g} h 후 스포크 횡처짐. 두께를 넘으면 P-δ 2차효과로 "
                           f"'모멘트 일정' 가정이 깨져 이 계산 자체가 무효가 된다. "
-                          f"강성 기준이 아니다"})
+                          f"강성 기준이 아니다 + _cw"})
 
     return {
         "pass": all(t["pass"] for t in tests),

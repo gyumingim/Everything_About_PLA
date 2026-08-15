@@ -22,8 +22,8 @@
 | `gate:coefficients` | 계수 대장 — 전 설계 계수의 근거등급 분포 (coefficients.py) | PASS | - |
 | `gate:interfaces` | 부품 간 치수 계약 — 축경·보어·볼트원 e/D·볼트규격 정합 | PASS | - |
 | `gate:parts_export` | 제조 익스포터 — STL 생성 + 워터타이트(독립 파서) + 베드핏 + 구조검사 | PASS | - |
-| `gate:pdg` | 설계 파라미터 의존그래프 게이트 G1~G8 (web/pdg/gate.py --strict) | PASS | 9.2s |
-| `gate:regen` | 재생성 파이프라인 — 유도값 앵커 동기화 + 매니페스트 (regen.py --check) | PASS | 110.1s |
+| `gate:pdg` | 설계 파라미터 의존그래프 게이트 G1~G8 (web/pdg/gate.py --strict) | PASS | 13.5s |
+| `gate:regen` | 재생성 파이프라인 — 유도값 앵커 동기화 + 매니페스트 (regen.py --check) | PASS | 124.9s |
 | `suite:test_calc` | 계산 엔진 검증 (단면·보·좌굴·Kt·크리프·기어·볼트) | PASS | 0.2s |
 | `suite:test_calc§1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84` | 1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84 | PASS | - |
 | `suite:test_calc§10. 한계 판정` | 10. 한계 판정 | PASS | - |
@@ -47,7 +47,7 @@
 | `suite:test_calc§구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)` | 개방구멍(Heywood)·핀 하중 Kt 폐형식과 중첩·전역 상한 | PASS | - |
 | `suite:test_calc§좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1)` | 좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1) | PASS | - |
 | `suite:test_calc§하중 케이스 — 정지 수직하중 하나로는 부족하다 (2026-08-15 신설)` | 하중 케이스 — 정지 수직하중 하나로는 부족하다 (2026-08-15 신설) | PASS | - |
-| `suite:test_fea` | 2D 평면 프레임 해석기 검증 — 전 케이스 해석해(닫힌 해) 대조 | PASS | 60.2s |
+| `suite:test_fea` | 2D 평면 프레임 해석기 검증 — 전 케이스 해석해(닫힌 해) 대조 | PASS | 59.7s |
 | `suite:test_fea§1  축력 — δ = P·L/(A·E)` | 1  축력 — δ = P·L/(A·E) | PASS | - |
 | `suite:test_fea§2  외팔보 · 끝단 집중하중` | 2  외팔보 · 끝단 집중하중 | PASS | - |
 | `suite:test_fea§3  외팔보 · 등분포하중` | 3  외팔보 · 등분포하중 | PASS | - |
@@ -559,7 +559,7 @@
 - **미해결 2건**: `req~tpu-tread-heat~1`, `req~lateral-overturn~1`
 - **영구 공백 1건**: `req~physical-test~1`
 
-검증 건수(현재 1916건)가 크다는 것이 '전부 검증됐다'를 뜻하지 않는다.
+검증 건수(현재 1952건)가 크다는 것이 '전부 검증됐다'를 뜻하지 않는다.
 위 미해결 항목은 **검사가 없어서 미해결인 것이 아니라, 근거가 될 데이터가 없어서**
 미해결이다. 그 구분을 이 문서가 유지한다.
 

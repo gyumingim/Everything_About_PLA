@@ -241,8 +241,15 @@ chk("Y(20) 표값 직접", calc.lewis_y(20), 0.322, 1e-12, "", "Table 14-2")
 chk("Y(12) 하한", calc.lewis_y(12), 0.245, 1e-12, "", "Table 14-2")
 chk("Y(300) 상한", calc.lewis_y(300), 0.472, 1e-12, "", "Table 14-2")
 chk("Y(25) 보간 (24~26 중간)", calc.lewis_y(25), (0.337 + 0.346) / 2, 1e-12, "", "선형보간")
-assert calc.lewis_y(5) == 0.245 and calc.lewis_y(1000) == 0.472
-print("  [PASS] Y 표 범위 밖은 끝값으로 고정 (외삽 안 함)")
+# **아래는 거부, 위는 클램프.** 2026-08-16 이전에는 양쪽 다 클램프했는데,
+# 아래쪽 클램프는 데이터 없는 구간에서 **뿌리 강도를 과대평가**한다(D-38).
+try:
+    calc.lewis_y(5)
+    _lo_ok = False
+except ValueError:
+    _lo_ok = True
+assert _lo_ok and calc.lewis_y(1000) == 0.472
+print("  [PASS] Y 표 아래는 거부, 위는 끝값 고정 (포화는 물리다)")
 PASS += 1; sections.tick(True)
 
 g = calc.gear(torque=10000, z=20, module=3, face=24)
@@ -949,6 +956,62 @@ for _bad, _why in (((0.0, 100.0, 50.0, "pinned", 10.0), "E = 0"),
         yes(f"거부함: {_why}", False, "입력 방어")
     except ValueError:
         yes(f"거부함: {_why}", True, "입력 방어")
+
+def _try_ok(fn):
+    """호출이 예외 없이 끝나는가 — 유효범위 검사용."""
+    try:
+        fn()
+        return True
+    except ValueError:
+        return False
+
+
+head("§유효범위 밖에서 조용한 값을 내지 않는가 (2026-08-16, D-38)")
+# D-37 이 남긴 둘을 닫는다. 공통점: **데이터가 없는 구간에서 값을 냈다.**
+
+# ── Lewis 형상계수 — 표 아래는 거부 ─────────────────────────────────────
+chk("표 최소 잇수", float(calc.LEWIS_Y[0][0]), 12.0, 0, "개",
+    "Shigley Table 14-2, 20° full-depth")
+for _z in (6, 8, 11, 11.9):
+    try:
+        calc.lewis_y(_z)
+        yes(f"거부함: z={_z}", False, "표 아래는 데이터가 없다")
+    except ValueError:
+        yes(f"거부함: z={_z}", True, "클램프는 뿌리 강도를 과대평가한다")
+chk("표 경계 z=12 는 통과", calc.lewis_y(12), calc.LEWIS_Y[0][1], 1e-12, "", "표값")
+yes("위쪽은 계속 클램프한다 (포화는 물리다)",
+    calc.lewis_y(500) == calc.LEWIS_Y[-1][1],
+    f"z=500 → {calc.lewis_y(500)} = 표 끝값")
+yes("`main.py` 가 허용하던 z=6 이 이제 막힌다",
+    not _try_ok(lambda: calc.lewis_y(6)),
+    "gear_z ≥ 6 이라 도달 가능한 경로였다")
+
+# ── 언더컷 — 표 안이어도 형상이 다르다 ──────────────────────────────────
+chk("언더컷 개시 잇수 = 2k/sin²φ", float(calc.UNDERCUT_MIN_TEETH), 17.0, 0,
+    "개", "20° full-depth: 2/sin²20° = 17.1")
+for _z, _want in ((12, True), (16, True), (17, False), (20, False)):
+    _g = calc.gear(torque=5000.0, z=_z, module=6.0, face=20.0)
+    yes(f"z={_z} 언더컷 경고 {'있음' if _want else '없음'}",
+        bool(_g["warn"]) == _want,
+        f"표 안이어도 z<{calc.UNDERCUT_MIN_TEETH} 는 이 두께가 얇다")
+yes("배포 기어(z=20)는 언더컷 밖이다",
+    not calc.gear(torque=5000.0, z=20, module=6.0, face=20.0)["warn"],
+    "현 설계는 유효범위 안 — 그래서 값은 안 바뀐다")
+
+# ── 크리프 — 경고를 만들고 버리지 않는가 ────────────────────────────────
+_c3 = calc.creep_deflection(1.0, 3.0, 5.0, sigma=10.0)
+yes("배포 조건(3 h)도 이미 경고를 낸다", len(_c3["warn"]) >= 1,
+    f"{_c3['warn'][0][:40]}… — 만들어지고 **버려지고 있었다**")
+_c500 = calc.creep_deflection(1.0, 500.0, 5.0, sigma=10.0)
+yes("유효시간 초과는 경고가 하나 더 붙는다", len(_c500["warn"]) > len(_c3["warn"]),
+    f"{calc.CREEP_VALID_H:.0f} h 초과 외삽")
+_cv = calc.creep_curve(1.0, hours_max=500.0)
+yes("곡선도 외삽 표시를 들고 다닌다", _cv["extrapolated"] and _cv["warn"],
+    f"유효구간 {100 * _cv['valid_fraction']:.1f} % — 그리기만 하고 조용하면 "
+    f"보는 사람이 실측으로 읽는다")
+yes("유효범위 안 곡선은 표시가 없다",
+    not calc.creep_curve(1.0, hours_max=calc.CREEP_VALID_H)["extrapolated"],
+    "거짓 경고 없음")
 
 sections.dump("test_calc")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")

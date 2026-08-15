@@ -11,11 +11,11 @@
 
 | 스위트 | 건수 | 대상 |
 |---|---|---|
-| `web/test_calc.py` | **<!-- pdg:fact tests.calc -->319<!-- /pdg -->** | 계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트) |
+| `web/test_calc.py` | **<!-- pdg:fact tests.calc -->337<!-- /pdg -->** | 계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트) |
 | `web/test_wheel.py` | **<!-- pdg:fact tests.wheel -->334<!-- /pdg -->** | 메시·판·변환·휠 생성기 |
 | `web/test_parts.py` | **<!-- pdg:fact tests.parts -->230<!-- /pdg -->** | 부품 8종 · TPU 트레드 |
 | `web/test_fea.py` | **<!-- pdg:fact tests.fea -->75<!-- /pdg -->** | 2D 평면 프레임 해석기 — **전부 해석해(닫힌 해) 대조** |
-| **합계** | **<!-- pdg:fact tests.total -->958<!-- /pdg -->** | 전부 손계산·문헌표값·해석해·독립 STL 파서와 대조 |
+| **합계** | **<!-- pdg:fact tests.total -->976<!-- /pdg -->** | 전부 손계산·문헌표값·해석해·독립 STL 파서와 대조 |
 
 | 설계 헌법값 | 값 | 진실원천 |
 |---|---|---|

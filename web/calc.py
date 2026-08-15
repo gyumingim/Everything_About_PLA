@@ -869,9 +869,28 @@ BEVEL_MIN_TEETH = {
 }
 
 
+# 20° 압력각 full-depth 인벌류트의 **언더컷 개시 잇수**. 이보다 적으면 커터가
+# 이뿌리를 파고들어 실제 이 두께가 표가 가정한 형상보다 얇아진다 —
+# 표의 Y 를 그대로 쓰면 **뿌리 강도를 과대평가**한다.
+#   z_min = 2k/sin²φ = 2·1.0/sin²20° = 17.1  (k=1 full-depth)
+UNDERCUT_MIN_TEETH = 17
+
+
 def lewis_y(z: float) -> float:
-    """잇수 z 의 Lewis 형상계수. 표 내 선형보간."""
-    if z <= LEWIS_Y[0][0]:
+    """잇수 z 의 Lewis 형상계수. 표 내 선형보간.
+
+    **표 아래는 거부한다.** 2026-08-16 이전에는 z=8 에도 z=12 의 값(0.245)을
+    조용히 돌려줬다 — 데이터가 없는 구간에서 **비보수적으로 클램프**한 것이다.
+    `main.py` 가 `gear_z ≥ 6` 을 허용하므로 도달 가능한 경로였다(D-38).
+
+    위쪽 클램프는 유지한다 — Y 는 잇수가 늘수록 **포화**하므로 물리적이다."""
+    if z < LEWIS_Y[0][0]:
+        raise ValueError(
+            "잇수 %g 는 Lewis 표(Shigley Table 14-2, 20° full-depth) 최소 %g "
+            "미만이다. 이 구간은 데이터가 없고 클램프는 뿌리 강도를 "
+            "과대평가한다 — 잇수를 늘리거나 전위(profile shift)를 쓰고 그때는 "
+            "이 함수를 쓰지 마라" % (z, LEWIS_Y[0][0]))
+    if z == LEWIS_Y[0][0]:
         return LEWIS_Y[0][1]
     if z >= LEWIS_Y[-1][0]:
         return LEWIS_Y[-1][1]
@@ -899,10 +918,19 @@ def gear(torque: float, z: float, module: float, face: float,
         zv = z
     Y = lewis_y(zv)
     sigma = Wt / (face * module * Y) if face * module * Y else float("inf")
+    warn = []
+    if z < UNDERCUT_MIN_TEETH:
+        warn.append(
+            "잇수 %g 는 언더컷 개시 %d 미만이다 — 커터가 이뿌리를 파고들어 "
+            "실제 이 두께가 Lewis 표가 가정한 형상보다 얇다. 표의 Y 를 그대로 "
+            "쓰면 **뿌리 강도를 과대평가**한다(D-38). 전위기어를 쓰거나 "
+            "잇수를 %d 이상으로 올려라" % (z, UNDERCUT_MIN_TEETH,
+                                          UNDERCUT_MIN_TEETH))
     return {
         "d_pitch": d_pitch, "Wt": Wt, "zv": zv, "Y": Y, "sigma": sigma,
         "allow": allow, "sf": allow / sigma if sigma else float("inf"),
         "b_over_m": face / module if module else 0.0,
+        "warn": warn,
     }
 
 
@@ -1080,7 +1108,14 @@ def creep_curve(delta_elastic: float, hours_max: float = 24.0,
         h = math.exp(math.log(t_min) + (math.log(hours_max) - math.log(t_min)) * f)
         xs.append(h)
         ys.append(delta_elastic * creep_factor(h, aging_h)["factor"])
-    return {"x": xs, "y": ys, "aging_h": aging_h}
+    # **곡선도 경고를 들고 다닌다.** 끝점만 유효범위를 넘어도 그 뒤 구간 전체가
+    # 외삽이다 — 그리기만 하고 조용하면 보는 사람이 실측으로 읽는다(D-38).
+    warn = list(creep_factor(hours_max, aging_h)["warn"])
+    valid_frac = min(1.0, CREEP_VALID_H / hours_max) if hours_max else 1.0
+    return {"x": xs, "y": ys, "aging_h": aging_h, "warn": warn,
+            "hours_max": hours_max, "valid_hours": CREEP_VALID_H,
+            "valid_fraction": valid_frac,
+            "extrapolated": hours_max > CREEP_VALID_H}
 
 
 # ═════════════════════════════════════════════════════════════════════════
