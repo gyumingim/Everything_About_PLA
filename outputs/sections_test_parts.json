@@ -97,6 +97,13 @@
   "result": "PASS",
   "script": "web/test_parts.py"
  },
+ "suite:test_parts§체결류 수식어 — 처방이 집계에서 사라지지 않는가 (2026-08-16, D-40)": {
+  "desc": "체결류 수식어 — 처방이 집계에서 사라지지 않는가 (2026-08-16, D-40)",
+  "failed": 0,
+  "passed": 9,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ },
  "suite:test_parts§층 방향 — 선언만 하고 안 쓰던 것 (2026-08-15, D-29)": {
   "desc": "층 방향 — 선언만 하고 안 쓰던 것 (2026-08-15, D-29)",
   "failed": 0,

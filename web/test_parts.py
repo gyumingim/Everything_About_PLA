@@ -815,6 +815,40 @@ yes("구멍 첨두가 층 방향을 명시한다", _hp.get("layer_direction") ==
 yes("미적용 이유가 글로 남아 있다", "K_DIR_PARA" in _hp["note"],
     "침묵은 '처리됨'으로 읽힌다")
 
+head("§체결류 수식어 — 처방이 집계에서 사라지지 않는가 (2026-08-16, D-40)")
+# D-31 이 표준와셔의 좌면압이 허용치를 2.5배 넘는 것을 잡고 펜더와셔를
+# 처방했는데, 집계표는 그것을 그냥 "M6 와셔" 로 뭉개고 있었다.
+# **집계표만 보고 사는 사용자는 표준와셔를 산다** — 처방이 한 칸 옮겨지며 사라진다.
+import bom as _bm                                                # noqa: E402
+_roll = _bm._fastener_rollup(_bm._collect())
+_ud = getattr(_bm._fastener_rollup, "undeclared", [])
+chk("미선언 수식어", float(len(_ud)), 0.0, 0, "건",
+    "선언 안 된 수식어는 집계에서 뭉개진다")
+yes("펜더와셔가 표준와셔와 **분리** 집계된다",
+    any(k[1] == "펜더와셔" for k in _roll),
+    f"{[f'{k[0]} {k[1]} x{v}' for k, v in _roll.items() if k[1] == '펜더와셔']}")
+yes("나일론 록너트가 평너트와 분리된다",
+    any(k[1] == "나일론 록너트" for k in _roll),
+    "회전 조인트에 평너트를 쓰면 풀린다")
+yes("장볼트가 평볼트와 분리된다", any(k[1] == "장볼트" for k in _roll),
+    "스터브 액슬용 — 길이가 달라 대체 불가")
+yes("부속품은 집계에서 **빠진다**",
+    not any("부속" in k[1] for k in _roll),
+    "구매한 조립품에 딸려 온다 — 넣으면 사용자가 더 산다")
+yes("수식어 선언은 전부 이유를 가진다",
+    all(v.get("why", "").strip() and "label" in v and "buy" in v
+        for v in _bm.FASTENER_VARIANTS.values()),
+    f"{len(_bm.FASTENER_VARIANTS)}건")
+
+# 조사로 끝나는 문장 조각은 수식어가 아니다
+yes("조사로 끝나는 낱말은 수식어로 안 잡는다",
+    _bm._variant_of("스템에 볼트 2개", "볼트") == "",
+    "'스템에 볼트' 의 '스템에' 는 문장 조각이다")
+yes("붙임말 수식어는 잡는다", _bm._variant_of("펜더와셔 M6", "와셔") == "펜더",
+    "붙여 쓴 형태")
+yes("띄어 쓴 수식어도 잡는다",
+    _bm._variant_of("나일론 록너트 ×2", "너트") == "나일론 록", "앞 낱말까지")
+
 sections.dump("test_parts")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

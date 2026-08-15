@@ -71,6 +71,49 @@ def _collect():
     return out
 
 
+# ── 체결류 수식어 (2026-08-16 신설, D-40) ────────────────────────────────
+#
+# 집계가 종류를 **부분문자열**로 판정하고 있었다. 그래서 `"펜더와셔"` 가 그냥
+# `"와셔"` 로, `"나일론 록너트"` 가 그냥 `"너트"` 로 뭉개졌다.
+#
+# **펜더와셔 건은 안전 결과가 있다** — D-31 이 표준와셔의 좌면압이 허용치를
+# **2.5배** 넘는 것을 잡고 펜더와셔를 처방했는데, 집계표만 보고 사는 사용자는
+# **표준와셔를 사게 된다.** 처방이 한 칸 옮겨지며 사라진 셈이다.
+#
+# 수식어는 **선언해야 집계에 들어온다.** 선언 안 된 수식어가 나오면 게이트가
+# FAIL 한다 — 문구를 바꾸면서 조용히 뭉개지는 것을 막는다.
+FASTENER_VARIANTS = {
+    "펜더": {"label": "펜더와셔", "buy": True,
+             "why": "좌면을 넓혀 볼트축 하중을 받는다. 표준와셔는 2.5배 초과(D-31)"},
+    "나일론 록": {"label": "나일론 록너트", "buy": True,
+                 "why": "회전 조인트·진동부. 평너트로 대체하면 풀린다"},
+    "장": {"label": "장볼트", "buy": True,
+           "why": "스터브 액슬용. 길이가 달라 평볼트로 대체 불가"},
+    "부속": {"label": "(부속품 — 따로 사지 말 것)", "buy": False,
+             "why": "구매한 조립품에 딸려 온다. 집계에 넣으면 사용자가 더 산다"},
+}
+
+# 수식어가 아니라 **조사로 끝나는 문장 조각**. `"스템에 볼트"` 같은 형태다.
+_PARTICLES = ("에", "를", "을", "로", "으로", "가", "이", "은", "는", "와", "과", "의")
+
+
+def _variant_of(clause, kind):
+    """종류 낱말 앞에 붙은 한글 수식어를 뽑는다 — 붙임말 + 앞 낱말 하나."""
+    i = clause.find(kind)
+    if i < 0:
+        return ""
+    j = i
+    while j > 0 and "가" <= clause[j - 1] <= "힣":
+        j -= 1
+    pre = clause[j:i]
+    m = re.search(r"([가-힣]+)\s+$", clause[:j])
+    if m:
+        w = m.group(1)
+        if not any(w.endswith(x) for x in _PARTICLES):
+            pre = (w + " " + pre).strip()
+    return pre.strip()
+
+
 def _fastener_rollup(items):
     """`buy` 문장에서 볼트·너트·와셔 규격과 개수를 뽑아 합산한다.
 
@@ -83,7 +126,7 @@ def _fastener_rollup(items):
     (초판이 그랬고 손 검산에서 드러났다). 그래서 `+` 로 **절을 쪼개** 각각 센다.
     규격이 없는 절은 **같은 줄의 앞 규격을 이어받는다**(`M5 볼트 ×4 + 너트 ×4`).
     """
-    roll = {}
+    roll, undeclared = {}, []
     for it in items:
         for line in (it["spec"].get("buy") or []):
             size = None
@@ -99,7 +142,18 @@ def _fastener_rollup(items):
                 n = int(qm.group(1)) if qm else 1
                 kind = ("너트" if "너트" in clause else
                         "와셔" if "와셔" in clause else "볼트")
-                roll[(size, kind)] = roll.get((size, kind), 0) + n * it["qty"]
+                var = _variant_of(clause, kind)
+                if var and var not in FASTENER_VARIANTS:
+                    undeclared.append({"variant": var, "kind": kind,
+                                       "part": it["spec"].get("part", "?"),
+                                       "clause": clause.strip()[:70]})
+                    var = ""
+                spec = FASTENER_VARIANTS.get(var)
+                if spec is not None and not spec["buy"]:
+                    continue          # 부속품 — 따로 사지 않는다
+                label = spec["label"] if spec else kind
+                roll[(size, label)] = roll.get((size, label), 0) + n * it["qty"]
+    _fastener_rollup.undeclared = undeclared
     return roll
 
 

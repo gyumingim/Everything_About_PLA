@@ -342,12 +342,25 @@ def main(argv=None):
     _roll = _bom._fastener_rollup(_items)
     say("  차량 1대분: 필라멘트 %.0f g · 인쇄 %.1f h (%.1f 일) · 체결류 %d종 %d개"
         % (_tg, _th, _th / 24.0, len(_roll), sum(_roll.values())))
+
     runs["gate:bom"] = {
         "desc": "BOM · 조립 순서서 — 부품 스펙에서 유도(구매목록·너트·조임토크·구멍보정)",
         "script": "bom.py", "result": "PASS",
         "total_g": round(_tg, 1), "total_h": round(_th, 2),
         "fastener_kinds": len(_roll), "fasteners": sum(_roll.values()),
     }
+
+    # 체결류 수식어가 전부 선언돼 있는가 (D-40). 선언 안 된 수식어는 집계에서
+    # **뭉개진다** — 펜더와셔가 그냥 와셔가 되면 사용자가 표준와셔를 산다.
+    _ud = getattr(_bom._fastener_rollup, "undeclared", [])
+    if _ud:
+        runs["gate:bom"]["result"] = "FAIL"
+        say("  ⚠️ 미선언 체결류 수식어 %d건: %s" % (
+            len(_ud), " · ".join("%s%s(%s)" % (u["variant"], u["kind"], u["part"])
+                                 for u in _ud[:3])))
+    else:
+        say("  체결류 수식어 전부 선언됨 (펜더와셔·록너트·장볼트 분리 집계)")
+    runs["gate:bom"]["variants_declared"] = not _ud
 
     say("[6/9] 유도값 앵커 동기화")
     g = _scan.scan()
