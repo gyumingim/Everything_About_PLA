@@ -1437,7 +1437,9 @@ KT_PIN_ED_MIN = 1.5
 # 허용치 10 MPa(크리프 한계)를 첨두에 대는 것은 이중계상이다: 크리프는 첨두를
 # **완화시키는** 기구이고, 하중에는 이미 동하중 배수가 들어 있다.
 # 순단면응력은 여전히 10 MPa 로 검사한다 — 그쪽이 장기 변형을 지배한다.
-YIELD_MIN = 26.0                     # data.MECH "항복강도 (제조사 5종)" 하한, src 10
+# **여기서 값을 다시 적지 않는다** — `data.YIELD_RANGE` 가 표와 계산의 단일 출처다.
+# 초판은 26.0 을 그대로 박았는데, 그러면 데이터표를 고쳐도 이 값이 안 따라온다.
+YIELD_MIN = data.YIELD_RANGE[0]      # MPa — 제조사 5종 하한 (Hodžić 2020, src 10)
 
 
 def kt_open_hole(d: float, W: float) -> float:
@@ -1536,3 +1538,21 @@ def hole_peak_bound(sigma_bearing_limit: float = None,
             "d_over_W_max": dw, "e_over_D_min": ed_min,
             "note": "Kt_pin 은 d/W·(1/(e/D)) 에 단조라 유효범위 모서리가 최댓값이다. "
                     "바이패스 있는 부품은 이 상한 밖 — 개별 검사한다"}
+
+
+def mass_g(volume_mm3: float, rho: float = None) -> float:
+    """부피[mm³] → 질량[g]. `rho` 는 g/cm³ (기본 PLA).
+
+    환산 자체를 여기 모은다 — 2026-08-15 이전에는 `volume/1000*밀도` 가
+    부품 빌더 **5곳과 휠**에 각각 적혀 있었다. 밀도를 `data` 로 모은 뒤에도
+    **규칙이 반복되면 단위 실수가 한 곳에서만 안 잡힌다.** PDG G9 가 잡았다(D-28).
+
+    ⚠️ 밀도가 제조사 공칭이라 이 질량은 **상한**이다 — 실제 출력물은 인필·벽수·
+    보이드 때문에 가볍다. 필라멘트 구매량에는 안전한 방향이고, 관성·무게중심에
+    쓰면 과대평가다."""
+    if volume_mm3 < 0:
+        raise ValueError("부피는 0 이상")
+    r = data.RHO_PLA if rho is None else rho
+    if r <= 0:
+        raise ValueError("밀도는 양수")
+    return volume_mm3 / 1000.0 * r

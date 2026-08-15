@@ -64,7 +64,7 @@ REPORT_MD = os.path.join(ROOT, "PDG.md")
 REGISTRY = os.path.join(HERE, "registry.json")
 
 REQ_PER_CHECK_CAP = 8                 # G5 상한
-GATE_IDS = ("G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8")
+GATE_IDS = ("G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9")
 GATE_DESC = {
     "G1": "물리량 1개 = 선언 1곳 (초과 선언 사이트 수)",
     "G2": "같은 물리량 = 같은 값 (canonical 과 갈린 멤버 수)",
@@ -74,6 +74,7 @@ GATE_DESC = {
     "G6": "verified REQ 의 검사는 이번 런에서 실행됐다",
     "G7": ".py 산문이 인용한 값 = 실제 값",
     "G8": ".md 문서가 인용한 값 = 실제 값 (심볼·폐기값·fact앵커)",
+    "G9": "같은 규칙이 여러 함수에 반복되지 않는다 (미수용 반복 수)",
 }
 
 Finding = namedtuple("Finding", "gate severity file line symbol observed expected msg")
@@ -403,6 +404,33 @@ def gate(g, reg, baseline, strict=False, runs=None, doc=None, quotes=None, dochi
     counts["G8"] = len(dochits)
     detail["G8"] = [{"file": x.file, "line": x.line, "kind": x.kind, "ref": x.ref,
                      "quoted": x.quoted, "actual": x.actual} for x in dochits]
+
+    # ---- G9 : 같은 규칙이 여러 함수에 반복되지 않는다 -----------------------
+    # **G1 의 사각을 메운다.** G1 은 등록된 물리량만 지키므로 "G1 PASS 0건"은
+    # 사실 *"등록된 것에 대해서는 성립"* 이다 — 등록을 잊으면 몇 곳에 흩어져
+    # 있든 조용하다. 실제로 `3.0*X["hole"]`(e/D, 표준 선언이 이미 있는데 6곳
+    # 재선언)과 밀도 `1.24`(11곳, 세 가지 단위 규약)가 그렇게 살아남았다.
+    #
+    # 그래서 **등록을 기다리지 않고 반복 자체를 찾는다.** 순수 산술(2π, 반지름×2)은
+    # 반복이 정상이므로 registry 의 `accepted_repeats` 에 **이유와 함께** 등재해
+    # 면제한다 — 면제에 이유를 요구하는 것이 이 게이트의 핵심이다.
+    acc = {a["rule"]: a for a in reg.get("accepted_repeats", [])}
+    rules = _detect.repeated_rules(src_dir=_scan.SRC_DIR_DEFAULT,
+                                   roots=[_scan.ROOT])
+    g9 = [r for r in rules if r["rule"] not in acc]
+    for r in g9:
+        f0, fn0, ln0 = r["sites"][0]
+        F.append(Finding("G9", "", f0, ln0, r["rule"], "%d함수/%d곳"
+                         % (r["n_funcs"], r["n_sites"]), "1곳",
+                         "같은 규칙이 %s 에 반복 — 표준 선언으로 모으거나 "
+                         "accepted_repeats 에 이유를 적어라"
+                         % " · ".join("%s:%s()" % (a, b)
+                                      for a, b, _ in r["sites"][:3])))
+    counts["G9"] = len(g9)
+    detail["G9"] = {"unaccepted": g9,
+                    "accepted": [{"rule": k, "why": v.get("why", "")}
+                                 for k, v in sorted(acc.items())],
+                    "scanned_rules": len(rules)}
 
     # ---- G6 : verified REQ 의 검사는 이번 런에서 실행됐다 -------------------
     # **G6 을 마지막에 두는 이유(순환 차단)**: `gate:pdg` 자신이 여러 REQ 의 검사다.

@@ -4,7 +4,7 @@
 > 재유도한다. 손으로 고치지 마라 — 다음 실행에 덮어써진다. 값을 바꾸려면 코드를,
 > 근거를 바꾸려면 **그 상수의 주석**을 고쳐라.
 
-계수 **194개** · 문헌 데이터표 **18개** · 모듈 12개.
+계수 **197개** · 문헌 데이터표 **19개** · 모듈 12개.
 
 ## 근거등급 분포
 
@@ -12,14 +12,14 @@
 |---|---|---|
 | 없음 | 2 | 주석이 없다 — 이 값이 어디서 왔는지 아무도 모른다 |
 | 근거없음 | 11 | 주석이 '근거없음/임의'라고 **스스로 밝힌다** |
-| 주의 | 16 | 주석에 ⚠️ 경고가 있다 (외삽·스니펫·2차인용·타재료 이식·미실측) |
+| 주의 | 18 | 주석에 ⚠️ 경고가 있다 (외삽·스니펫·2차인용·타재료 이식·미실측) |
 | 규격 | 72 | 표준·규격 근거 (ASTM/ISO/DIN/VDI/NHTSA) |
 | 문헌 | 15 | 논문 출처 (PMC/arXiv/DOI/저자+연도) |
-| 유도 | 2 | 다른 상수에서 유도된다 — 자체 값을 정하지 않는다 |
-| 미분류 | 76 | 주석은 있으나 위 어느 표시도 없다 |
+| 유도 | 4 | 다른 상수에서 유도된다 — 자체 값을 정하지 않는다 |
+| 미분류 | 75 | 주석은 있으나 위 어느 표시도 없다 |
 
 **근거가 없는 계수 13개** (등급 `없음` + `근거없음`) = 전체의 7 %.
-주의(⚠️) 까지 합하면 29개 = 15 % 다.
+주의(⚠️) 까지 합하면 31개 = 16 % 다.
 
 > 이 비율이 이 프로젝트의 **정직한 충실도 지표**다. 실물 시험이 영구 불가
 > (`req~physical-test~1`)이므로 근거는 문헌·유도·규격뿐이고, 그중 어느 것도
@@ -39,8 +39,8 @@
 | `calc.VEH_TRACK` | 600 | 근거없음 | `web/calc.py:38` | 차량 제원은 **이 프로젝트에서 확정된 적이 없다.** 아래 기본값은 HANDOFF §13-5 가 / 예시로 든 값이며 ⚠️근 |
 | `calc.VEH_WHEELBASE` | 800 | 근거없음 | `web/calc.py:37` | 차량 제원은 **이 프로젝트에서 확정된 적이 없다.** 아래 기본값은 HANDOFF §13-5 가 / 예시로 든 값이며 ⚠️근 |
 | `fea.DOF_PER_NODE` | 3 | 없음 | `web/fea.py:43` | *(주석 없음)* |
-| `parts.BEARING_FIT` | 0.15 | 근거없음 | `web/parts.py:374` | 시트 구멍 = 외경 + 이 값. ⚠️근거없음(클리어런스 끼움 관행) |
-| `parts.ISO_ROTOR_N` | 6 | 없음 | `web/parts.py:1515` | *(주석 없음)* |
+| `parts.BEARING_FIT` | 0.15 | 근거없음 | `web/parts.py:381` | 시트 구멍 = 외경 + 이 값. ⚠️근거없음(클리어런스 끼움 관행) |
+| `parts.ISO_ROTOR_N` | 6 | 없음 | `web/parts.py:1522` | *(주석 없음)* |
 | `tpu.NU` | 0.5 | 근거없음 | `web/tpu.py:29` | 포아송비 — 비압축 가정. ⚠️실제 0.46–0.48 (임의) |
 
 이 목록을 줄이는 방법은 두 가지뿐이다: **출처를 찾아 주석에 적거나**,
@@ -112,14 +112,14 @@
 | `calc.KT_PIN_ED_MIN` | 1.5 | 미분류 | 1434 | 적합이 유효한 범위. 밖에서는 외삽하지 않고 거부한다. |
 | `calc.K_DIR_PARA` | 0.241 | 문헌 | 1112 | 볼트축 ∥ 층일 때 감쇄. Reverte 2020 Upright/Flat **인장**비 |
 | `calc.K_TORQUE` | 0.2 | 규격 | 1111 | 토크계수. VDI 2230 역산 0.186–0.192 를 올림. 강-강 좌면 |
-| `calc.LAYOUT_MIN[W_D.min]` | 6 | 규격 | 1126 | src=ASTM D5961-13 §2.1 / grade=규격-원문확인 |
-| `calc.LAYOUT_MIN[W_D.rec]` | 6 | 규격 | 1126 | src=ASTM D5961-13 §2.1 / grade=규격-원문확인 |
-| `calc.LAYOUT_MIN[e1_D.min]` | 3 | 미분류 | 1121 | 배치 최소비. 항목마다 근거 강도가 다르다 — grade 를 반드시 같이 보여줄 것 |
-| `calc.LAYOUT_MIN[e1_D.rec]` | 5 | 미분류 | 1121 | 배치 최소비. 항목마다 근거 강도가 다르다 — grade 를 반드시 같이 보여줄 것 |
-| `calc.LAYOUT_MIN[e2_D.min]` | 3 | 근거없음 | 1124 | src=W/D ≥ 6 의 절반에서 유도 / grade=⚠️유도값 — 직접 근거 없음 |
-| `calc.LAYOUT_MIN[e2_D.rec]` | 3 | 근거없음 | 1124 | src=W/D ≥ 6 의 절반에서 유도 / grade=⚠️유도값 — 직접 근거 없음 |
-| `calc.LAYOUT_MIN[p1_D.min]` | 4 | 주의 | 1128 | src=ASCE Pre-Standard LRFD Pultruded FRP 2010 s_min = 4d / grade=⚠ |
-| `calc.LAYOUT_MIN[p1_D.rec]` | 4 | 주의 | 1128 | src=ASCE Pre-Standard LRFD Pultruded FRP 2010 s_min = 4d / grade=⚠ |
+| `calc.LAYOUT_MIN[W_D.min]` 🔒 | 6 | 규격 | 1126 | src=ASTM D5961-13 §2.1 / grade=규격-원문확인 |
+| `calc.LAYOUT_MIN[W_D.rec]` 🔒 | 6 | 규격 | 1126 | src=ASTM D5961-13 §2.1 / grade=규격-원문확인 |
+| `calc.LAYOUT_MIN[e1_D.min]` 🔒 | 3 | 미분류 | 1121 | 배치 최소비. 항목마다 근거 강도가 다르다 — grade 를 반드시 같이 보여줄 것 |
+| `calc.LAYOUT_MIN[e1_D.rec]` 🔒 | 5 | 미분류 | 1121 | 배치 최소비. 항목마다 근거 강도가 다르다 — grade 를 반드시 같이 보여줄 것 |
+| `calc.LAYOUT_MIN[e2_D.min]` 🔒 | 3 | 근거없음 | 1124 | src=W/D ≥ 6 의 절반에서 유도 / grade=⚠️유도값 — 직접 근거 없음 |
+| `calc.LAYOUT_MIN[e2_D.rec]` 🔒 | 3 | 근거없음 | 1124 | src=W/D ≥ 6 의 절반에서 유도 / grade=⚠️유도값 — 직접 근거 없음 |
+| `calc.LAYOUT_MIN[p1_D.min]` 🔒 | 4 | 주의 | 1128 | src=ASCE Pre-Standard LRFD Pultruded FRP 2010 s_min = 4d / grade=⚠ |
+| `calc.LAYOUT_MIN[p1_D.rec]` 🔒 | 4 | 주의 | 1128 | src=ASCE Pre-Standard LRFD Pultruded FRP 2010 s_min = 4d / grade=⚠ |
 | `calc.NET_TENSION_REF[value]` | 29.96 | 문헌 | 1142 | cond=Khosravani D=12: 3595 N / ((36−12)×5). PLA 유일의 net-tension 파괴 |
 | `calc.NUT_POCKET_M` | 0.2 | 근거없음 | 1116 | ⚠️ 근거없음 (출처 2곳이 4배 차이) |
 | `calc.NUT_POCKET_S` | 0.25 | 근거없음 | 1116 | ⚠️ 근거없음 (출처 2곳이 4배 차이) |
@@ -127,44 +127,46 @@
 | `calc.VEH_FRONT_FRACTION` | 0.5 | 근거없음 | 40 | 정지 시 전축 분담률 — ⚠️ 근거없음 (대칭 가정) |
 | `calc.VEH_TRACK` | 600 | 근거없음 | 38 | 차량 제원은 **이 프로젝트에서 확정된 적이 없다.** 아래 기본값은 HANDOFF §13-5 가 / 예시로 든 값이며 |
 | `calc.VEH_WHEELBASE` | 800 | 근거없음 | 37 | 차량 제원은 **이 프로젝트에서 확정된 적이 없다.** 아래 기본값은 HANDOFF §13-5 가 / 예시로 든 값이며 |
-| `calc.YIELD_MIN` | 26 | 미분류 | 1440 | 첨두응력을 대는 **파단** 기준 — 제조사 5종 항복강도의 **최솟값**. / 허용치 10 MPa(크리프 한계)를 첨 |
+| `calc.YIELD_MIN` 🔒 | 26 | 유도 | 1442 | 허용치 10 MPa(크리프 한계)를 첨두에 대는 것은 이중계상이다: 크리프는 첨두를 / **완화시키는** 기구이고, 하 |
 
-### `web/data.py` (33개)
+### `web/data.py` (35개)
 
 | 심볼 | 값 | 근거등급 | 행 | 주석 |
 |---|---|---|---|---|
-| `data.ANOVA[optimum_ts]` | 53.26 | 문헌 | 238 | source=Khmissi et al. 2026, Int J Adv Manuf Technol / cond=Taguchi |
-| `data.COLOR_CONFLICT[gao_mean.cs]` | 56.48 | 미분류 | 307 | note=브랜드(REC vs eSUN)와 시험법(굽힘 vs 인장)이 달라 단정 불가. '구조 부재는 무착색' 권고는 근 |
-| `data.COLOR_CONFLICT[gao_mean.fs]` | 61.29 | 미분류 | 307 | note=브랜드(REC vs eSUN)와 시험법(굽힘 vs 인장)이 달라 단정 불가. '구조 부재는 무착색' 권고는 근 |
-| `data.COLOR_CONFLICT[gao_mean.ts]` | 47.89 | 미분류 | 307 | note=브랜드(REC vs eSUN)와 시험법(굽힘 vs 인장)이 달라 단정 불가. '구조 부재는 무착색' 권고는 근 |
-| `data.CREEP[limit]` 🔒 | 10 | 미분류 | 164 | ── 8. 설계 한계 ────────────────────────────────────────────────────── |
-| `data.CREEP[rupture_stress]` 🔒 | 15 | 미분류 | 165 | 이 응력에서 파단 실측 [MPa] |
-| `data.CREEP_J[long_term.creep_modulus]` 🔒 | 1040 | 미분류 | 373 | 논문 장기 실측 — 모델과 기준선이 달라 직접 대조 불가 (아래 limits 참조) |
-| `data.CREEP_J[long_term.hours]` 🔒 | 170 | 미분류 | 373 | 논문 장기 실측 — 모델과 기준선이 달라 직접 대조 불가 (아래 limits 참조) |
-| `data.CREEP_J[long_term.static_flexural]` 🔒 | 1860 | 미분류 | 373 | 논문 장기 실측 — 모델과 기준선이 달라 직접 대조 불가 (아래 limits 참조) |
-| `data.CREEP_J[sigma_test]` 🔒 | 4.8 | 미분류 | 361 | MPa |
-| `data.CREEP_J[temp_test]` 🔒 | 20 | 미분류 | 362 | °C |
-| `data.CREEP_J[valid_hours]` 🔒 | 24 | 미분류 | 374 | 논문 장기 실측 — 모델과 기준선이 달라 직접 대조 불가 (아래 limits 참조) / 이 이상은 외삽 금지 |
-| `data.DIRECTION[ilss.sd]` | 2.5 | 규격 | 275 | cond=Flat only, ASTM D2344, 1 mm/min |
-| `data.DIRECTION[ilss.value]` | 11.4 | 규격 | 275 | cond=Flat only, ASTM D2344, 1 mm/min |
-| `data.E_COMPRESSIVE` 🔒 | 1370.2 | 주의 | 152 | ⚠️ 2026-08-10 정정: 이전 버전의 E_TENSILE=2515 / E_COMPRESSIVE=1445 는 오기였 |
-| `data.E_TENSILE` 🔒 | 2388.8 | 주의 | 151 | ⚠️ 2026-08-10 정정: 이전 버전의 E_TENSILE=2515 / E_COMPRESSIVE=1445 는 오기였 |
-| `data.FATIGUE[limit_pct]` | 60 | 미분류 | 183 | UTS 대비 채택 한계 [%] |
-| `data.FATIGUE[uts_smooth]` | 37.23 | 주의 | 190 | (OA, PMC12787623) Table 4 — 평활시편 YZ 방향 평균 37.234 MPa (n=3, 37.134~ |
-| `data.INTERACTION[coefficient]` | 0.6705 | 주의 | 318 | source=Deniz et al. 2026, Int J Adv Manuf Technol / cond=D-optimal |
+| `data.ANOVA[optimum_ts]` | 53.26 | 문헌 | 259 | source=Khmissi et al. 2026, Int J Adv Manuf Technol / cond=Taguchi |
+| `data.COLOR_CONFLICT[gao_mean.cs]` | 56.48 | 미분류 | 328 | note=브랜드(REC vs eSUN)와 시험법(굽힘 vs 인장)이 달라 단정 불가. '구조 부재는 무착색' 권고는 근 |
+| `data.COLOR_CONFLICT[gao_mean.fs]` | 61.29 | 미분류 | 328 | note=브랜드(REC vs eSUN)와 시험법(굽힘 vs 인장)이 달라 단정 불가. '구조 부재는 무착색' 권고는 근 |
+| `data.COLOR_CONFLICT[gao_mean.ts]` | 47.89 | 미분류 | 328 | note=브랜드(REC vs eSUN)와 시험법(굽힘 vs 인장)이 달라 단정 불가. '구조 부재는 무착색' 권고는 근 |
+| `data.CREEP[limit]` 🔒 | 10 | 미분류 | 185 | ── 8. 설계 한계 ────────────────────────────────────────────────────── |
+| `data.CREEP[rupture_stress]` 🔒 | 15 | 미분류 | 186 | 이 응력에서 파단 실측 [MPa] |
+| `data.CREEP_J[long_term.creep_modulus]` 🔒 | 1040 | 미분류 | 394 | 논문 장기 실측 — 모델과 기준선이 달라 직접 대조 불가 (아래 limits 참조) |
+| `data.CREEP_J[long_term.hours]` 🔒 | 170 | 미분류 | 394 | 논문 장기 실측 — 모델과 기준선이 달라 직접 대조 불가 (아래 limits 참조) |
+| `data.CREEP_J[long_term.static_flexural]` 🔒 | 1860 | 미분류 | 394 | 논문 장기 실측 — 모델과 기준선이 달라 직접 대조 불가 (아래 limits 참조) |
+| `data.CREEP_J[sigma_test]` 🔒 | 4.8 | 미분류 | 382 | MPa |
+| `data.CREEP_J[temp_test]` 🔒 | 20 | 미분류 | 383 | °C |
+| `data.CREEP_J[valid_hours]` 🔒 | 24 | 미분류 | 395 | 논문 장기 실측 — 모델과 기준선이 달라 직접 대조 불가 (아래 limits 참조) / 이 이상은 외삽 금지 |
+| `data.DIRECTION[ilss.sd]` | 2.5 | 규격 | 296 | cond=Flat only, ASTM D2344, 1 mm/min |
+| `data.DIRECTION[ilss.value]` | 11.4 | 규격 | 296 | cond=Flat only, ASTM D2344, 1 mm/min |
+| `data.E_COMPRESSIVE` 🔒 | 1370.2 | 주의 | 173 | ⚠️ 2026-08-10 정정: 이전 버전의 E_TENSILE=2515 / E_COMPRESSIVE=1445 는 오기였 |
+| `data.E_TENSILE` 🔒 | 2388.8 | 주의 | 172 | ⚠️ 2026-08-10 정정: 이전 버전의 E_TENSILE=2515 / E_COMPRESSIVE=1445 는 오기였 |
+| `data.FATIGUE[limit_pct]` | 60 | 미분류 | 204 | UTS 대비 채택 한계 [%] |
+| `data.FATIGUE[uts_smooth]` | 37.23 | 주의 | 211 | (OA, PMC12787623) Table 4 — 평활시편 YZ 방향 평균 37.234 MPa (n=3, 37.134~ |
+| `data.INTERACTION[coefficient]` | 0.6705 | 주의 | 339 | source=Deniz et al. 2026, Int J Adv Manuf Technol / cond=D-optimal |
 | `data.NOZZLE_LAYER[color_effect.black]` | 48.8 | 미분류 | 95 | ── 4. 노즐/레이어 비 [4] ─────────────────────────────────────────────── |
 | `data.NOZZLE_LAYER[color_effect.natural]` | 78.2 | 미분류 | 95 | ── 4. 노즐/레이어 비 [4] ─────────────────────────────────────────────── |
 | `data.NOZZLE_LAYER[color_effect.ratio]` | 1.6 | 미분류 | 95 | ── 4. 노즐/레이어 비 [4] ─────────────────────────────────────────────── |
 | `data.NOZZLE_LAYER[penalty_coef]` | 58.19 | 미분류 | 73 | ── 4. 노즐/레이어 비 [4] ─────────────────────────────────────────────── |
 | `data.NOZZLE_LAYER[penalty_exp]` | 1.5 | 미분류 | 74 | ── 4. 노즐/레이어 비 [4] ─────────────────────────────────────────────── |
 | `data.NOZZLE_LAYER[r2]` | 0.958 | 미분류 | 75 | ── 4. 노즐/레이어 비 [4] ─────────────────────────────────────────────── |
-| `data.POISSON` | 0.33 | 주의 | 160 | doi:10.1007/s00170-020-06138-4 (OA) Table 5 — DIC · ASTM D638 Type |
+| `data.POISSON` | 0.33 | 주의 | 181 | doi:10.1007/s00170-020-06138-4 (OA) Table 5 — DIC · ASTM D638 Type |
 | `data.REGRESSION[coef.infill]` | 0.3465 | 미분류 | 61 | ── 3. 회귀식 [3] ──────────────────────────────────────────────────── |
 | `data.REGRESSION[coef.layer]` | -17.9 | 미분류 | 61 | ── 3. 회귀식 [3] ──────────────────────────────────────────────────── |
 | `data.REGRESSION[coef.line_w]` | -10.3 | 미분류 | 61 | ── 3. 회귀식 [3] ──────────────────────────────────────────────────── |
 | `data.REGRESSION[coef.speed]` | 0.009 | 미분류 | 61 | ── 3. 회귀식 [3] ──────────────────────────────────────────────────── |
 | `data.REGRESSION[const]` | 18.9 | 미분류 | 60 | ── 3. 회귀식 [3] ──────────────────────────────────────────────────── |
 | `data.REGRESSION[r2]` | 83.14 | 미분류 | 63 | ── 3. 회귀식 [3] ──────────────────────────────────────────────────── |
+| `data.RHO_PLA` 🔒 | 1.24 | 주의 | 128 | ⚠️ **제조사 공칭값이고 실측이 아니다.** 실제 출력물은 인필·벽수·보이드 때문에 / 이 값보다 가볍다. 질량은 * |
+| `data.RHO_TPU` 🔒 | 1.21 | 주의 | 129 | ⚠️ **제조사 공칭값이고 실측이 아니다.** 실제 출력물은 인필·벽수·보이드 때문에 / 이 값보다 가볍다. 질량은 * |
 | `data.WALL_REF` | 2 | 미분류 | 55 | 배율 정규화 기준 (인필 데이터셋의 벽 개수가 미기재라 2겹을 기준으로 삼음) |
 
 ### `web/fea.py` (3개)
@@ -188,54 +190,55 @@
 |---|---|---|---|---|
 | `mesh.WELD` | 0.001 | 미분류 | 25 | 정점 병합 격자. 0.001 mm — FDM 노즐 0.4 mm 의 1/400 이라 형상에 영향 없다. |
 
-### `web/parts.py` (44개)
+### `web/parts.py` (45개)
 
 | 심볼 | 값 | 근거등급 | 행 | 주석 |
 |---|---|---|---|---|
-| `parts.BEARINGS[6000.id]` | 10 | 규격 | 364 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6000.od]` | 26 | 규격 | 364 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6000.w]` | 8 | 규격 | 364 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6001.id]` | 12 | 규격 | 365 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6001.od]` | 28 | 규격 | 365 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6001.w]` | 8 | 규격 | 365 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6002.id]` | 15 | 규격 | 366 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6002.od]` | 32 | 규격 | 366 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6002.w]` | 9 | 규격 | 366 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6003.id]` | 17 | 규격 | 367 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6003.od]` | 35 | 규격 | 367 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6003.w]` | 10 | 규격 | 367 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6004.id]` | 20 | 규격 | 368 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6004.od]` | 42 | 규격 | 368 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6004.w]` | 12 | 규격 | 368 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[608.id]` | 8 | 규격 | 363 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[608.od]` | 22 | 규격 | 363 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[608.w]` | 7 | 규격 | 363 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6201.id]` | 12 | 규격 | 369 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6201.od]` | 32 | 규격 | 369 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6201.w]` | 10 | 규격 | 369 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6202.id]` | 15 | 규격 | 370 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6202.od]` | 35 | 규격 | 370 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6202.w]` | 11 | 규격 | 370 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6203.id]` | 17 | 규격 | 371 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6203.od]` | 40 | 규격 | 371 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6203.w]` | 12 | 규격 | 371 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6204.id]` | 20 | 규격 | 372 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6204.od]` | 47 | 규격 | 372 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARINGS[6204.w]` | 14 | 규격 | 372 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
-| `parts.BEARING_FIT` | 0.15 | 근거없음 | 374 | 시트 구멍 = 외경 + 이 값. ⚠️근거없음(클리어런스 끼움 관행) |
-| `parts.ISO_ROTOR_BCD` | 44 | 규격 | 1513 | 브레이크 토크 상한 = 바퀴가 잠기는 토크 = μ_타이어·W·R_휠. / 그 이상은 어차피 못 쓴다 — 이걸 설계 토크 |
-| `parts.ISO_ROTOR_N` | 6 | 없음 | 1515 |  |
-| `parts.NEMA[NEMA17.n]` | 4 | 규격 | 607 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
-| `parts.NEMA[NEMA17.pilot]` | 22 | 규격 | 607 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
-| `parts.NEMA[NEMA17.square]` | 31 | 규격 | 607 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
-| `parts.NEMA[NEMA23.n]` | 4 | 규격 | 608 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
-| `parts.NEMA[NEMA23.pilot]` | 38.1 | 규격 | 608 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
-| `parts.NEMA[NEMA23.square]` | 47.14 | 규격 | 608 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
-| `parts.NEMA[NEMA34.n]` | 4 | 규격 | 609 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
-| `parts.NEMA[NEMA34.pilot]` | 73 | 규격 | 609 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
-| `parts.NEMA[NEMA34.square]` | 69.6 | 규격 | 609 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
-| `parts.PLA_CP` | 1800 | 미분류 | 1518 | 정지 에너지 검토용 / J/(kg·K) — PLA 비열(문헌 통상값 1200–2100의 중간) |
-| `parts.PRESSURE_ANGLE` | 20 | 규격 | 821 | 인벌류트:  P(t) = r_b · (cos t + t·sin t,  sin t − t·cos t) / 반각:      |
+| `parts.BEARINGS[6000.id]` | 10 | 규격 | 371 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6000.od]` | 26 | 규격 | 371 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6000.w]` | 8 | 규격 | 371 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6001.id]` | 12 | 규격 | 372 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6001.od]` | 28 | 규격 | 372 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6001.w]` | 8 | 규격 | 372 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6002.id]` | 15 | 규격 | 373 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6002.od]` | 32 | 규격 | 373 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6002.w]` | 9 | 규격 | 373 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6003.id]` | 17 | 규격 | 374 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6003.od]` | 35 | 규격 | 374 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6003.w]` | 10 | 규격 | 374 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6004.id]` | 20 | 규격 | 375 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6004.od]` | 42 | 규격 | 375 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6004.w]` | 12 | 규격 | 375 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[608.id]` | 8 | 규격 | 370 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[608.od]` | 22 | 규격 | 370 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[608.w]` | 7 | 규격 | 370 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6201.id]` | 12 | 규격 | 376 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6201.od]` | 32 | 규격 | 376 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6201.w]` | 10 | 규격 | 376 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6202.id]` | 15 | 규격 | 377 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6202.od]` | 35 | 규격 | 377 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6202.w]` | 11 | 규격 | 377 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6203.id]` | 17 | 규격 | 378 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6203.od]` | 40 | 규격 | 378 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6203.w]` | 12 | 규격 | 378 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6204.id]` | 20 | 규격 | 379 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6204.od]` | 47 | 규격 | 379 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARINGS[6204.w]` | 14 | 규격 | 379 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
+| `parts.BEARING_FIT` | 0.15 | 근거없음 | 381 | 시트 구멍 = 외경 + 이 값. ⚠️근거없음(클리어런스 끼움 관행) |
+| `parts.E_D_MIN` 🔒 | 3 | 유도 | 49 | 하중방향 끝면거리 e/D 의 **하한**. `calc.LAYOUT_MIN` 이 ASTM D5961-13 §2.1 을 / |
+| `parts.ISO_ROTOR_BCD` | 44 | 규격 | 1520 | 브레이크 토크 상한 = 바퀴가 잠기는 토크 = μ_타이어·W·R_휠. / 그 이상은 어차피 못 쓴다 — 이걸 설계 토크 |
+| `parts.ISO_ROTOR_N` | 6 | 없음 | 1522 |  |
+| `parts.NEMA[NEMA17.n]` | 4 | 규격 | 614 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
+| `parts.NEMA[NEMA17.pilot]` | 22 | 규격 | 614 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
+| `parts.NEMA[NEMA17.square]` | 31 | 규격 | 614 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
+| `parts.NEMA[NEMA23.n]` | 4 | 규격 | 615 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
+| `parts.NEMA[NEMA23.pilot]` | 38.1 | 규격 | 615 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
+| `parts.NEMA[NEMA23.square]` | 47.14 | 규격 | 615 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
+| `parts.NEMA[NEMA34.n]` | 4 | 규격 | 616 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
+| `parts.NEMA[NEMA34.pilot]` | 73 | 규격 | 616 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
+| `parts.NEMA[NEMA34.square]` | 69.6 | 규격 | 616 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
+| `parts.PLA_CP` | 1800 | 미분류 | 1525 | 정지 에너지 검토용 / J/(kg·K) — PLA 비열(문헌 통상값 1200–2100의 중간) |
+| `parts.PRESSURE_ANGLE` | 20 | 규격 | 828 | 인벌류트:  P(t) = r_b · (cos t + t·sin t,  sin t − t·cos t) / 반각:      |
 
 ### `web/tpu.py` (19개)
 
@@ -268,18 +271,18 @@
 | `wheel.HUB_RATIO` | 0.45 | 미분류 | 55 | 실제 창은 아래위가 다 막혀 있다: / 위 — 특허 상한 0.50 (FIG. 2A 실시례가 정확히 D_T 33″ / D |
 | `wheel.N_EFF_CAP` | 1.9 | 문헌 | 59 | 실효 분담 스포크 수의 **상한**. FEA 실측(⌀200, 스포크 6~64)에서 관측된 최솟값이다 — / 실제 분담수 |
 | `wheel.OVERLAP` | 0.6 | 미분류 | 35 | 스포크가 허브·밴드에 파고드는 깊이 [mm]. 슬라이서 합집합용. |
-| `wheel.SWEEP_PARAMS[contact_deg.hi]` | 120 | 미분류 | 916 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[contact_deg.lo]` | 10 | 미분류 | 916 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[hub_ratio.hi]` | 0.75 | 미분류 | 915 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[hub_ratio.lo]` | 0.25 | 미분류 | 915 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[load.hi]` | 1500 | 미분류 | 917 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[load.lo]` | 100 | 미분류 | 917 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[od.hi]` | 500 | 미분류 | 919 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[od.lo]` | 100 | 미분류 | 919 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[spokes.hi]` | 48 | 미분류 | 914 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[spokes.lo]` | 4 | 미분류 | 914 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[width.hi]` | 100 | 미분류 | 918 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
-| `wheel.SWEEP_PARAMS[width.lo]` | 15 | 미분류 | 918 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[contact_deg.hi]` | 120 | 미분류 | 917 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[contact_deg.lo]` | 10 | 미분류 | 917 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[hub_ratio.hi]` | 0.75 | 미분류 | 916 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[hub_ratio.lo]` | 0.25 | 미분류 | 916 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[load.hi]` | 1500 | 미분류 | 918 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[load.lo]` | 100 | 미분류 | 918 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[od.hi]` | 500 | 미분류 | 920 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[od.lo]` | 100 | 미분류 | 920 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[spokes.hi]` | 48 | 미분류 | 915 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[spokes.lo]` | 4 | 미분류 | 915 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[width.hi]` | 100 | 미분류 | 919 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
+| `wheel.SWEEP_PARAMS[width.lo]` | 15 | 미분류 | 919 | 설계 스윕 — 변수 하나를 훑어서 결과가 어떻게 움직이는지 본다. / 어느 값을 고를지는 표 하나보다 곡선 하나가 빠르 |
 
 ### `web/wheel_fea.py` (1개)
 
@@ -299,16 +302,17 @@
 | `calc.CREEP_AGING` | 5행 | `web/calc.py:991` |
 | `calc.KT_PIN_DW` | 2행 | `web/calc.py:1433` |
 | `calc.LEWIS_Y` | 24행 | `web/calc.py:857` |
-| `data.E_COMPRESSIVE_RANGE` | 2행 | `web/data.py:153` |
-| `data.GAPS` | 11행 | `web/data.py:386` |
-| `data.IMPACT_HARDNESS` | 2행 | `web/data.py:328` |
+| `data.E_COMPRESSIVE_RANGE` | 2행 | `web/data.py:174` |
+| `data.GAPS` | 11행 | `web/data.py:407` |
+| `data.IMPACT_HARDNESS` | 2행 | `web/data.py:349` |
 | `data.INFILL` | 4행 | `web/data.py:42` |
 | `data.MASS_EFF` | 3행 | `web/data.py:100` |
-| `data.MATERIAL` | 12행 | `web/data.py:120` |
-| `data.OPTIMUM` | 10행 | `web/data.py:337` |
+| `data.MATERIAL` | 12행 | `web/data.py:141` |
+| `data.OPTIMUM` | 10행 | `web/data.py:358` |
 | `data.SPECIFIC_TS` | 9행 | `web/data.py:107` |
-| `data.TCF` | 6행 | `web/data.py:139` |
+| `data.TCF` | 6행 | `web/data.py:160` |
 | `data.WALL` | 3행 | `web/data.py:50` |
+| `data.YIELD_RANGE` | 2행 | `web/data.py:138` |
 | `fea.KT_GATE_COARSE` | 2행 | `web/fea.py:859` |
 | `fea.KT_GATE_MESH` | 2행 | `web/fea.py:858` |
 | `tpu.H_CONV` | 3행 | `web/tpu.py:41` |

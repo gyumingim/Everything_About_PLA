@@ -43,6 +43,7 @@ sys.path.insert(0, WEB)
 sys.path.insert(0, os.path.join(WEB, "pdg"))
 
 import calc                      # noqa: E402
+import data                      # noqa: E402
 import parts as P                # noqa: E402
 import scan as _scan             # noqa: E402
 import wheel as W                # noqa: E402
@@ -55,8 +56,9 @@ BED_X, BED_Y, BED_Z = 256.0, 256.0, 256.0
 NOZZLE, LINE_W, LAYER_H = 0.4, 0.42, 0.2
 PRINT_SPEED = 200.0          # mm/s — 외벽 실측 기준(docs/07 §9-c Creality K1)
 OVERHEAD_S = 120.0           # 부품당 고정 오버헤드(예열·초기레이어·마감) [s]
-RHO_PLA = 1.24e-3            # g/mm³
-RHO_TPU = 1.21e-3            # g/mm³
+# g/cm³ → g/mm³. 밀도 자체는 `data` 가 단일 선언한다 — 여기서 되풀이하지 않는다.
+RHO_PLA = data.RHO_PLA / 1000.0     # g/mm³
+RHO_TPU = data.RHO_TPU / 1000.0     # g/mm³
 
 
 def _specs():

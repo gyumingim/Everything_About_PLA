@@ -39,6 +39,8 @@ car/ 의 G7 은 `.py` 안 산문만 본다. 그런데 **이 저장소의 실제 
 from __future__ import annotations
 
 import argparse
+import ast
+import glob
 import os
 import re
 import sys
@@ -379,3 +381,101 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# G9 — 반복 규칙 (2026-08-15 신설, D-28)
+# ═══════════════════════════════════════════════════════════════════════════
+#
+# G1 은 **등록된** 물리량만 지킨다. 그래서 "G1 PASS 0건"은 실제로는
+# *"등록된 8개에 대해서는 단일 선언이 성립한다"* 는 뜻이고, 등록을 잊은 값은
+# 몇 곳에 흩어져 있든 게이트가 조용하다. 실제로 그렇게 두 건이 살아남았다:
+#
+#   `3.0 * X["hole"]`  — e/D ≥ 3. **표준 선언이 이미 있는데**(ASTM 출처까지 달린
+#                        `calc.LAYOUT_MIN["e1_D"]["min"]`) 부품이 6곳에서 다시 박았다.
+#   `... * 1.24`       — PLA 밀도. `data.py` 에 없고 11곳에 **세 가지 단위 규약**으로
+#                        흩어져 있었다. 저장소의 모든 질량 수치가 여기서 나온다.
+#
+# 그래서 등록을 기다리지 않고 **반복 자체를 찾는다.** 값이 아니라 **규칙**을 본다 —
+# 숫자만 세면 `2.0`·`1.0` 같은 산술이 전부를 덮어 신호가 죽는다.
+#
+# 규칙 = 수식의 모양인데, **의미 있는 잎은 지우지 않는다**:
+#   첨자 문자열 키 → `_['hole']`      (여기에 의미가 실려 있다)
+#   속성           → `_.pi`
+#   이름           → 그대로
+#   숫자           → `#3`
+# 그러면 `3.0*kb["hole"]` · `3.0*ab["hole"]` · `3.0*b["hole"]` 가 **한 규칙**으로 모인다.
+
+_RULE_MIN_FUNCS = 3          # 서로 다른 함수 이 수 이상에서 반복돼야 규칙으로 본다
+
+
+def _rule_leaf(n):
+    """의미가 실린 잎만 이름을 남긴다. 나머지는 None."""
+    if isinstance(n, ast.Subscript):
+        k = n.slice
+        if isinstance(k, ast.Constant) and isinstance(k.value, str):
+            return "_[%r]" % k.value
+        return "_[]"
+    if isinstance(n, ast.Attribute):
+        return "_.%s" % n.attr
+    if isinstance(n, ast.Name):
+        return n.id
+    return None
+
+
+def _rule_shape(n):
+    leaf = _rule_leaf(n)
+    if leaf is not None:
+        return leaf
+    if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)) \
+            and not isinstance(n.value, bool):
+        return "#%g" % n.value
+    if isinstance(n, ast.BinOp):
+        return "(%s %s %s)" % (_rule_shape(n.left), type(n.op).__name__[:3],
+                               _rule_shape(n.right))
+    if isinstance(n, ast.Call):
+        return "call(%s)" % ",".join(_rule_shape(a) for a in n.args)
+    return "?"
+
+
+def repeated_rules(src_dir=SRC_DIR_DEFAULT, roots=None, min_funcs=None):
+    """숫자와 의미 있는 잎을 동시에 가진 수식 중 **여러 함수에서 반복**되는 것.
+
+    `roots` 로 저장소 루트의 `.py` 도 함께 본다 — `parts_export.py` 처럼 밖에
+    있는 파일이 같은 규칙을 또 박는 경우가 실제로 있었다.
+
+    검사 파일은 제외한다. 검사는 기대값을 **일부러** 되풀이해 적는 곳이라
+    거기서의 반복은 결함이 아니다."""
+    min_funcs = _RULE_MIN_FUNCS if min_funcs is None else min_funcs
+    paths = sorted(glob.glob(os.path.join(src_dir, "*.py")))
+    for r in (roots or []):
+        paths.extend(sorted(glob.glob(os.path.join(r, "*.py"))))
+    hits = {}
+    for path in paths:
+        name = os.path.basename(path)
+        if name.startswith("test_") or name == "__init__.py":
+            continue
+        try:
+            tree = ast.parse(open(path, encoding="utf-8").read())
+        except (SyntaxError, OSError):
+            continue
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            for sub in ast.walk(node):
+                if not isinstance(sub, ast.BinOp):
+                    continue
+                s = _rule_shape(sub)
+                if "#" not in s:
+                    continue                      # 숫자가 없으면 값 결합이 아니다
+                if "_[" not in s and "_." not in s:
+                    continue                      # 의미 있는 잎이 없으면 순수 산술
+                hits.setdefault(s, []).append((name, node.name, sub.lineno))
+    out = []
+    for s, sites in hits.items():
+        funcs = {(f, fn) for f, fn, _ in sites}
+        if len(funcs) >= min_funcs:
+            out.append({"rule": s, "n_funcs": len(funcs), "n_sites": len(sites),
+                        "sites": sorted(sites)})
+    out.sort(key=lambda r: (-r["n_funcs"], -r["n_sites"], r["rule"]))
+    return out

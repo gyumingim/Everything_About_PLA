@@ -240,12 +240,24 @@ class Graph(object):
         return False
 
     def has_literal(self, mod, name):
-        """우변에 수치 리터럴이 직접 박혀 있는가(순수 별칭이면 False)."""
+        """우변에 수치 리터럴이 직접 박혀 있는가(순수 별칭이면 False).
+
+        **첨자는 값이 아니라 주소다.** `X = data.RANGE[0]` 의 `0` 은 값을 다시
+        선언한 것이 아니라 표준 선언의 어느 칸을 고른 것이다 — 이것을 선언으로
+        세면 튜플/딕트에서 뽑아 쓰는 정상적인 별칭이 전부 중복으로 잡힌다.
+        2026-08-15 에 `calc.YIELD_MIN = data.YIELD_RANGE[0]` 이 그렇게 걸렸다(D-28).
+        문자열 키 첨자는 원래 수치가 아니라 안 걸렸다 — 정수 첨자만 새던 셈이다."""
         c = self.consts.get((mod, name)) or self.module_names.get((mod, name))
         if c is None:
             return False
+        idx = set()
+        for s in ast.walk(c._node):
+            if isinstance(s, ast.Subscript):
+                for t in ast.walk(s.slice):
+                    idx.add(id(t))
         return any(isinstance(s, ast.Constant) and isinstance(s.value, (int, float))
-                   and not isinstance(s.value, bool) for s in ast.walk(c._node))
+                   and not isinstance(s.value, bool) and id(s) not in idx
+                   for s in ast.walk(c._node))
 
     # --------------------------------------------------------- 리터럴 사이트
     def _all_sites(self):

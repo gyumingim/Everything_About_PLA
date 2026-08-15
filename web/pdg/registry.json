@@ -156,6 +156,44 @@
    ],
    "retired": [],
    "note": "코드는 60.0 인데 문헌·문서는 61–62 °C 다. 이것은 불일치가 아니라 **의도된 보수 판정선**이다(낮게 잡으면 경고가 먼저 뜬다). 문서에 그 이유가 적혀 있는지는 별도 확인 대상."
+  },
+  {
+   "name": "pla_density",
+   "canonical": "data.RHO_PLA",
+   "members": [
+    "data.RHO_PLA"
+   ],
+   "unit": "g/cm³",
+   "why": "저장소의 모든 질량 수치가 여기서 나온다. 한때 11곳에 세 가지 단위 규약으로 흩어져 있었다(D-28)"
+  },
+  {
+   "name": "tpu_density",
+   "canonical": "data.RHO_TPU",
+   "members": [
+    "data.RHO_TPU"
+   ],
+   "unit": "g/cm³",
+   "why": "트레드 질량. PLA 와 같은 이유"
+  },
+  {
+   "name": "yield_min",
+   "canonical": "data.YIELD_RANGE",
+   "members": [
+    "data.YIELD_RANGE",
+    "calc.YIELD_MIN"
+   ],
+   "unit": "MPa",
+   "why": "구멍 첨두의 파단 기준(D-26). MATERIAL 표의 표시 문자열도 이 튜플에서 만들어진다"
+  },
+  {
+   "name": "edge_distance_min",
+   "canonical": "calc.LAYOUT_MIN",
+   "members": [
+    "calc.LAYOUT_MIN",
+    "parts.E_D_MIN"
+   ],
+   "unit": "배",
+   "why": "ASTM D5961-13 §2.1. D-26 의 구멍첨두 전역 상한 논증이 이 계약에 기댄다 — 사본이 있으면 논증이 성립하지 않는다"
   }
  ],
  "facts": [
@@ -225,6 +263,45 @@
   "G5": 0,
   "G6": 0,
   "G7": 0,
-  "G8": 0
- }
+  "G8": 0,
+  "G9": 0
+ },
+ "accepted_repeats": [
+  {
+   "rule": "(#2 Mul _.pi)",
+   "why": "2π — 원주 산술이다. 값 결합이 아니라 정의된 수학 상수의 배수라 모을 대상이 없다"
+  },
+  {
+   "rule": "((#2 Mul _.pi) Mul i)",
+   "why": "2πi/n 각도 루프. 위와 같은 이유"
+  },
+  {
+   "rule": "(_.pi Pow #2)",
+   "why": "π² — 오일러 좌굴식의 항. 수학 상수"
+  },
+  {
+   "rule": "(_.pi Div #2)",
+   "why": "π/2 — 사분면 각도. 수학 상수"
+  },
+  {
+   "rule": "(_['volume'] Div #1000)",
+   "why": "mm³ → cm³ 단위 환산. 1000 은 정의값이라 출처가 없고 바뀌지 않는다"
+  },
+  {
+   "rule": "(_['r_out'] Mul #2)",
+   "why": "반지름 → 지름. 2 는 정의값"
+  },
+  {
+   "rule": "(_['r_bore'] Mul #2)",
+   "why": "반지름 → 지름. 위와 같음"
+  },
+  {
+   "rule": "(_['hole_model_d'] Div #2)",
+   "why": "지름 → 반지름. 위와 같음"
+  },
+  {
+   "rule": "(call(?,#0) Mul _['qty'])",
+   "why": "`float(x or 0) * qty` — 결측 방어 관용구다. 0 은 기본값이지 물리량이 아니다"
+  }
+ ]
 }

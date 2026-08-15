@@ -41,6 +41,13 @@ import mesh as M
 def _note(basis, k, v, why, src):
     basis.append({"key": k, "value": v, "why": why, "src": src})
 
+# 하중방향 끝면거리 e/D 의 **하한**. `calc.LAYOUT_MIN` 이 ASTM D5961-13 §2.1 을
+# 출처로 이미 선언한 값이라 **여기서 다시 적지 않고 읽어 온다.** 2026-08-15
+# 이전에는 부품 6곳이 `3.0` 을 각자 박고 있었고, 규격을 바꿔도 부품이 따라오지
+# 않는 상태였다 — D-26 의 구멍첨두 **전역 상한 논증이 바로 이 계약에 기대므로**
+# 사본이 남아 있으면 그 논증이 성립하지 않는다. PDG G9 가 잡았다(D-28).
+E_D_MIN = calc.LAYOUT_MIN["e1_D"]["min"]
+
 
 def hub_coupler(shaft_d: float, torque: float,
                 bolt: str = "M5", n_bolts: int = 4,
@@ -79,14 +86,14 @@ def hub_coupler(shaft_d: float, torque: float,
     if bolt_circle_d is None:
         # 볼트원은 축과 볼트 구멍이 겹치지 않는 최소 + 여유.
         # e2/D ≥ 3 (배치 규칙)을 안쪽 가장자리(축 구멍)에도 적용한다.
-        bolt_circle_d = round(2 * (shaft_d / 2 + 3.0 * D_hole), 0)
+        bolt_circle_d = round(2 * (shaft_d / 2 + E_D_MIN * D_hole), 0)
         _note(basis, "bolt_circle_d", bolt_circle_d,
               "축 반지름 + 3·구멍지름 의 2배",
               "배치 규칙 e/D ≥ 3 (ASTM D5961 §2.1) 을 안쪽에 적용")
 
     if od is None:
         # 바깥 가장자리도 e2/D ≥ 3
-        od = round(bolt_circle_d + 2 * 3.0 * D_hole, 0)
+        od = round(bolt_circle_d + 2 * E_D_MIN * D_hole, 0)
         _note(basis, "od", od, "볼트원 + 2·(3·구멍지름)",
               "배치 규칙 e/D ≥ 3 — 바깥 가장자리")
 
@@ -322,10 +329,10 @@ def build_hub_coupler(spec: dict) -> dict:
     M.plate(m, outer, holes, 0, t)
 
     c = m.check()
-    rho = 1.24
+    rho = data.RHO_PLA
     return {"mesh": m,
             "report": {"tri": len(m.f), "vert": len(m.v),
-                       "volume_mm3": c["volume"], "mass_g": c["volume"] / 1000 * rho,
+                       "volume_mm3": c["volume"], "mass_g": calc.mass_g(c["volume"], rho),
                        "watertight": c["watertight"], "problems": c["problems"],
                        "genus": c["genus"]},
             "bbox": {"x": d["od"], "y": d["od"], "z": t}}
@@ -425,7 +432,7 @@ def bearing_housing(bearing: str, load: float,
     # 몸통 폭(하중 직각) = 구멍 + 양쪽 살
     body_w = seat_bore + 2 * seat_wall
     # 마운트 귀: 볼트 구멍이 몸통 양옆. e/D >= 3 을 사방에 적용
-    ear = 3.0 * D_hole
+    ear = E_D_MIN * D_hole
     mount_span = body_w + 2 * ear               # 볼트 중심 간 거리
     total_w = mount_span + 2 * ear
     total_h = max(body_w, 6.0 * D_hole)         # 세로도 e/D 만족
@@ -569,9 +576,9 @@ def build_bearing_housing(spec: dict) -> dict:
     whole.concat(lip)
 
     c = whole.check()
-    rho = 1.24
+    rho = data.RHO_PLA
     rep = {"tri": len(whole.f), "vert": len(whole.v),
-           "volume_mm3": c["volume"], "mass_g": c["volume"] / 1000 * rho,
+           "volume_mm3": c["volume"], "mass_g": calc.mass_g(c["volume"], rho),
            "watertight": c["watertight"], "problems": c["problems"],
            "genus": c["genus"]}
     return {"mesh": whole, "seat": seat, "lip": lip, "report": rep,
@@ -675,10 +682,10 @@ def motor_mount(motor: str = None,
     # 판 크기 — 패턴 + e/D 여유, 귀에 슬롯
     Dm = mb["hole"]
     Df = fb["hole"]
-    core_w = pattern_square + 2 * 3.0 * Dm            # 모터 영역
+    core_w = pattern_square + 2 * E_D_MIN * Dm        # 모터 영역
     ear_w = slot_travel + 6.0 * Df                    # 슬롯 길이 + 양끝 e/D
     total_w = core_w + 2 * ear_w
-    total_h = max(pattern_square + 2 * 3.0 * Dm, pilot_d + 2 * 4.0)
+    total_h = max(pattern_square + 2 * E_D_MIN * Dm, pilot_d + 2 * 4.0)
     slot_cx = core_w / 2 + ear_w / 2                  # 슬롯 중심 x (±)
 
     _note(basis, "total", f"{total_w:.0f}×{total_h:.0f}×{thickness:g}",
@@ -789,7 +796,7 @@ def build_motor_mount(spec: dict) -> dict:
     c = m.check()
     return {"mesh": m,
             "report": {"tri": len(m.f), "volume_mm3": c["volume"],
-                       "mass_g": c["volume"] / 1000 * 1.24,
+                       "mass_g": calc.mass_g(c["volume"]),
                        "watertight": c["watertight"], "problems": c["problems"],
                        "genus": c["genus"]},
             "bbox": {"x": d["total_w"], "y": d["total_h"], "z": d["thickness"]}}
@@ -985,7 +992,7 @@ def build_spur_gear(spec: dict) -> dict:
     c = m.check()
     return {"mesh": m,
             "report": {"tri": len(m.f), "volume_mm3": c["volume"],
-                       "mass_g": c["volume"] / 1000 * 1.24,
+                       "mass_g": calc.mass_g(c["volume"]),
                        "watertight": c["watertight"], "problems": c["problems"],
                        "genus": c["genus"]},
             "bbox": {"x": d["d_tip"], "y": d["d_tip"], "z": d["face_w"]}}
@@ -1083,8 +1090,8 @@ def steering_knuckle(load: float = None,
                         axle_bolt, kingpin_bolt, hours, aging_h)
 
     # 전장 = 킹핀 e + arm + 액슬 e
-    e_k = 3.0 * kb["hole"]
-    e_a = 3.0 * ab["hole"]
+    e_k = E_D_MIN * kb["hole"]
+    e_a = E_D_MIN * ab["hole"]
     total_l = e_k + arm + e_a
 
     hole_a = calc.hole_size(axle_bolt, layer_h)
@@ -1164,8 +1171,8 @@ def check_knuckle(W, F_brake, arm, height, thickness,
     if h_net <= 0 or thickness <= 0:
         raise ValueError("치수가 성립하지 않는다")
     # 연단거리 기본값 — 인터페이스 계약의 e/D ≥ 3 을 못 받았을 때만 쓴다.
-    e_kingpin = 3.0 * kb["hole"] if e_kingpin is None else e_kingpin
-    e_axle = 3.0 * ab["hole"] if e_axle is None else e_axle
+    e_kingpin = E_D_MIN * kb["hole"] if e_kingpin is None else e_kingpin
+    e_axle = E_D_MIN * ab["hole"] if e_axle is None else e_axle
 
     M_w = W * arm
     M_b = F_brake * arm
@@ -1270,7 +1277,7 @@ def build_knuckle(spec: dict) -> dict:
     c = m.check()
     return {"mesh": m,
             "report": {"tri": len(m.f), "volume_mm3": c["volume"],
-                       "mass_g": c["volume"] / 1000 * 1.24,
+                       "mass_g": calc.mass_g(c["volume"]),
                        "watertight": c["watertight"], "problems": c["problems"],
                        "genus": c["genus"]},
             "bbox": {"x": L, "y": H, "z": t}}
@@ -1420,7 +1427,7 @@ def check_steering_arm(F, length, width, thickness, bolt, edge=None) -> dict:
              higher=True),
     ]
 
-    edge = 3.0 * b["hole"] if edge is None else edge
+    edge = E_D_MIN * b["hole"] if edge is None else edge
     pk = calc.hole_peak(F, 0.0, b["hole"], width, thickness, edge)
     st = "ok" if pk["pass"] else "bad"
     if st == "ok" and pk["sf"] < 1.2:
@@ -1449,7 +1456,7 @@ def build_steering_arm(spec: dict) -> dict:
     c = m.check()
     return {"mesh": m,
             "report": {"tri": len(m.f), "volume_mm3": c["volume"],
-                       "mass_g": c["volume"] / 1000 * 1.24,
+                       "mass_g": calc.mass_g(c["volume"]),
                        "watertight": c["watertight"], "problems": c["problems"],
                        "genus": c["genus"]},
             "bbox": {"x": L, "y": Wd, "z": t}}
@@ -1675,7 +1682,7 @@ def build_disc_adapter(spec: dict) -> dict:
     c = m.check()
     return {"mesh": m,
             "report": {"tri": len(m.f), "volume_mm3": c["volume"],
-                       "mass_g": c["volume"] / 1000 * 1.24,
+                       "mass_g": calc.mass_g(c["volume"]),
                        "watertight": c["watertight"], "problems": c["problems"],
                        "genus": c["genus"]},
             "bbox": {"x": d["od"], "y": d["od"], "z": d["thickness"]}}

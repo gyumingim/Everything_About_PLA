@@ -794,6 +794,87 @@ yes("e/D 계약이 없으면 상한이 파단에 붙는다",
     f"SF {calc.hole_peak_bound(ed_min=1.5)['sf']:.2f} — "
     f"e/D ≥ 3 계약이 이 논증을 성립시키는 조건이다")
 
+head("§단일 선언 — 게이트가 지키는 것만 지켜진다 (2026-08-15, D-28)")
+
+# 질량 환산
+chk("질량 = 부피/1000 × 밀도", calc.mass_g(1000.0), data.RHO_PLA, 1e-12, "g",
+    "1000 mm³ = 1 cm³")
+chk("TPU 밀도를 넘기면 그것을 쓴다", calc.mass_g(1000.0, data.RHO_TPU),
+    data.RHO_TPU, 1e-12, "g", "인자")
+chk("질량 ∝ 부피", calc.mass_g(2000.0) / calc.mass_g(1000.0), 2.0, 1e-12, "배", "선형")
+chk("부피 0 이면 질량 0", calc.mass_g(0.0), 0.0, 0, "g", "경계")
+for _bad, _why in (((-1.0,), "음수 부피"), ((1000.0, 0.0), "밀도 0"),
+                   ((1000.0, -1.0), "음수 밀도")):
+    try:
+        calc.mass_g(*_bad)
+        yes(f"거부함: {_why}", False, "입력 방어")
+    except ValueError:
+        yes(f"거부함: {_why}", True, "입력 방어")
+
+# 표와 계산이 갈릴 수 없는가
+chk("YIELD_MIN = YIELD_RANGE 하한", calc.YIELD_MIN, data.YIELD_RANGE[0], 1e-12,
+    "MPa", "별칭 — 값을 다시 적지 않는다")
+yes("MATERIAL 표의 표시 문자열이 같은 튜플에서 나온다",
+    any(m["v"] == "%.1f – %.1f" % data.YIELD_RANGE
+        for m in data.MATERIAL if "제조사 5종" in m["k"]),
+    "표를 고치면 계산이 따라오고, 반대도 마찬가지")
+yes("하한을 쓴다 (상단이 아니라)", calc.YIELD_MIN < data.YIELD_RANGE[1],
+    "어느 제조사 필라멘트를 살지 모른다 — 편차 33 %")
+
+# e/D 는 규격이 단일 출처
+import parts as _pt                                             # noqa: E402
+chk("parts.E_D_MIN = calc.LAYOUT_MIN 하한", _pt.E_D_MIN,
+    calc.LAYOUT_MIN["e1_D"]["min"], 1e-12, "배", "ASTM D5961-13 §2.1")
+yes("D-26 전역 상한이 이 값에 기댄다",
+    abs(calc.hole_peak_bound(ed_min=_pt.E_D_MIN)["e_over_D_min"]
+        - _pt.E_D_MIN) < 1e-12,
+    "사본이 있으면 논증이 성립하지 않는다")
+
+# ── G9 자체 검사 — 탐지기가 실제로 잡는가 ────────────────────────────────
+import os as _os, tempfile as _tf                               # noqa: E402
+sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "pdg"))
+from pdg import detect as _dt                                   # noqa: E402
+
+with _tf.TemporaryDirectory() as _tmp:
+    _src = ("def a(x):\n    return 7.5 * x['grip']\n\n"
+            "def b(y):\n    return 7.5 * y['grip']\n\n"
+            "def c(z):\n    return 7.5 * z['grip']\n")
+    open(_os.path.join(_tmp, "planted.py"), "w", encoding="utf-8").write(_src)
+    _found = _dt.repeated_rules(src_dir=_tmp)
+    yes("심어 둔 반복 규칙을 잡는다",
+        any(r["rule"] == "(#7.5 Mul _['grip'])" and r["n_funcs"] == 3
+            for r in _found), "3함수에 같은 규칙")
+    # 함수 2곳이면 아직 규칙이 아니다 (임계값이 실제로 동작하는가)
+    open(_os.path.join(_tmp, "planted.py"), "w", encoding="utf-8").write(
+        _src.rsplit("def c", 1)[0])
+    yes("2곳이면 안 잡는다 (임계값 동작)",
+        not any(r["rule"] == "(#7.5 Mul _['grip'])"
+                for r in _dt.repeated_rules(src_dir=_tmp)),
+        "min_funcs = 3")
+    # 검사 파일은 제외한다 — 기대값을 일부러 되풀이하는 곳이다
+    _os.rename(_os.path.join(_tmp, "planted.py"),
+               _os.path.join(_tmp, "test_planted.py"))
+    yes("test_*.py 는 제외한다",
+        not _dt.repeated_rules(src_dir=_tmp), "기대값 반복은 결함이 아니다")
+
+import json as _js                                              # noqa: E402
+_regp = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "pdg",
+                      "registry.json")
+_reg = _js.loads(open(_regp, encoding="utf-8").read())
+_acc = _reg.get("accepted_repeats", [])
+yes("수용된 반복은 전부 이유를 가진다",
+    bool(_acc) and all(a.get("why", "").strip() for a in _acc),
+    f"{len(_acc)}건 — 면제에 이유를 요구하는 것이 이 게이트의 핵심")
+yes("G9 기준선이 0 이다", _reg["baseline"].get("G9") == 0,
+    "새 반복이 생기면 즉시 FAIL")
+_live = _dt.repeated_rules(
+    src_dir=_os.path.dirname(_os.path.abspath(__file__)),
+    roots=[_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))])
+_names = {a["rule"] for a in _acc}
+chk("현재 미수용 반복 수", float(len([r for r in _live
+                                if r["rule"] not in _names])), 0.0, 0, "건",
+    "전부 표준 선언으로 모았거나 이유가 적혀 있다")
+
 sections.dump("test_calc")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

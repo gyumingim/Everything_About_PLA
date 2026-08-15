@@ -804,10 +804,11 @@ def build(spec: dict) -> dict:
                      "volume_mm3": c["volume"], "watertight": c["watertight"],
                      "problems": c["problems"], "genus": c["genus"]}
 
-    # 질량 — PLA 1.24 g/cm³, TPU 1.21 g/cm³ (제조사 공칭)
-    rho = {"hub": 1.24, "band": 1.24, "spokes": 1.24, "tread": 1.21}
+    # 질량 — 트레드만 TPU 고 나머지는 PLA. 밀도는 `data` 단일 선언.
+    rho = {"hub": data.RHO_PLA, "band": data.RHO_PLA,
+           "spokes": data.RHO_PLA, "tread": data.RHO_TPU}
     for k in report:
-        report[k]["mass_g"] = report[k]["volume_mm3"] / 1000.0 * rho[k]
+        report[k]["mass_g"] = calc.mass_g(report[k]["volume_mm3"], rho[k])
     total_vol = sum(r["volume_mm3"] for r in report.values())
     total_mass = sum(r["mass_g"] for r in report.values())
 
