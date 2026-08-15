@@ -75,6 +75,45 @@ def governing(cases):
     return label.get(cases["worst_key"], cases["worst_key"])
 
 
+# 여유가 이 값 아래면 **"통과"로만 적지 않는다.** 부품 검사들이 쓰는 warn
+# 문턱과 같은 값이다 — 두 곳이 갈리면 요약이 부품과 다른 말을 하게 된다.
+THIN_SF = 1.2
+
+
+def thin_margins():
+    """**여유가 얇은 채로 통과한 검사**를 전 부품에서 모은다.
+
+    2026-08-16 이전에는 이 페이지가 `통과` 를 6번 적으면서 **안전율을 한 번도
+    보여주지 않았다**(D-43). SF 1.001 과 SF 3.6 이 똑같이 "통과" 였다.
+
+    *"인쇄 전에 한 페이지만 읽는다면 이것"* 이라고 선언한 문서가 **여유를
+    숨기면** 사용자는 넉넉한 줄 알고 탄다. 통과 여부만큼 **얼마나 통과했는지**가
+    이 결정에 필요한 정보다."""
+    import parts as P                               # noqa: E402
+    import wheel as W2                              # noqa: E402
+    rows = []
+    srcs = [("휠", W2.derive(load=calc.DESIGN_LOAD_N, **WHEEL_KW))]
+    for label, fn in (("조향 너클", P.steering_knuckle),
+                      ("스티어링 암", P.steering_arm)):
+        try:
+            srcs.append((label, fn()))
+        except Exception:
+            continue
+    for label, spec in srcs:
+        for t in (spec.get("check", {}).get("tests") or []):
+            sf = t.get("sf")
+            if not isinstance(sf, (int, float)) or sf != sf:
+                continue
+            if t.get("higher_better"):
+                continue                            # 안전율 자체를 재는 항목
+            if t.get("pass") and sf < THIN_SF:
+                rows.append({"part": label, "name": t["name"], "sf": sf,
+                             "value": t.get("value"), "limit": t.get("limit"),
+                             "unit": t.get("unit", "")})
+    rows.sort(key=lambda r: r["sf"])
+    return rows
+
+
 def build():
     spec = W.derive(load=calc.DESIGN_LOAD_N, **WHEEL_KW)
     dims, chk, cases = spec["dims"], spec["check"], spec["check_cases"]
@@ -133,6 +172,8 @@ def build():
     n = {k: len(by.get(k, [])) for k in
          ("verified", "risk-accepted", "open", "permanent-gap")}
 
+    thin = thin_margins()
+
     limits = []
     for st, label, pill in (("permanent-gap", "영구 공백", "gap"),
                             ("risk-accepted", "위험 수용", "risk"),
@@ -140,7 +181,7 @@ def build():
         for r in by.get(st, []):
             limits.append((label, pill, r["id"], r.get("statement", ""),
                            r.get("note", "")))
-    return dims, chk, decisions, verdict, n, limits, opens
+    return dims, chk, decisions, verdict, n, limits, opens, thin
 
 
 # 틀은 `templates/` 에 둔다 — 파이썬 문자열 안에 HTML/CSS 를 박아 두면
@@ -150,7 +191,7 @@ CSS = BASE / "templates" / "onepager.css"
 
 
 def render():
-    dims, chk, decisions, verdict, n, limits, opens = build()
+    dims, chk, decisions, verdict, n, limits, opens, thin = build()
 
     cards = "\n".join(
         '<div class="card"><span class="k">%s</span><span class="v">%s</span>'
@@ -170,6 +211,14 @@ def render():
            md(stmt), md(note))
         for label, pill, rid, stmt, note in limits)
 
+    trows = "\n".join(
+        '<tr><td>%s</td><td>%s</td><td class="n">%.2f / %.1f %s</td>'
+        '<td class="n"><b>%.3f</b></td></tr>'
+        % (esc(r["part"]), esc(r["name"]), r["value"], r["limit"],
+           esc(r["unit"]), r["sf"])
+        for r in thin) or \
+        '<tr><td colspan="4">없음 — 전 검사가 안전율 %.1f 이상</td></tr>' % THIN_SF
+
     orows = "\n".join(
         '<tr><td class="n">%s</td><td>%s</td></tr>' % (esc(i), md(t))
         for i, t in opens) or '<tr><td colspan="2">없음</td></tr>'
@@ -181,10 +230,12 @@ def render():
                      ("__NOPEN__", str(n["open"])),
                      ("__NGAP__", str(n["permanent-gap"])),
                      ("__CARDS__", cards), ("__VROWS__", vrows),
-                     ("__LROWS__", lrows), ("__OROWS__", orows)):
+                     ("__LROWS__", lrows), ("__OROWS__", orows),
+                     ("__THINROWS__", trows),
+                     ("__THIN_SF__", "%.1f" % THIN_SF)):
         doc = doc.replace(key, val)
     left = [k for k in ("__CSS__", "__CARDS__", "__VROWS__", "__LROWS__",
-                        "__OROWS__") if k in doc]
+                        "__OROWS__", "__THINROWS__", "__THIN_SF__") if k in doc]
     if left:
         raise ValueError("치환 안 된 자리표시자: %s" % left)
 
@@ -192,6 +243,8 @@ def render():
     return {"path": OUT, "bytes": len(doc.encode("utf-8")),
             "decisions": len(decisions), "verdict": len(verdict),
             "limits": len(limits), "open_defects": len(opens),
+            "thin": len(thin), "thin_min_sf": min((r["sf"] for r in thin),
+                                                  default=None),
             "req": n, "all_pass": all(v[2] for v in verdict)}
 
 

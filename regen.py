@@ -395,6 +395,19 @@ def main(argv=None):
            _1p["limits"], _1p["open_defects"]))
     runs["gate:bom"]["onepager_all_pass"] = _1p["all_pass"]
 
+    # 여유가 얇은 검사가 **요약에 실리는가** (D-43). "통과"만 적으면 SF 1.001 과
+    # SF 3.6 이 같아 보인다 — 얼마나 통과했는지가 타도 되는지를 정한다.
+    _tm = _op.thin_margins()
+    _op_html = (_op.OUT.read_text(encoding="utf-8") if _op.OUT.exists() else "")
+    _tm_miss = [r for r in _tm if ("%.3f" % r["sf"]) not in _op_html]
+    say("  여유 얇은 검사 %d건(최소 SF %.3f) · 요약 도달 %d건%s"
+        % (len(_tm), min([r["sf"] for r in _tm], default=float("nan")),
+           len(_tm) - len(_tm_miss),
+           "  **미도달 %d**" % len(_tm_miss) if _tm_miss else ""))
+    runs["gate:bom"]["thin_margins_shown"] = not _tm_miss
+    if _tm_miss:
+        runs["gate:bom"]["result"] = "FAIL"
+
     say("[7/9] 계수 대장")
     import coefficients as _coef                   # noqa: E402 — 경로 삽입 후
     _g = _scan.scan()

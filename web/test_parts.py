@@ -923,6 +923,30 @@ yes("금지 표지가 없는 줄은 안 끌어온다",
     not any("나일론 록너트" == x for _, x in _pro42),
     "'나일론 록너트' 같은 평범한 구매 줄은 주의 칸을 어지럽히지 않는다")
 
+head("§여유를 숨기지 않는가 — 요약이 SF 를 말하는가 (2026-08-16, D-43)")
+# 요약 페이지가 "통과"를 6번 적으면서 **안전율을 한 번도 보여주지 않았다.**
+# SF 1.001 과 SF 3.6 이 똑같이 "통과" 였다. *"인쇄 전에 한 페이지만 읽는다면
+# 이것"* 이라 선언한 문서가 여유를 숨기면 사용자는 넉넉한 줄 알고 탄다.
+import onepager as _OP                                           # noqa: E402
+_thin = _OP.thin_margins()
+_html = _OP.OUT.read_text(encoding="utf-8") if _OP.OUT.exists() else ""
+yes("여유 얇은 검사가 실제로 존재한다", len(_thin) >= 1,
+    f"{len(_thin)}건 · 최소 SF {min(r['sf'] for r in _thin):.3f}")
+_miss43 = [r for r in _thin if ("%.3f" % r["sf"]) not in _html]
+chk("요약에 안 실린 얇은 여유", float(len(_miss43)), 0.0, 0, "건",
+    " · ".join("%s %s" % (r["part"], r["name"][:18]) for r in _miss43) or "전건 도달")
+yes("요약이 안전율이라는 말을 쓴다", "안전율" in _html,
+    "통과 여부만으로는 탈지 말지를 못 정한다")
+yes("문턱이 부품 검사의 warn 문턱과 같다", _OP.THIN_SF == 1.2,
+    "두 곳이 갈리면 요약이 부품과 다른 말을 한다")
+# 안전율 자체를 재는 항목은 얇은 여유로 세지 않는다
+yes("higher_better 항목은 제외한다",
+    not any("좌굴" in r["name"] for r in _thin),
+    "좌굴 SF 는 값 자체가 안전율이라 1.2 미만이 아니다")
+yes("얇은 여유는 SF 오름차순이다",
+    all(_thin[i]["sf"] <= _thin[i + 1]["sf"] for i in range(len(_thin) - 1)),
+    "가장 아슬아슬한 것이 맨 위")
+
 sections.dump("test_parts")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
