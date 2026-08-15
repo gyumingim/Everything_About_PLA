@@ -78,16 +78,16 @@ PLA 레포가 더 나은 것(보존): 문헌 정독 깊이 · 검증 607건 · �
 ## 2. 웨이브 계획
 
 ### W1 — 하네스 + 그래프 엔지니어링 기반 (사용자 명시 지시) 🔴 최우선
-- [ ] **H1 PDG 그래프 게이트** `web/pdg/` — AST 로 `web/*.py` 전량 스캔.
+- [x] **H1 PDG 그래프 게이트** ✅ `web/pdg/` — AST 로 `web/*.py` 전량 스캔.
       노드: const·module·quantity(등가클래스)·req·check·artifact. 
       게이트 G1 단일선언 / G2 등가값일치 / G3 폐기값잔존 / G4~G6 REQ-검사 연결 / **G7 산문인용값 대조**.
       산출: `PDG.md` + `outputs/pdg_report.json` + 결정성 해시(`--verify-determinism`).
       ※ 이 레포에 이미 알려진 표적: `E` 이중계통(1051.2 vs 2388.8 vs 1370.2), 검증건수 문서-코드 불일치(과거 4곳).
-- [ ] **H2 REQ 추적성** `requirements.json` + `validation.py --strict` → `VALIDATION.md`.
+- [x] **H2 REQ 추적성** ✅ `requirements.json` + `validation.py --strict` → `VALIDATION.md`.
       607건 테스트를 REQ-ID 에 연결. 증거포인터 파손 0 강제.
-- [ ] **H3 재생성 파이프라인** `regen.py` + sha256 매니페스트 → 스테일 산출물 원천 차단.
+- [x] **H3 재생성 파이프라인** ✅ `regen.py` + sha256 매니페스트 → 스테일 산출물 원천 차단.
 - [ ] **H4 `COEFFICIENTS.md`** 계수 단일 진실원천 (E·σ_allow·μ·Kt·크리프계수·TPU σ-ε 앵커).
-- [ ] **H5 `DEFECTS_LOG.md`** 결함 대장 신설 + 과거 결함 소급 등재.
+- [x] **H5 `DEFECTS_LOG.md`** ✅ 결함 대장 신설 + 과거 결함 소급 등재.
 
 ### W2 — 충실도 격상: 자체 FEA (실물시험 불가 제약 하 유일한 경로)
 - [ ] **F1 `web/fea.py`** 선형탄성 솔버. 3D tet4 + 2D plane-stress + 빔. numpy + `scipy.sparse` CG/직접해.
@@ -116,11 +116,11 @@ PLA 레포가 더 나은 것(보존): 문헌 정독 깊이 · 검증 607건 · �
 - [ ] **V2** onepager — 결정카드(휠 제원·bottom/top loader)·REQ 상태·정직한 한계 노출.
 
 ### W7 — 문헌 공백 좁히기 (멀티에이전트 병렬)
-- [ ] **R1** `docs/08` 반대심문 36건 (죽은 워크플로 `wf_f789db5d-3b9` 재실행)
-- [ ] **R2** TPU 미끄럼 마찰 · 이력발열 재조사 (2회 실패)
-- [ ] **R3** 크리프 Findley/Burgers 계수 (후보 3편 접근 실패 → 대체 문헌)
+- [x] **R1** `docs/08` 반대심문 ✅ (이해관계 큰 15건 선별) → 결함 2건 (D-07·D-08). 나머지 315건은 설계 미영향으로 우선순위 하향
+- [x] **R2** TPU 미끄럼 마찰 · 이력발열 ✅ → `docs/09` §1·§4 (마찰 실측 확보, 발열은 부분해결)
+- [x] **R3** 크리프 Findley/Burgers ✅ → **문헌 부재로 확정** (`docs/09` §2-1)
 - [ ] **R4** 밴드 3.0 % · 허브 55 % 비율 원문 직접 확인
-- [ ] **R5** TPU 95A TDS(HDT 50.3 °C 미검증) 확보
+- [x] **R5** TPU 95A HDT ✅ → 출처 확정 + **방법 민감값** 판정 (`docs/09` §3)
 
 ---
 

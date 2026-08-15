@@ -11,17 +11,17 @@
 |---|---|---|---|
 | const (모듈수준 UPPER 대입) | 84 | defines (module→const) | 84 |
 | module (web/*.py, 테스트 제외) | 8 | member_of (const→quantity) | 9 |
-| req (requirements.json) | 20 | retires (quantity→폐기값) | 3 |
-| check (checks + result_probe) | 5 | verifies (req→check) | 25 |
-| quantity (registry 등가클래스) | 8 | evidences (req→const\|module\|artifact) | 42 |
+| req (requirements.json) | 21 | retires (quantity→폐기값) | 3 |
+| check (checks + result_probe) | 5 | verifies (req→check) | 26 |
+| quantity (registry 등가클래스) | 8 | evidences (req→const\|module\|artifact) | 45 |
 | doc (스캔한 .md) | 17 | ran (check→validation_runs) | 4 |
 | fact (문서 앵커 유도값) | 9 | artifact (매니페스트 / 실재) | 2 / 2 |
 
 정적평가 커버리지 **96.4%** (81/84) — `ast.literal_eval` 단독 92.9% 대비 +3.6%p. 그중 수치 스칼라 39개.
 
-실행 2.986s (파싱 0.311s + 평가 0.002s). 무거운 패키지 임포트: **0개** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 3.011s (파싱 0.333s + 평가 0.002s). 무거운 패키지 임포트: **0개** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `b692d41a44e7166e68809f4beebd3b17446034a42bf8a8a6274195cb4b89ef12`
+`content_sha256` = `6a5cd9a4c4be0efc1adae2ddf8e290082b566c1219442496570d1ca09a57631e`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라

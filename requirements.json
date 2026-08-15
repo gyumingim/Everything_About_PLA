@@ -220,6 +220,21 @@
   },
 
   {
+   "id": "req~build-orientation~1",
+   "statement": "볼트축이 층과 평행한 구성의 감쇄계수는 0.241 이다. 문헌 3편이 갈리며 **최악값을 채택한다.**",
+   "basis": "upright/flat 인장비: Reverte 2020 = 0.241 (47.8 → 11.5 MPa, 인필 100 %) / Eryildiz 2021 = 0.640 (인필 30 %) / Allum 2020 = 0.925. **3.9배 산포.**",
+   "formula": "k_dir = calc.K_DIR_PARA = 0.241 (bolt_axis == 'para')",
+   "status": "risk-accepted",
+   "checks": ["suite:test_calc"],
+   "evidence": [
+    {"ref": "web/calc.py::K_DIR_PARA", "kind": "선언"},
+    {"ref": "docs/08-design-guide.md", "kind": "§4-C 충돌 등재(2026-08-15)"},
+    {"ref": "docs/07-dataset.md", "kind": "Reverte 원문값"}
+   ],
+   "note": "**이 값을 0.640 이나 0.925 로 '정정'하면 설계가 2.7~3.8배 비보수해진다.** 조건이 더 유리한 출처로 갈아타지 마라. 위험 수용 근거: 최악값을 썼으므로 방향이 안전하다. 다만 **0.241 은 인장 데이터에서 빌린 값이고 지압 실측이 아니다** — 코드가 그 사실을 화면에 고지한다. 인필 100 % vs 30 % 조건 차이가 산포의 일부만 설명한다."
+  },
+
+  {
    "id": "req~single-source-of-truth~1",
    "statement": "어떤 설계 수치도 두 곳에서 선언되지 않는다. 파생값은 진실원천에서 유도한다.",
    "basis": "이 저장소가 반복해서 만든 결함 부류(E 오기 2회, 설계하중 4중 선언, 외삽상한 2중 선언).",
