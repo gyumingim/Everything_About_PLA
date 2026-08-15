@@ -12,13 +12,13 @@
   "by_grade": {
    "규격": 72,
    "근거없음": 11,
-   "문헌": 14,
+   "문헌": 15,
    "미분류": 65,
    "없음": 2,
    "유도": 2,
    "주의": 16
   },
-  "coefficients": 182,
+  "coefficients": 183,
   "desc": "계수 대장 — 근거등급 분포 (COEFFICIENTS.md)",
   "no_basis": 13,
   "result": "PASS",
@@ -28,6 +28,7 @@
  },
  "gate:interfaces": {
   "bad": 0,
+  "closed_form_envelops": true,
   "contracts": 7,
   "desc": "부품 간 치수 계약 — 축경·보어·볼트원 e/D·볼트규격 정합",
   "ok": 7,
@@ -48,17 +49,17 @@
   "exit": 0,
   "result": "PASS",
   "script": "web/pdg/gate.py",
-  "wall_ms": 6747
+  "wall_ms": 6835
  },
  "gate:regen": {
   "anchors_unknown": 0,
-  "anchors_updated": 5,
+  "anchors_updated": 0,
   "artifacts_listed": 12,
   "artifacts_present": 12,
   "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
   "result": "PASS",
   "script": "regen.py",
-  "wall_ms": 52980
+  "wall_ms": 12545
  },
  "suite:test_calc": {
   "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
@@ -67,7 +68,7 @@
   "passed": 261,
   "result": "PASS",
   "script": "web/test_calc.py",
-  "wall_ms": 29
+  "wall_ms": 34
  },
  "suite:test_calc§1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84": {
   "desc": "1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84",
@@ -274,7 +275,7 @@
   "passed": 53,
   "result": "PASS",
   "script": "web/test_fea.py",
-  "wall_ms": 22814
+  "wall_ms": 29991
  },
  "suite:test_fea§1  축력 — δ = P·L/(A·E)": {
   "desc": "1  축력 — δ = P·L/(A·E)",
@@ -373,7 +374,7 @@
   "passed": 203,
   "result": "PASS",
   "script": "web/test_parts.py",
-  "wall_ms": 1354
+  "wall_ms": 1374
  },
  "suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산": {
   "desc": "1. 휠 허브 커플러 — D컷 지압 손계산",
@@ -523,10 +524,10 @@
   "desc": "메시·판·변환·휠 생성기",
   "exit": 0,
   "failed": 0,
-  "passed": 297,
+  "passed": 301,
   "result": "PASS",
   "script": "web/test_wheel.py",
-  "wall_ms": 27488
+  "wall_ms": 27319
  },
  "suite:test_wheel§1. 메시 프리미티브 — 해석해 대조": {
   "desc": "1. 메시 프리미티브 — 해석해 대조",
@@ -648,7 +649,7 @@
  "suite:test_wheel§8. 2026-08-13 정정 — 약축 굽힘 · n_eff 연속 · 문헌 비율": {
   "desc": "8. 2026-08-13 정정 — 약축 굽힘 · n_eff 연속 · 문헌 비율",
   "failed": 0,
-  "passed": 39,
+  "passed": 41,
   "result": "PASS",
   "script": "web/test_wheel.py",
   "section_of": "suite:test_wheel",
@@ -675,7 +676,7 @@
  "suite:test_wheel§접선 하중경로 — 제동·선회의 토크가 스포크를 굽힌다 (2026-08-15 신설, D-15)": {
   "desc": "접선 하중경로 — 제동·선회의 토크가 스포크를 굽힌다 (2026-08-15 신설, D-15)",
   "failed": 0,
-  "passed": 18,
+  "passed": 20,
   "result": "PASS",
   "script": "web/test_wheel.py",
   "section_of": "suite:test_wheel",

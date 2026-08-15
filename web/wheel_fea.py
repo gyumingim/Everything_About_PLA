@@ -341,3 +341,43 @@ if __name__ == "__main__":
                                           for d in s["spoke_t"]))
     print("  접지원호[°]  : " + " · ".join("%.0f→%.3f" % (d["arc_deg"], d["n_eff"])
                                           for d in s["contact_arc"]))
+
+
+def verify_closed_form(spec, n_phase=13, seg=8):
+    """`wheel.derive()` 의 **폐형식 결과가 FEA 를 감싸는가**를 실제로 확인한다.
+
+    왜 필요한가 — 두 오차가 우연히 상쇄되고 있다
+    ---------------------------------------------
+    `wheel.py` 는 아직 `n_eff = spokes × contact_deg/360`(접지각 40°)을 쓴다.
+    배치 5 의 FEA 는 그 가정이 **낙관**임을 보였다(스포크 12개에서 하중 29 % 과소평가).
+    그런데 폐형식은 동시에 **보수적인** 가정도 쓴다 — 편심 `e = t/2` 를 최악으로 잡아
+    `σ_b = 3P/(w·t)` 로 직응력의 정확히 3배를 만든다.
+
+    실측(⌀200): 폐형식 σ **9.95** MPa vs FEA 최악위상 **6.35~7.79** MPa.
+    **폐형식이 위에 있다 — 하지만 그것은 두 오차가 상쇄된 결과이지 설계된 여유가 아니다.**
+    제원이 바뀌면 상쇄가 깨질 수 있다. 그래서 **매 실행 확인**한다.
+
+    이 함수를 `derive()` 안에서 부르지 않는 이유: FEA 1회가 약 0.15 s 라
+    검사 스위트(수백 회 호출)가 수십 초가 된다. **핫 패스가 아니라 게이트에서** 돈다.
+    """
+    d = spec["dims"]
+    load = spec["load"]["design"]
+    sw = worst_phase(n_phase=n_phase, seg=seg, spokes=d["spokes"],
+                     spoke_t=d["spoke_t"], band_t=d["band_t"],
+                     od=d["r_out"] * 2, width=d["width"],
+                     bore=d["r_bore"] * 2, load=load)
+    fea_sig = sw["worst"]["sigma_gov"]
+    cf_sig = spec["check"]["sigma_local"]
+    band_cf = spec["check_band"]["sigma_simple"]
+    return {
+        "closed_form_spoke": cf_sig, "closed_form_band": band_cf,
+        "fea_worst": fea_sig, "fea_governs": sw["worst"]["governs"],
+        "fea_phase": sw["worst"]["phase"],
+        "envelops": max(cf_sig, band_cf) >= fea_sig,
+        "margin": max(cf_sig, band_cf) - fea_sig,
+        "ratio": max(cf_sig, band_cf) / fea_sig if fea_sig else float("inf"),
+        "why": ("폐형식 max(스포크 %.2f, 밴드 %.2f) = %.2f vs FEA 최악 %.2f MPa "
+                "(위상 %.2f, 지배 %s)"
+                % (cf_sig, band_cf, max(cf_sig, band_cf), fea_sig,
+                   sw["worst"]["phase"], sw["worst"]["governs"])),
+    }

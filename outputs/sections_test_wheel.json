@@ -93,7 +93,7 @@
  "suite:test_wheel§8. 2026-08-13 정정 — 약축 굽힘 · n_eff 연속 · 문헌 비율": {
   "desc": "8. 2026-08-13 정정 — 약축 굽힘 · n_eff 연속 · 문헌 비율",
   "failed": 0,
-  "passed": 39,
+  "passed": 41,
   "result": "PASS",
   "script": "web/test_wheel.py"
  },
@@ -114,7 +114,7 @@
  "suite:test_wheel§접선 하중경로 — 제동·선회의 토크가 스포크를 굽힌다 (2026-08-15 신설, D-15)": {
   "desc": "접선 하중경로 — 제동·선회의 토크가 스포크를 굽힌다 (2026-08-15 신설, D-15)",
   "failed": 0,
-  "passed": 18,
+  "passed": 20,
   "result": "PASS",
   "script": "web/test_wheel.py"
  },

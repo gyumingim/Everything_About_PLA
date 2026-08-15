@@ -437,9 +437,14 @@ for n in range(6, 61):
     prev8 = ne
 chk("스포크 6→60개에서 n_eff 급점프 횟수", float(jump), 0.0, 0, "회",
     "round() 를 쓰면 12→16개에서 하중이 2배 뛴다")
-chk("n_eff = spokes·contact/360 (36개, 40°)",
+chk("n_eff 는 N_EFF_CAP 으로 제한된다 (36개, 40° 면 4.0 이지만)",
     wheel.derive(od=300, width=40, bore=20, spokes=36, load=490.5)["load"]["n_eff"],
-    36 * 40 / 360, 1e-12, "개", "정의")
+    wheel.N_EFF_CAP, 1e-12, "개", "FEA 실측 포화 상한 — D-25")
+yes("캡이 없었으면 4.0 이었다", abs(36 * 40 / 360 - 4.0) < 1e-12,
+    "가정은 스포크 수에 비례한다")
+yes("스포크가 적으면 캡이 안 걸린다",
+    wheel.derive(od=200, width=40, bore=20, spokes=12)["load"]["n_eff"] < wheel.N_EFF_CAP,
+    "12개면 1.333 — 캡보다 작다")
 chk("n_eff 하한 1.0 (스포크 3개, 접지 40°)",
     wheel.derive(od=300, width=40, bore=20, spokes=3, load=490.5)["load"]["n_eff"],
     1.0, 1e-12, "개", "1개 미만은 물리적으로 없다")
@@ -1034,10 +1039,29 @@ for _n in (12, 24, 28, 40):
                             spokes=_n)["check_cases"]["worst_key"]
 yes("스포크 적을 때는 범프가 지배", _gov[12] == "bump" and _gov[24] == "bump",
     "수직 2배가 이긴다")
-yes("스포크 많을 때는 조합이 지배", _gov[28] == "combined" and _gov[40] == "combined",
-    "σ_torque ∝ 1/t² 라 얇을수록 빨리 큰다")
-yes("교차점이 존재한다 (n=24 → 28 사이)", _gov[24] != _gov[28],
-    "제원에 따라 지배 케이스가 바뀐다 — 가정하면 안 된다")
+# ⚠️ 2026-08-15 정정 (D-25): 이전 판은 "스포크 28개 이상이면 조합이 지배" 를 검사했다.
+# 그것은 **잘못된 n_eff 의 부산물**이었다 — n_eff 가 스포크 수에 비례해 커진다는 가정
+# 때문에 스포크가 무한정 얇아졌고, σ_torque ∝ 1/t² 라 조합이 결국 이겼다.
+# `N_EFF_CAP` 으로 실효 분담수를 실측 상한에 묶자 **두께가 7.0 mm 에서 포화**하고
+# 교차가 사라진다. **메커니즘은 실재하지만 교차점은 전제에 기댄 값이었다.**
+yes("전 스포크 수에서 범프가 지배한다",
+    all(_gov[k] == "bump" for k in _gov),
+    "n_eff 캡으로 두께가 포화해 σ_torque 가 더 안 큰다")
+yes("조합 응력이 범프보다 작다",
+    wheel.derive(od=200.0, width=40.0, bore=20.0,
+                 spokes=40)["check_cases"]["per_case"]["combined"]["sigma_total"]
+    < wheel.derive(od=200.0, width=40.0, bore=20.0,
+                   spokes=40)["check_cases"]["per_case"]["bump"]["sigma_total"],
+    "n=40 에서도")
+# 메커니즘 자체는 유효하다 — 다만 교차가 **설계 범위 밖**에서 일어난다.
+# 두께를 강제로 1.5 mm 까지 낮추면 조합이 이긴다(자동 사이징은 7.0 mm 를 낸다).
+_thin = wheel.derive(od=200.0, width=40.0, bore=20.0, spokes=40, spoke_t=1.5)
+yes("t=1.5 mm 로 강제하면 조합이 지배한다 (메커니즘은 실재)",
+    _thin["check_cases"]["worst_key"] == "combined",
+    "σ_torque ∝ 1/t² · σ_vertical ∝ 1/t")
+_auto = wheel.derive(od=200.0, width=40.0, bore=20.0, spokes=40)["dims"]["spoke_t"]
+yes("교차는 설계 범위 밖이다", _auto > 3.0 * 1.5,
+    f"자동 사이징 {_auto:.1f} mm ≫ 교차 두께 1.5 mm")
 
 # FEA 교차검증 — 폐형식이 **보수측**인가 (이 주장이 사이징의 근거다)
 _c = calc.load_cases()["cases"]["combined"]

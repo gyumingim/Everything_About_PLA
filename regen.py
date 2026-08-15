@@ -269,6 +269,24 @@ def main(argv=None):
         "contracts": _ifrep["n"], "ok": _ifrep["ok"], "bad": _ifrep["bad"],
     }
 
+    # 폐형식이 FEA 를 감싸는가 — **핫 패스가 아니라 여기서** 돈다(FEA 1회 ~0.15 s).
+    import wheel as _wh                            # noqa: E402
+    import wheel_fea as _wf                        # noqa: E402
+    _env = []
+    for _n in (12, 24, 48):
+        _sp = _wh.derive(od=200.0, width=40.0, bore=20.0, spokes=_n)
+        _v = _wf.verify_closed_form(_sp, n_phase=9, seg=8)
+        _env.append((_n, _v))
+    _bad_env = [(n, v) for n, v in _env if not v["envelops"]]
+    say("  폐형식 vs FEA 포락: " + " · ".join(
+        "n=%d %.2f배" % (n, v["ratio"]) for n, v in _env)
+        + (" **미달 %d건**" % len(_bad_env) if _bad_env else " (전부 감쌈)"))
+    runs["gate:interfaces"]["closed_form_envelops"] = not _bad_env
+    if _bad_env:
+        runs["gate:interfaces"]["result"] = "FAIL"
+        for n, v in _bad_env:
+            say("  ⚠️ 스포크 %d: %s" % (n, v["why"]))
+
     say("[5/9] BOM · 조립 순서서")
     import bom as _bom                             # noqa: E402
     _items = _bom._collect()

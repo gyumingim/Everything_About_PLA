@@ -258,12 +258,13 @@
   },
   {
    "id": "req~contact-angle~1",
-   "statement": "스포크 하중분담을 정하는 접지각은 실측 근거가 없다. 최악의 경우(스포크 1개가 전량 부담)에도 σ ≤ 10 MPa 여야 한다.",
+   "statement": "접지각 가정이 낙관인 만큼을 실효 분담수 상한(N_EFF_CAP)으로 막고, 폐형식이 FEA 를 감싸는지 매 실행 확인한다.",
    "basis": "접지각 40°는 **실측 0건**의 가정이다. 스포크당 하중 전체가 여기 비례한다.",
-   "formula": "최악판: P_spoke = P (n_eff = 1). wheel.py 의 size_for_worst 옵션",
-   "status": "open",
+   "formula": "n_eff = max(1.0, min(N_EFF_CAP, spokes·contact_deg/360)), N_EFF_CAP = 1.9 (FEA 실측 최솟값)",
+   "status": "verified",
    "checks": [
-    "suite:test_wheel"
+    "suite:test_wheel",
+    "gate:interfaces"
    ],
    "evidence": [
     {
@@ -273,9 +274,13 @@
     {
      "ref": "STATUS.md",
      "kind": "문제표 — 최대 가정 리스크"
+    },
+    {
+     "ref": "web/wheel_fea.py",
+     "kind": "verify_closed_form()"
     }
    ],
-   "note": "**이 프로젝트 최대의 미해결 가정이다.** 기본값(bottom, 40°)으로는 최악판에서 σ 17.5 MPa 로 무너진다. size_for_worst 를 켜면 두께 3.8 → 6.7 mm(12개 구성 +41 g). 해소 경로는 FEA 하중분담 실산출(웨이브 W2-F3)뿐이다 — 실물 시험은 불가."
+   "note": "**안전이 두 오차의 우연한 상쇄로 유지되고 있었다**(D-25). 낙관적 n_eff(∝스포크수)와 보수적 편심 가정(e=t/2)이 상쇄됐는데, 그 상쇄가 스포크 수에 따라 잠식돼 **48개에서 뒤집혔다**(폐형식 9.85 < FEA 10.19). FEA 실측: 실효 분담수는 스포크 수와 무관하게 **1.9~2.6 에 포화**한다(가정은 1.0→7.1). `N_EFF_CAP = 1.9`(관측 최솟값)로 막았고 비율이 1.24~1.75 로 안정됐다. **접지각 40° 자체는 여전히 실측 0건**이지만, 그것이 만드는 낙관이 상한으로 차단되고 **FEA 포락 검사가 매 실행 재확인**한다."
   },
   {
    "id": "req~band-bending~1",

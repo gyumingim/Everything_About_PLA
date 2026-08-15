@@ -9,19 +9,19 @@
 
 | 노드 | 수 | 엣지 | 수 |
 |---|---|---|---|
-| const (모듈수준 UPPER 대입) | 95 | defines (module→const) | 95 |
+| const (모듈수준 UPPER 대입) | 96 | defines (module→const) | 96 |
 | module (web/*.py, 테스트 제외) | 12 | member_of (const→quantity) | 9 |
 | req (requirements.json) | 36 | retires (quantity→폐기값) | 4 |
-| check (checks + result_probe) | 71 | verifies (req→check) | 44 |
-| quantity (registry 등가클래스) | 8 | evidences (req→const\|module\|artifact) | 87 |
-| doc (스캔한 .md) | 20 | ran (check→validation_runs) | 70 |
+| check (checks + result_probe) | 71 | verifies (req→check) | 45 |
+| quantity (registry 등가클래스) | 8 | evidences (req→const\|module\|artifact) | 88 |
+| doc (스캔한 .md) | 20 | ran (check→validation_runs) | 71 |
 | fact (문서 앵커 유도값) | 12 | artifact (매니페스트 / 실재) | 12 / 7 |
 
-정적평가 커버리지 **94.7%** (90/95) — `ast.literal_eval` 단독 91.6% 대비 +3.2%p. 그중 수치 스칼라 48개.
+정적평가 커버리지 **94.8%** (91/96) — `ast.literal_eval` 단독 91.7% 대비 +3.1%p. 그중 수치 스칼라 49개.
 
-실행 3.519s (파싱 0.418s + 평가 0.002s). 무거운 패키지 임포트: **0개** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 3.525s (파싱 0.436s + 평가 0.002s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `63fdc51dcb7b90d25b573787de9e7d3f8cb4b061f4f89166e181e421a22a2ea0`
+`content_sha256` = `93b871ac72a62536eaa2f08298158d11b6dd229bbbb88fe1d214a88f2415e9b5`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라
@@ -60,8 +60,8 @@
 | tests.calc | 261 | `run:suite:test_calc.passed` |
 | tests.fea | 53 | `run:suite:test_fea.passed` |
 | tests.parts | 203 | `run:suite:test_parts.passed` |
-| tests.total | 814 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
-| tests.wheel | 297 | `run:suite:test_wheel.passed` |
+| tests.total | 818 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
+| tests.wheel | 301 | `run:suite:test_wheel.passed` |
 
 ## 위반 상세 (파일::라인)
 
