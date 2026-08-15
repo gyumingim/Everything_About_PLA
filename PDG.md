@@ -11,17 +11,17 @@
 |---|---|---|---|
 | const (모듈수준 UPPER 대입) | 95 | defines (module→const) | 95 |
 | module (web/*.py, 테스트 제외) | 12 | member_of (const→quantity) | 9 |
-| req (requirements.json) | 31 | retires (quantity→폐기값) | 4 |
-| check (checks + result_probe) | 71 | verifies (req→check) | 40 |
-| quantity (registry 등가클래스) | 8 | evidences (req→const\|module\|artifact) | 76 |
+| req (requirements.json) | 32 | retires (quantity→폐기값) | 4 |
+| check (checks + result_probe) | 71 | verifies (req→check) | 42 |
+| quantity (registry 등가클래스) | 8 | evidences (req→const\|module\|artifact) | 79 |
 | doc (스캔한 .md) | 20 | ran (check→validation_runs) | 70 |
 | fact (문서 앵커 유도값) | 10 | artifact (매니페스트 / 실재) | 12 / 7 |
 
 정적평가 커버리지 **94.7%** (90/95) — `ast.literal_eval` 단독 91.6% 대비 +3.2%p. 그중 수치 스칼라 48개.
 
-실행 3.418s (파싱 0.414s + 평가 0.001s). 무거운 패키지 임포트: **0개** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 3.410s (파싱 0.419s + 평가 0.001s). 무거운 패키지 임포트: **0개** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `4eb4d162d75e40345827834ec0a2bdd6ec4cecbee7ed7830d09c92feba0cac83`
+`content_sha256` = `6a87b27c4c9fcaf543cce50fac5843fac0636bee4bd4dcccc87f5acb3a00c7ba`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라
@@ -55,11 +55,11 @@
 | pla.E_compressive | 1370.2 | `const:data.E_COMPRESSIVE` |
 | pla.E_tensile | 2388.8 | `const:data.E_TENSILE` |
 | pla.creep_limit | 10 | `const:data.CREEP#limit` |
-| tests.calc | 251 | `run:suite:test_calc.passed` |
+| tests.calc | 261 | `run:suite:test_calc.passed` |
 | tests.fea | 43 | `run:suite:test_fea.passed` |
 | tests.parts | 191 | `run:suite:test_parts.passed` |
-| tests.total | 775 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
-| tests.wheel | 290 | `run:suite:test_wheel.passed` |
+| tests.total | 792 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
+| tests.wheel | 297 | `run:suite:test_wheel.passed` |
 
 ## 위반 상세 (파일::라인)
 
@@ -89,8 +89,8 @@
 
 | 위치 | 심볼 | 값 | 지목 모듈 | 주석 |
 |---|---|---|---|---|
-| `web/calc.py:964` | `CREEP_SIGMA_TEST` | 4.8 | data | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 2026-08-15 이전 |
-| `web/calc.py:963` | `CREEP_VALID_H` | 24 | data | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 2026-08-15 이전 |
+| `web/calc.py:1001` | `CREEP_SIGMA_TEST` | 4.8 | data | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 2026-08-15 이전 |
+| `web/calc.py:1000` | `CREEP_VALID_H` | 24 | data | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 2026-08-15 이전 |
 
 ## 증거 포인터 파손
 

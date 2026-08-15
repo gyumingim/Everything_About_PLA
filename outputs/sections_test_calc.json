@@ -139,6 +139,13 @@
   "result": "PASS",
   "script": "web/test_calc.py"
  },
+ "suite:test_calc§층간전단 — FDM 고유의 약면 (2026-08-15 신설, D-21)": {
+  "desc": "층간전단 — FDM 고유의 약면 (2026-08-15 신설, D-21)",
+  "failed": 0,
+  "passed": 10,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
  "suite:test_calc§하중 케이스 — 정지 수직하중 하나로는 부족하다 (2026-08-15 신설)": {
   "desc": "하중 케이스 — 정지 수직하중 하나로는 부족하다 (2026-08-15 신설)",
   "failed": 0,

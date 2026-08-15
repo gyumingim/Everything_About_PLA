@@ -1064,6 +1064,24 @@ for _bad, _why in (((10.0, 33.0, 40.0, 91.0, 100.0, 2, 164.3), "스포크 2개")
     except ValueError:
         yes(f"거부함: {_why}", True, "입력 방어")
 
+
+head("§휠 층간전단 — 2.5D 원칙의 효과를 수치로 (2026-08-15, D-21)")
+_w = wheel.derive(od=200.0, width=40.0, bore=20.0, spokes=12)
+_i = _w["check_interlaminar"]
+yes("휠이 층간전단 검사를 낸다", "check_interlaminar" in _w, "회귀 방지")
+yes("면내 하중은 이 검사 대상이 아니다", _i["load_out_of_plane"] < 490.5,
+    "선회 횡력만 면외 — 수직·제동은 층 안을 지난다")
+yes("층간전단 통과", _i["pass"], f"τ {_i['tau_max']:.3f} vs ILSS {_i['allow']:.1f}")
+yes("최악판(스포크 1개 전량)도 통과", _i["worst"]["pass"],
+    f"τ {_i['worst']['tau_max']:.3f} MPa")
+yes("여유가 5배 이상", _i["worst"]["sf"] > 5.0, f"SF {_i['worst']['sf']:.1f}")
+# **정밀화**: 2.5D 의 이점은 층간전단이 아니라 인장강도에 있다.
+_upright = calc.interlaminar(981.0, 40.0, _w["dims"]["spoke_t"])
+yes("세워 출력해도 층간전단만은 통과한다", _upright["pass"],
+    f"SF {_upright['sf']:.2f} — 2.5D 의 이점은 층간전단이 아니라 인장강도다")
+yes("인장 감쇄가 훨씬 큰 위험이다", calc.K_DIR_PARA < 0.3,
+    f"upright/flat = {calc.K_DIR_PARA} — 4.16배 손실")
+
 sections.dump("test_wheel")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

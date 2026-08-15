@@ -696,6 +696,33 @@ for _bad, _why in (({"mass_kg": 0}, "질량 0"), ({"track": -1}, "트랙 음수"
     except ValueError:
         yes(f"거부함: {_why}", True, "입력 방어")
 
+
+head("§층간전단 — FDM 고유의 약면 (2026-08-15 신설, D-21)")
+# ILSS 는 선언만 돼 있고 **어떤 검사에도 쓰이지 않았다**(AST 확인).
+_il = calc.interlaminar(V=233.1, width=40.0, thick=10.0)
+chk("τ = 1.5·V/A (직사각)", _il["tau_max"], 1.5 * 233.1 / 400.0, 1e-12, "MPa",
+    "포물선 분포 최댓값")
+chk("원형 단면은 4/3", calc.interlaminar(233.1, 40.0, 10.0, "circle")["k"],
+    4.0 / 3.0, 1e-12, "", "단면 형상")
+chk("허용 = ILSS", _il["allow"], calc.ILSS, 1e-12, "MPa", "Reverte 2020 ASTM D2344")
+chk("SF = ILSS/τ", _il["sf"], calc.ILSS / _il["tau_max"], 1e-12, "배", "정의")
+chk("τ ∝ 1/A", calc.interlaminar(233.1, 40.0, 5.0)["tau_max"] / _il["tau_max"],
+    2.0, 1e-9, "배", "두께 절반 → 2배")
+# 파단 하중 역산 — 검사가 유의미한 범위에 있는가
+_V_break = calc.ILSS * 400.0 / 1.5
+yes("파단 면외하중이 역산된다", abs(
+    calc.interlaminar(_V_break, 40.0, 10.0)["tau_max"] - calc.ILSS) < 1e-9,
+    f"{_V_break:.0f} N")
+yes("현재 최악 면외하중은 그 1/9 이하", 310.8 < _V_break / 9.0,
+    f"310.8 N vs 파단 {_V_break:.0f} N")
+for _bad, _why in (((100.0, 0.0, 10.0), "폭 0"), ((100.0, 40.0, 0.0), "두께 0"),
+                   ((-1.0, 40.0, 10.0), "음수 전단력")):
+    try:
+        calc.interlaminar(*_bad)
+        yes(f"거부함: {_why}", False, "입력 방어")
+    except ValueError:
+        yes(f"거부함: {_why}", True, "입력 방어")
+
 sections.dump("test_calc")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

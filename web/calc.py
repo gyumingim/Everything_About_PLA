@@ -191,6 +191,43 @@ def traction_torque_cap(load_n: float = None, r_wheel: float = 100.0,
                     % (mu, load_n, r_wheel, t_wheel, t_wheel / 1000.0))}
 
 
+def interlaminar(V: float, width: float, thick: float,
+                 section: str = "rect") -> dict:
+    """**층간전단** 검사 — FDM 고유의 약면.
+
+    2026-08-15 신설. 그 전까지 `ILSS = 11.4 MPa` 는 **선언만 돼 있고 어떤 검사에도
+    쓰이지 않았다**(AST 확인: 이름 참조가 선언과 주석 문자열 2곳뿐). FDM 부재를
+    무너뜨리는 대표 모드를 상수로 적어 두고 아무것도 대조하지 않은 것이다.
+
+    무엇이 층간전단인가
+    -------------------
+    2.5D 원칙상 층은 **Z 압출 방향에 수직**으로 쌓인다. 하중이 부재를 **면외(Z 방향)로**
+    휘게 하면 그 굽힘이 만드는 횡전단이 **층과 층 사이 면**에 걸린다 — 그것이
+    층간전단이고, 그 면의 강도는 층내 강도보다 훨씬 낮다(ILSS 11.4 MPa,
+    Reverte 2020 Flat, ASTM D2344).
+
+    반대로 **면내 하중**(휠의 수직하중 등)이 만드는 전단은 층 안을 지나므로 이 검사
+    대상이 아니다. **어느 쪽인지는 하중 방향과 인쇄 방향의 관계가 정한다** —
+    호출자가 그 판단을 하고 면외 성분만 여기 넣어야 한다.
+
+        τ_max = 1.5 · V / A     (직사각 단면의 포물선 분포 최댓값)
+
+    ⚠️ ILSS 11.4 는 **인필 100 % · 레이어 0.16 mm** 실측이다. 레이어를 두껍게 하면
+    층간 접착 면적당 결합이 달라져 이 값이 유효하지 않다.
+    """
+    if min(V, width, thick) < 0 or width <= 0 or thick <= 0:
+        raise ValueError("층간전단 입력은 양수여야 한다 (V ≥ 0)")
+    A = width * thick
+    k = 1.5 if section == "rect" else 4.0 / 3.0        # 직사각 vs 원형
+    tau = k * V / A
+    return {"tau_max": tau, "A": A, "k": k, "allow": ILSS,
+            "sf": ILSS / tau if tau else float("inf"),
+            "pass": tau <= ILSS,
+            "why": ("τ = %.1f·V/A = %.1f·%.1f/%.1f = %.3f MPa vs ILSS %.1f "
+                    "(SF %.2f)" % (k, k, V, A, tau, ILSS,
+                                   ILSS / tau if tau else float("inf")))}
+
+
 # ══════════════════════════════════════════════════════════════════════
 # 단면 특성
 # ══════════════════════════════════════════════════════════════════════

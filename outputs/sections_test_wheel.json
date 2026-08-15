@@ -117,5 +117,12 @@
   "passed": 18,
   "result": "PASS",
   "script": "web/test_wheel.py"
+ },
+ "suite:test_wheel§휠 층간전단 — 2.5D 원칙의 효과를 수치로 (2026-08-15, D-21)": {
+  "desc": "휠 층간전단 — 2.5D 원칙의 효과를 수치로 (2026-08-15, D-21)",
+  "failed": 0,
+  "passed": 7,
+  "result": "PASS",
+  "script": "web/test_wheel.py"
  }
 }

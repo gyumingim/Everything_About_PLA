@@ -286,6 +286,13 @@ def derive(od: float, width: float, bore: float, spokes: int,
     _lc = calc.load_cases(mass_kg=load / calc.G_ACC * 4.0)
     gov = governing_case(spoke_t, spoke_len, width, r_band + band_t / 2.0, r_out,
                          spokes, n_eff, _lc["cases"])
+    # ── 층간전단 (면외 하중) ─────────────────────────────────────────────
+    # 2.5D 원칙상 층은 축 방향으로 쌓인다. **선회 횡력만이 면외**다 — 수직·제동은
+    # 휠 평면 안이라 층 안을 지난다. ILSS 는 2026-08-15 까지 선언만 돼 있고 어떤
+    # 검사에도 쓰이지 않았다(D-21).
+    _fy = max(c["Fy"] for c in _lc["cases"].values()) * dyn
+    ilss = calc.interlaminar(_fy / n_eff, width, spoke_t)
+    ilss_worst = calc.interlaminar(_fy, width, spoke_t)   # 스포크 1개 전량
     if auto_t and not gov["pass"]:
         # 수직 기준으로 잡은 두께가 지배 케이스를 못 버틴다 → 통과할 때까지 키운다.
         # 0.1 mm 씩 올리는 이유: 이분법을 쓰려면 check_spoke 를 통째로 다시 엮어야 하는데,
@@ -364,6 +371,11 @@ def derive(od: float, width: float, bore: float, spokes: int,
         "check": chk,
         "check_band": band,
         "check_cases": gov,
+        "check_interlaminar": dict(ilss, load_out_of_plane=_fy / n_eff,
+                                   worst=ilss_worst,
+                                   why="선회 횡력만이 면외다 — 수직·제동은 휠 평면 안이라 "
+                                       "층 안을 지난다. 2.5D 원칙이 이 하중을 약면에서 "
+                                       "떼어 놓는다"),
         "check_worst": {"pass": chk_worst["pass"], "load": p_spoke_worst,
                         "sigma_local": chk_worst["sigma_local"],
                         "sf_buckle": chk_worst["sf_buckle"],
