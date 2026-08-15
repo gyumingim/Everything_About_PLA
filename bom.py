@@ -1,0 +1,355 @@
+"""BOM · 조립 순서서 생성기 — 부품 스펙에서 **유도한다**.
+
+    python bom.py            # BOM.md + ASSEMBLY.md
+    python bom.py --check    # 아무것도 쓰지 않고 검사만
+
+왜 손으로 쓰지 않는가
+---------------------
+부품 생성기가 이미 `buy`(구매 목록) · `nut`(너트 포켓) · `torque_wrench`(조임 토크
+상한) · `assembly_note` · `print_note` · `hole`(구멍 보정)을 **전부 들고 있다.**
+그것을 손으로 옮겨 적으면 `DEFECTS_LOG` D-03·D-07 이 났던 부류(문서가 코드보다
+낙관적이 되고 다음 사람이 코드를 문서 쪽으로 끌어내린다)를 새 파일에서 반복할 뿐이다.
+
+**사용자가 직접 조립한다**(`HANDOFF` §13-4). 그래서 이 두 문서가 이 저장소의
+**실질적 최종 산출물**이다 — STL 만 넘기고 "알아서 조립하세요"는 납품이 아니다.
+
+수량 가정은 명시한다
+--------------------
+차량 구성(몇 륜인가·전륜 조향인가)은 **확정된 적이 없다.** 아래 `QTY` 는 4륜 · 전륜
+조향 · 후륜 구동을 가정한 값이고 **⚠️근거없음**이다. 구성이 바뀌면 이 표만 고치면 된다.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "web"))
+sys.path.insert(0, os.path.join(ROOT, "web", "pdg"))
+
+import calc                      # noqa: E402
+import parts_export as PE        # noqa: E402
+import scan as _scan             # noqa: E402
+import wheel as W                # noqa: E402
+
+# 차량 구성 가정 — ⚠️근거없음. 4륜 · 전륜 조향 · 후륜 구동 1축.
+# 구성이 확정되면 여기만 고친다. 다른 곳에 수량을 적지 않는다(단일 선언).
+QTY = {
+    "wheel_pla": 4, "wheel_tread": 4,
+    "bearing_housing": 8,          # 휠당 2개(양쪽 지지)
+    "steering_knuckle": 2,         # 전륜만
+    "steering_arm": 2,
+    "hub_coupler": 2,              # 구동 후륜만
+    "disc_adapter": 2,             # 전륜 제동
+    "motor_mount": 1, "spur_gear": 2, "handlebar_hub": 1,
+}
+
+# 볼트 규격별 대략 길이 — 구매 편의용. 실제 길이는 상대 부재 두께에 달렸다.
+BOLT_RE = re.compile(r"\bM(\d)\b")
+QTY_RE = re.compile(r"[×x]\s*(\d+)")
+
+
+def _collect():
+    """전 부품의 스펙을 한 번에 모은다. `parts_export` 와 **같은 사양**을 쓴다 —
+    두 문서가 다른 부품을 말하면 안 되므로 사양 선언은 한 곳이다."""
+    out = []
+    for key, label, gen, _build, kw, why in PE._specs():
+        spec = gen(**kw)
+        out.append({"key": key, "label": label, "why": why, "spec": spec,
+                    "qty": QTY.get(key, 1)})
+    wspec = W.derive(od=200.0, width=40.0, bore=20.0, spokes=12)
+    out.append({"key": "wheel_pla", "label": "휠 (PLA: 허브+스포크+밴드)",
+                "why": "⌀200 · 폭 40 · 스포크 12", "spec": wspec,
+                "qty": QTY["wheel_pla"]})
+    out.append({"key": "wheel_tread", "label": "휠 트레드 (TPU)",
+                "why": "TPU 95A 권장 — 완충을 전담한다", "spec": wspec,
+                "qty": QTY["wheel_tread"]})
+    return out
+
+
+def _fastener_rollup(items):
+    """`buy` 문장에서 볼트·너트·와셔 규격과 개수를 뽑아 합산한다.
+
+    ⚠️ **문장 파싱이다.** 부품이 구조화된 필드를 주지 않아 이렇게 한다 —
+    `buy` 문구가 바뀌면 이 집계가 조용히 틀릴 수 있다. 그래서 **원문 문장을
+    BOM 에 그대로 같이 싣는다**(집계만 믿지 말라는 뜻이다).
+
+    **한 줄에 여러 품목이 있다**: `"M4 볼트 ×2 + 나일론 록너트 ×2"` 같은 형태다.
+    줄 단위로 종류를 판정하면 이 줄이 통째로 '너트'가 되어 **볼트 4개가 사라진다**
+    (초판이 그랬고 손 검산에서 드러났다). 그래서 `+` 로 **절을 쪼개** 각각 센다.
+    규격이 없는 절은 **같은 줄의 앞 규격을 이어받는다**(`M5 볼트 ×4 + 너트 ×4`).
+    """
+    roll = {}
+    for it in items:
+        for line in (it["spec"].get("buy") or []):
+            size = None
+            for clause in line.split("+"):
+                m = BOLT_RE.search(clause)
+                if m:
+                    size = "M" + m.group(1)
+                if size is None:
+                    continue                      # 아직 규격이 안 나왔다
+                if not any(w in clause for w in ("볼트", "너트", "와셔")):
+                    continue                      # 품목이 아닌 절(설명·괄호)
+                qm = QTY_RE.search(clause)
+                n = int(qm.group(1)) if qm else 1
+                kind = ("너트" if "너트" in clause else
+                        "와셔" if "와셔" in clause else "볼트")
+                roll[(size, kind)] = roll.get((size, kind), 0) + n * it["qty"]
+    return roll
+
+
+def _cell(x):
+    return str(x).replace("|", "\\|").replace("\n", " ")
+
+
+def _md(rows, head):
+    out = ["| " + " | ".join(_cell(h) for h in head) + " |",
+           "|" + "|".join(["---"] * len(head)) + "|"]
+    for r in rows:
+        out.append("| " + " | ".join(_cell(x) for x in r) + " |")
+    return "\n".join(out)
+
+
+def build_bom(items, export):
+    by_key = {r["key"]: r for r in export}
+    L, A = [], None
+    A = L.append
+    A("# BOM — 부품표")
+    A("")
+    A("> **이 문서는 캐시다.** `python bom.py` 가 부품 스펙에서 매 실행 재생성한다.")
+    A("> 손으로 고치지 마라 — 부품 생성기의 `buy`·`nut` 필드를 고쳐야 여기 반영된다.")
+    A("")
+    A("⚠️ **수량은 가정이다.** 차량 구성(4륜 · 전륜 조향 · 후륜 구동)은 확정된 적이 없다.")
+    A("`bom.py` 의 `QTY` 표 하나만 고치면 전 문서가 따라온다.")
+    A("")
+
+    A("## 1. 인쇄 부품")
+    A("")
+    rows, tot_g, tot_h = [], 0.0, 0.0
+    for it in items:
+        e = by_key.get(it["key"], {})
+        g = e.get("mass_g", 0.0) * it["qty"]
+        h = e.get("hours", 0.0) * it["qty"]
+        tot_g += g
+        tot_h += h
+        rows.append([it["key"], it["label"], it["qty"],
+                     "%.0f" % e.get("mass_g", 0), "%.0f" % g, "%.1f" % h,
+                     "TPU" if "tread" in it["key"] else "PLA"])
+    A(_md(rows, ["파일", "이름", "수량", "1개 g", "합계 g", "합계 h", "재료"]))
+    A("")
+    A("**총 필라멘트 %.0f g · 총 인쇄 %.1f h** (≈ %.1f 일 연속 가동)"
+      % (tot_g, tot_h, tot_h / 24.0))
+    A("")
+    A("PLA %.0f g · TPU %.0f g."
+      % (sum(by_key.get(i["key"], {}).get("mass_g", 0) * i["qty"] for i in items
+             if "tread" not in i["key"]),
+         sum(by_key.get(i["key"], {}).get("mass_g", 0) * i["qty"] for i in items
+             if "tread" in i["key"])))
+    A("")
+    A("⚠️ 시간·질량은 **1차 근사**다(`PRINT_PLAN.md` 의 한계 서술 참조). ±30 % 는 예사다.")
+    A("")
+
+    A("## 2. 구매 부품 — 체결류 집계")
+    A("")
+    roll = _fastener_rollup(items)
+    A(_md([[k[0], k[1], v] for k, v in sorted(roll.items())],
+          ["규격", "종류", "수량"]))
+    A("")
+    A("⚠️ **이 집계는 `buy` 문장을 파싱한 것이다.** 문구가 바뀌면 조용히 틀릴 수 있어")
+    A("아래에 **원문을 그대로** 싣는다 — 집계만 믿지 마라. 볼트 **길이는 상대 부재**")
+    A("두께에 달렸으므로 여기 없다. 각 부품의 원문에 최소 길이가 적혀 있다.")
+    A("")
+
+    A("## 3. 구매 부품 — 부품별 원문")
+    A("")
+    for it in items:
+        buy = it["spec"].get("buy") or []
+        if not buy:
+            continue
+        A("**%s** (%s · ×%d)" % (it["label"], it["key"], it["qty"]))
+        A("")
+        for b in buy:
+            A("- %s" % b)
+        A("")
+
+    A("## 4. 강재 대체가 강제되는 곳")
+    A("")
+    steel = [it for it in items
+             if (it["spec"].get("mode") or {}).get("kind") == "steel_flange"]
+    if steel:
+        A(_md([[it["key"], (it["spec"]["mode"] or {}).get("label", ""),
+                "%.2f N·m" % (it["spec"]["input"].get("torque", 0) / 1000.0)]
+               for it in steel], ["부품", "사유", "요구 토크"]))
+        A("")
+        A("PLA D컷 토크 전달 상한은 **정하중 기준 수 N·m** 이다. 이 상한을 넘으면")
+        A("두께를 아무리 키워도 D컷 평면 지압이 초과한다 — **형상의 한계**이지")
+        A("사이징으로 풀 문제가 아니다. 강재 플랜지를 사서 축에 물리고 PLA 부품은")
+        A("그 플랜지에 **볼트로만** 붙인다(볼트 지압은 통과한다).")
+    else:
+        A("없음.")
+    A("")
+    return "\n".join(L) + "\n"
+
+
+def build_assembly(items, export):
+    by_key = {r["key"]: r for r in export}
+    L, A = [], None
+    A = L.append
+    A("# ASSEMBLY — 인쇄·조립 순서서")
+    A("")
+    A("> **이 문서는 캐시다.** `python bom.py` 가 부품 스펙의 `print_note`·")
+    A("> `assembly_note`·`nut`·`hole`·`torque_wrench` 에서 매 실행 재생성한다.")
+    A("")
+    A("사용자가 직접 조립한다(`HANDOFF` §13-4 — 프레임은 만들지 않는다).")
+    A("이 문서는 **부품을 어떻게 뽑고 어떻게 붙이는가**만 다룬다.")
+    A("")
+
+    A("## 0. 먼저 읽을 것 — PLA 조립에서 가장 자주 깨지는 두 가지")
+    A("")
+    tw = next((it["spec"]["torque_wrench"] for it in items
+               if "torque_wrench" in it["spec"]), None)
+    if tw:
+        A("### ⚠️ 조임 토크 — **토크렌치 눈금보다 작다**")
+        A("")
+        A("이 설계의 볼트 조임 상한은 **%.2f N·m** 다(좌면 지압이 PLA 허용 %.0f MPa 를"
+          % (tw["T_max"], tw["p_allow"]))
+        A("넘지 않는 값). 일반 토크렌치의 하한(보통 2~5 N·m)보다 **한 자릿수 작다.**")
+        A("")
+        A("- **금속 규정토크로 조이면 PLA 가 먼저 항복한다.** 좌면이 파여 들어간다.")
+        A("- 손으로 조이되 **와셔를 반드시 양면에** 넣어 압력을 분산하라.")
+        A("- 축력이 작으므로 **마찰로 버티는 설계가 아니다** — 이 저장소의 모든")
+        A("  조인트는 **지압형**이다(볼트 몸통이 구멍 벽을 미는 방식).")
+        A("- 진동으로 풀린다: **나일론 록너트** 또는 나사풀림방지제를 쓰라.")
+        A("- PLA 는 크리프한다 — 볼트 이완이 **24 h 에 약 절반**이다. 조립 후")
+        A("  **사용 직전 재조임**하라.")
+        A("")
+    hole = next((it["spec"]["hole"] for it in items if "hole" in it["spec"]), None)
+    if hole:
+        A("### ⚠️ 구멍 지름 — 이미 보정돼 있다")
+        A("")
+        A("STL 의 구멍은 공칭보다 **%.3f mm 크게** 뚫려 있다(레이어 %.1f mm 기준)."
+          % (hole["delta"], hole["layer_h"]))
+        A("FDM 이 구멍을 작게 뽑는 것을 미리 상쇄한 값이다 — **드릴로 다시 넓히지 마라.**")
+        A("레이어 높이를 바꾸면 보정량이 달라지므로 STL 을 다시 뽑아야 한다.")
+        A("")
+        A("근거: %s" % hole.get("src", "-"))
+        A("")
+
+    A("## 1. 인쇄 — 방향과 조건")
+    A("")
+    A("**전 부품이 2.5D(2D 단면의 Z 압출)** 이므로 오버행이 없고 **서포트가 필요 없다.**")
+    A("")
+    A(_md([[it["key"], it["spec"].get("print_note", "-"),
+            "%.0f g · %.1f h ×%d" % (by_key.get(it["key"], {}).get("mass_g", 0),
+                                     by_key.get(it["key"], {}).get("hours", 0),
+                                     it["qty"])]
+           for it in items], ["부품", "인쇄 방향", "물량"]))
+    A("")
+    A("**인필 100 % · 벽 3겹 이상.** 구조 부재라 인필을 낮추면 검사 전제가 깨진다 —")
+    A("이 저장소의 모든 응력 계산이 솔리드 단면을 가정한다.")
+    A("")
+
+    A("## 2. 조립 순서")
+    A("")
+    A("부품이 서로 독립이라 **엄격한 순서는 없다.** 다만 되돌리기 어려운 것부터 한다:")
+    A("")
+    steps = [
+        ("① 구매품 먼저 확보", "강재 플랜지·베어링·로드엔드·브레이크 세트가 있어야 "
+                          "PLA 부품의 상대 치수를 실측 확인할 수 있다. **인쇄 전에 사라.**"),
+        ("② 시험 출력 1개", "볼트 구멍 하나짜리 조각을 먼저 뽑아 **너트 포켓과 구멍 "
+                        "끼워맞춤을 실측**하라. 여유값이 ⚠️근거없음이라 프린터마다 다르다."),
+        ("③ 휠", "가장 오래 걸린다(1개 %.1f h). 먼저 걸어 두고 나머지를 뽑는다."
+               % by_key.get("wheel_pla", {}).get("hours", 0)),
+        ("④ 트레드", "TPU 는 재료가 달라 노즐 교체·설정 변경이 필요하다 — 한 번에 4개를 뽑아라."),
+        ("⑤ 베어링 하우징 → 축", "베어링을 **손으로** 밀어 넣는다. 압입 금지 — "
+                            "PLA 는 크리프로 조임이 풀린다."),
+        ("⑥ 너클 → 킹핀", "좌우 대칭 2개. 같은 STL 을 뒤집어 쓴다."),
+        ("⑦ 조향계 · 구동계", "타이로드·기어는 상대 부품(로드엔드·금속 기어)과 "
+                        "맞물림을 먼저 확인하고 조인다."),
+        ("⑧ 브레이크", "로터·캘리퍼는 구매품. PLA 는 어댑터만이다."),
+        ("⑨ 전 볼트 재조임", "PLA 크리프로 **24 h 에 축력이 절반**이 된다. "
+                        "사용 직전 한 번 더 조여라."),
+    ]
+    A(_md(steps, ["단계", "내용"]))
+    A("")
+
+    A("## 3. 부품별 조립 주의")
+    A("")
+    notes = [(it["key"], it["spec"]["assembly_note"]) for it in items
+             if it["spec"].get("assembly_note")]
+    if notes:
+        A(_md(notes, ["부품", "주의"]))
+    else:
+        A("없음.")
+    A("")
+    nut = next((it["spec"]["nut"] for it in items if "nut" in it["spec"]), None)
+    if nut:
+        A("### 너트 포켓")
+        A("")
+        A("육각 대변 **%.2f mm** · 깊이 **%.2f mm** · 모따기 %.1f mm."
+          % (nut["across_flats"], nut["depth"], nut["chamfer"]))
+        A("")
+        A("%s" % nut.get("note", ""))
+        A("")
+
+    A("## 4. 이 조립이 **검증되지 않은** 부분")
+    A("")
+    A("- **실물 시험이 없다.** 사용자가 할 수 없다고 확정했다(`req~physical-test~1`).")
+    A("  이 문서의 모든 수치는 문헌·계산·자체 FEA 에서 나온 것이고, 조립체가 실제로")
+    A("  50 kg 를 버티는지는 **아무도 확인하지 않았다.**")
+    A("- **부품 간 인터페이스 정합이 미검증이다.** 부품을 개별 생성하므로(사용자 확정")
+    A("  제약) 볼트원 지름·축경이 서로 맞는지 검사하는 것이 아직 없다 — 조립하다")
+    A("  안 맞을 수 있다. (웨이브 W5 대상)")
+    A("- **너트 포켓·베어링 끼움 여유값이 ⚠️근거없음**이다. 프린터마다 다르므로")
+    A("  위 ② 시험 출력을 반드시 하라.")
+    A("")
+    return "\n".join(L) + "\n"
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="BOM · 조립 순서서 생성기")
+    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--quiet", action="store_true")
+    a = ap.parse_args(argv)
+    write = not a.check
+
+    items = _collect()
+    export = ([PE.export_one(k, lb, g, b, kw, why, write=False)
+               for (k, lb, g, b, kw, why) in PE._specs()]
+              + PE.export_wheel(write=False))
+    bom = build_bom(items, export)
+    asm = build_assembly(items, export)
+    if write:
+        with open(os.path.join(ROOT, "BOM.md"), "w", encoding="utf-8",
+                  newline="\n") as f:
+            f.write(bom)
+        with open(os.path.join(ROOT, "ASSEMBLY.md"), "w", encoding="utf-8",
+                  newline="\n") as f:
+            f.write(asm)
+
+    by_key = {r["key"]: r for r in export}
+    tot_g = sum(by_key.get(i["key"], {}).get("mass_g", 0) * i["qty"] for i in items)
+    tot_h = sum(by_key.get(i["key"], {}).get("hours", 0) * i["qty"] for i in items)
+    roll = _fastener_rollup(items)
+    if not a.quiet:
+        say = _scan.say
+        say("=" * 78)
+        say("BOM · ASSEMBLY  인쇄부품 %d종 · 총 %.0f g · %.1f h (%.1f 일)"
+            % (len(items), tot_g, tot_h, tot_h / 24.0))
+        say("  체결류: " + " · ".join("%s %s %d" % (k[0], k[1], v)
+                                    for k, v in sorted(roll.items())))
+        steel = [i["key"] for i in items
+                 if (i["spec"].get("mode") or {}).get("kind") == "steel_flange"]
+        say("  강재 강제: %s" % (", ".join(steel) or "없음"))
+        say("  -> BOM.md · ASSEMBLY.md")
+        say("=" * 78)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

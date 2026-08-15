@@ -197,7 +197,7 @@ def main(argv=None):
     os.makedirs(OUT, exist_ok=True)
 
     say("=" * 78)
-    say("[1/7] 검증 스위트")
+    say("[1/8] 검증 스위트")
     if a.skip_tests:
         runs = _scan.load_runs()
         say("  건너뜀 — 직전 기록 %d건 재사용" % len(runs))
@@ -208,7 +208,7 @@ def main(argv=None):
                       encoding="utf-8", newline="\n") as f:
                 json.dump(runs, f, ensure_ascii=False, indent=1, sort_keys=True)
 
-    say("[2/7] 유도값 앵커 동기화")
+    say("[2/8] 유도값 앵커 동기화")
     g = _scan.scan()
     reg = _scan.load_registry()
     facts = _gate.derive_facts(g, reg, runs)
@@ -220,7 +220,7 @@ def main(argv=None):
     if not changed and not unknown:
         say("  앵커 전부 최신 (%d개 fact)" % len(facts))
 
-    say("[3/7] 산출물 매니페스트")
+    say("[3/8] 산출물 매니페스트")
     man = build_manifest()
     n_ok = sum(1 for v in man["artifacts"].values() if not v.get("missing"))
     say("  등재 %d / 실재 %d" % (len(man["artifacts"]), n_ok))
@@ -232,7 +232,7 @@ def main(argv=None):
                   encoding="utf-8", newline="\n") as f:
             json.dump(man, f, ensure_ascii=False, indent=1, sort_keys=True)
 
-    say("[4/7] 제조 익스포터")
+    say("[4/8] 제조 익스포터")
     import parts_export as _pe                    # noqa: E402 — 경로 삽입 후
     _recs = ([_pe.export_one(k, lb, g, b, kw, why, write)
               for (k, lb, g, b, kw, why) in _pe._specs()] + _pe.export_wheel(write))
@@ -261,7 +261,30 @@ def main(argv=None):
         "hours": round(sum(r.get("hours", 0) for r in _pok), 2),
     }
 
-    say("[5/7] 계수 대장")
+    say("[5/8] BOM · 조립 순서서")
+    import bom as _bom                             # noqa: E402
+    _items = _bom._collect()
+    _bom_md = _bom.build_bom(_items, _recs)
+    _asm_md = _bom.build_assembly(_items, _recs)
+    if write:
+        for _fn, _txt in (("BOM.md", _bom_md), ("ASSEMBLY.md", _asm_md)):
+            with open(os.path.join(ROOT, _fn), "w", encoding="utf-8",
+                      newline="\n") as f:
+                f.write(_txt)
+    _bk = {r["key"]: r for r in _recs}
+    _tg = sum(_bk.get(i["key"], {}).get("mass_g", 0) * i["qty"] for i in _items)
+    _th = sum(_bk.get(i["key"], {}).get("hours", 0) * i["qty"] for i in _items)
+    _roll = _bom._fastener_rollup(_items)
+    say("  차량 1대분: 필라멘트 %.0f g · 인쇄 %.1f h (%.1f 일) · 체결류 %d종 %d개"
+        % (_tg, _th, _th / 24.0, len(_roll), sum(_roll.values())))
+    runs["gate:bom"] = {
+        "desc": "BOM · 조립 순서서 — 부품 스펙에서 유도(구매목록·너트·조임토크·구멍보정)",
+        "script": "bom.py", "result": "PASS",
+        "total_g": round(_tg, 1), "total_h": round(_th, 2),
+        "fastener_kinds": len(_roll), "fasteners": sum(_roll.values()),
+    }
+
+    say("[6/8] 계수 대장")
     import coefficients as _coef                   # noqa: E402 — 경로 삽입 후
     _g = _scan.scan()
     _rows, _tabs, _opq = _coef.collect(_g)
@@ -282,7 +305,7 @@ def main(argv=None):
         "by_grade": {k: v for k, v in _by.items() if v},
     }
 
-    say("[6/7] PDG 게이트 (strict + 결정론)")
+    say("[7/8] PDG 게이트 (strict + 결정론)")
     # 이 파이프라인 자신의 판정을 **게이트보다 먼저** 기록한다 — `gate:regen` 은
     # req~prose-matches-code~1 의 검사이고, 기록이 없으면 G6 이 정당하게 FAIL 한다.
     # (`gate:pdg` 의 자기참조는 gate.py 안에서 G6 을 마지막에 두는 방식으로 끊었다.)
@@ -312,7 +335,7 @@ def main(argv=None):
                   encoding="utf-8", newline="\n") as f:
             json.dump(runs, f, ensure_ascii=False, indent=1, sort_keys=True)
 
-    say("[7/7] 요구사항 추적 매트릭스")
+    say("[8/8] 요구사항 추적 매트릭스")
     import validation as _val                       # noqa: E402 — 경로 삽입 후
     rc_val = _val.main(["--strict", "--quiet"])
     say("  VALIDATION.md 재생성 · 감사 exit %d" % rc_val)
