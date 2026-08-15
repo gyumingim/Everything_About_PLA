@@ -9,19 +9,19 @@
 
 | 노드 | 수 | 엣지 | 수 |
 |---|---|---|---|
-| const (모듈수준 UPPER 대입) | 96 | defines (module→const) | 96 |
+| const (모듈수준 UPPER 대입) | 109 | defines (module→const) | 109 |
 | module (web/*.py, 테스트 제외) | 12 | member_of (const→quantity) | 9 |
 | req (requirements.json) | 36 | retires (quantity→폐기값) | 4 |
-| check (checks + result_probe) | 71 | verifies (req→check) | 45 |
-| quantity (registry 등가클래스) | 8 | evidences (req→const\|module\|artifact) | 88 |
-| doc (스캔한 .md) | 20 | ran (check→validation_runs) | 71 |
+| check (checks + result_probe) | 73 | verifies (req→check) | 49 |
+| quantity (registry 등가클래스) | 8 | evidences (req→const\|module\|artifact) | 91 |
+| doc (스캔한 .md) | 20 | ran (check→validation_runs) | 72 |
 | fact (문서 앵커 유도값) | 12 | artifact (매니페스트 / 실재) | 12 / 7 |
 
-정적평가 커버리지 **94.8%** (91/96) — `ast.literal_eval` 단독 91.7% 대비 +3.1%p. 그중 수치 스칼라 49개.
+정적평가 커버리지 **95.4%** (104/109) — `ast.literal_eval` 단독 92.7% 대비 +2.8%p. 그중 수치 스칼라 59개.
 
-실행 3.525s (파싱 0.436s + 평가 0.002s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 3.903s (파싱 0.525s + 평가 0.003s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `93b871ac72a62536eaa2f08298158d11b6dd229bbbb88fe1d214a88f2415e9b5`
+`content_sha256` = `b8366bbd3da2c3352bf3a5542b8bdb1be91548cf22dcb3362002142fdb0774ed`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라
@@ -57,10 +57,10 @@
 | pla.E_compressive | 1370.2 | `const:data.E_COMPRESSIVE` |
 | pla.E_tensile | 2388.8 | `const:data.E_TENSILE` |
 | pla.creep_limit | 10 | `const:data.CREEP#limit` |
-| tests.calc | 261 | `run:suite:test_calc.passed` |
-| tests.fea | 53 | `run:suite:test_fea.passed` |
+| tests.calc | 281 | `run:suite:test_calc.passed` |
+| tests.fea | 69 | `run:suite:test_fea.passed` |
 | tests.parts | 203 | `run:suite:test_parts.passed` |
-| tests.total | 818 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
+| tests.total | 854 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
 | tests.wheel | 301 | `run:suite:test_wheel.passed` |
 
 ## 위반 상세 (파일::라인)
@@ -87,12 +87,17 @@
 
 ## 레지스트리 후보 (사람이 채울 큐 — 자동 등재하지 않는다)
 
-`detect.comment_pointing()`: 수치 리터럴 상수인데 주석이 **다른 모듈**을 지목하는 곳 **2건 / 1모듈**. 전부가 중복은 아니다(`0.6 × 640` 같은 유도 근거도 여기 걸린다) — 물리를 아는 사람이 골라 `registry.json` 으로 옮겨라.
+`detect.comment_pointing()`: 수치 리터럴 상수인데 주석이 **다른 모듈**을 지목하는 곳 **7건 / 1모듈**. 전부가 중복은 아니다(`0.6 × 640` 같은 유도 근거도 여기 걸린다) — 물리를 아는 사람이 골라 `registry.json` 으로 옮겨라.
 
 | 위치 | 심볼 | 값 | 지목 모듈 | 주석 |
 |---|---|---|---|---|
 | `web/calc.py:1001` | `CREEP_SIGMA_TEST` | 4.8 | data | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 2026-08-15 이전 |
 | `web/calc.py:1000` | `CREEP_VALID_H` | 24 | data | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 2026-08-15 이전 |
+| `web/calc.py:1430` | `KT_FIT_MARGIN` | 1.06 | fea | ② CST 메시 수렴 부족   ≈ −1.6 %  (nr 16→20→28 에서 Kt_br 1.1610→1.1683→1.1739, / 차분비 |
+| `web/calc.py:1417` | `KT_PIN_C0` | 0.89492 | fea | 핀 하중 Kt(지압응력 기준)의 d/W 2차 적합계수. / `web/fea.py` 평면응력 CST 스윕(d/W 0.08–0.40, e/D |
+| `web/calc.py:1417` | `KT_PIN_C1` | 0.47334 | fea | 핀 하중 Kt(지압응력 기준)의 d/W 2차 적합계수. / `web/fea.py` 평면응력 CST 스윕(d/W 0.08–0.40, e/D |
+| `web/calc.py:1417` | `KT_PIN_C2` | 4.38396 | fea | 핀 하중 Kt(지압응력 기준)의 d/W 2차 적합계수. / `web/fea.py` 평면응력 CST 스윕(d/W 0.08–0.40, e/D |
+| `web/calc.py:1440` | `YIELD_MIN` | 26 | data | 첨두응력을 대는 **파단** 기준 — 제조사 5종 항복강도의 **최솟값**. / 허용치 10 MPa(크리프 한계)를 첨두에 대는 것은 이 |
 
 ## 증거 포인터 파손
 

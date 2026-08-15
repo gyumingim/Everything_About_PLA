@@ -670,3 +670,254 @@ def hoop_kt(res, a, sigma, theta_min_deg=80.0, ring_tol=1.30):
         raise ValueError("구멍 가장자리에서 요소를 못 찾았다 — 메시가 너무 성기다")
     return {"kt": best / sigma, "sigma_hoop": best, "n_elements": n_used,
             "r_inner": r_in, "a": a}
+
+
+def strip_with_hole(E, nu, t, W, L, d, nr=28, nt=56, grade=None, e_front=None):
+    """**유한폭 띠판 + 중앙 구멍** — 상반부(y≥0) 대칭 모델.
+
+    `plate_with_hole` 은 무한판(환형)이라 **폭 효과도 핀 하중도 못 다룬다.**
+    실제 부품 구멍은 유한폭 띠판 안에 있고 볼트가 채워 **지압으로** 받는다.
+
+    메시는 구멍(원)에서 직사각형 경계로 **혼합(blended)** 한다 — 각 θ 방향으로
+    직사각형 경계까지의 거리 R(θ) 를 구하고 a→R(θ) 를 기하급수로 나눈다.
+    직사각형은 원점에 대해 star-shaped 라 이 사상이 항상 성립한다.
+
+    같은 메시로 두 하중을 걸 수 있는 것이 핵심이다 — **원거리 인장에서
+    Heywood 유한폭 해를 재현하는 메시**가 그대로 핀 하중을 푼다.
+
+    `e_front` 를 주면 +x 쪽 끝만 그 거리로 당긴다 — **러그의 연단거리 e** 다.
+    (−x 쪽은 반력단이라 L/2 로 멀리 둔다.)
+
+    반환: (m, idx, ths, face) — `face[node] ∈ {"xp","xn","free"}` 는
+    바깥 경계 절점이 어느 면에 있는지.
+    """
+    a = d / 2.0
+    if not (0 < d < W) or L <= d or nr < 6 or nt < 12:
+        raise ValueError("0 < d < W, L > d, nr ≥ 6, nt ≥ 12 이어야 한다")
+    if nt % 2:
+        raise ValueError("nt 는 짝수여야 한다 (θ=90° 절점을 얻으려면)")
+    grade = grade if grade is not None else (W / 2.0) / a
+    m = Plane(E, nu, t)
+
+    xp_ext = L / 2.0 if e_front is None else float(e_front)
+    if xp_ext <= a:
+        raise ValueError("연단거리는 구멍 반경보다 커야 한다")
+
+    def r_bound(th):
+        """원점에서 각 θ 로 직사각형 경계까지의 거리."""
+        c, s = math.cos(th), math.sin(th)
+        cand = []
+        if abs(c) > 1e-12:
+            cand.append((xp_ext if c > 0 else L / 2.0) / abs(c))
+        if s > 1e-12:
+            cand.append((W / 2.0) / s)
+        return min(cand)
+
+    ths = [math.pi * j / float(nt) for j in range(nt + 1)]
+    idx, face = {}, {}
+    for j, th in enumerate(ths):
+        Rj = r_bound(th)
+        for i in range(nr + 1):
+            # 기하급수 — 구멍 근처를 촘촘히. Kt 는 가장자리 값이라 여기가 정밀도다.
+            r = a * (Rj / a) ** (i / float(nr))
+            n = m.node(r * math.cos(th), r * math.sin(th))
+            idx[(i, j)] = n
+            if i == nr:
+                x = r * math.cos(th)
+                if (x > 0 and abs(x - xp_ext) < 1e-9) or \
+                   (x < 0 and abs(-x - L / 2.0) < 1e-9):
+                    face[n] = "xp" if x > 0 else "xn"
+                else:
+                    face[n] = "free"
+    for i in range(nr):
+        for j in range(nt):
+            a0, b0 = idx[(i, j)], idx[(i + 1, j)]
+            c0, d0 = idx[(i + 1, j + 1)], idx[(i, j + 1)]
+            m.tri(a0, b0, c0)
+            m.tri(a0, c0, d0)
+    for i in range(nr + 1):                 # y=0 대칭면 (θ=0 과 θ=180°)
+        m.fix(idx[(i, 0)], y=True)
+        m.fix(idx[(i, nt)], y=True)
+    return m, idx, ths, face
+
+
+def _face_tributary(m, idx, face, nr, nt, tag, half_extent):
+    """평평한 면 위 절점의 담당 길이 — **면을 따라** 잡고 모서리까지 채운다.
+
+    혼합 메시는 등각(等角) 방사선을 쓰기 때문에 절점이 평면 위에 **불균등하게**
+    투영된다. 중앙차분으로 담당길이를 잡으면 이웃이 다른 면에 있는 절점에서
+    모서리를 건너뛰어 **합력이 과대**해진다(초판에서 1.22 배가 나왔다).
+
+    면 위 절점의 y 좌표만 모아 중점으로 구간을 나누고, 양 끝은 대칭면(0)과
+    모서리(`half_extent`)까지 채운다 — 합이 정확히 `half_extent` 가 된다."""
+    ns = [idx[(nr, j)] for j in range(nt + 1) if face.get(idx[(nr, j)]) == tag]
+    ys = sorted((abs(m.nodes[n][1]), n) for n in ns)
+    if not ys:
+        raise ValueError("면 %s 에 절점이 없다" % tag)
+    out = {}
+    for k, (y, n) in enumerate(ys):
+        lo = 0.0 if k == 0 else 0.5 * (ys[k - 1][0] + y)
+        hi = half_extent if k == len(ys) - 1 else 0.5 * (y + ys[k + 1][0])
+        out[n] = hi - lo
+    return out
+
+
+def apply_bypass(m, idx, ths, face, nr, nt, sigma_gross, t, W):
+    """원거리 단축인장 — x=+L/2 면에 인장, x=−L/2 면은 u=0 으로 반력.
+
+    `sigma_gross` 는 **총단면** 기준 응력이다(순단면 아님). 상반부 모델이므로
+    합력은 σ·(W/2)·t 다."""
+    trib = _face_tributary(m, idx, face, nr, nt, "xp", W / 2.0)
+    P = 0.0
+    for n, seg in trib.items():
+        f = sigma_gross * seg * t
+        m.load(n, fx=f)
+        P += f
+    for j in range(nt + 1):
+        n = idx[(nr, j)]
+        if face[n] == "xn":
+            m.fix(n, x=True)
+    return P
+
+
+def apply_bearing(m, idx, ths, face, nr, nt, P_half, a, t, arc_deg=90.0):
+    """**핀 지압** — 구멍 벽 |θ| ≤ arc 에 코사인 반경압력, x=−L/2 면에서 반력.
+
+    p(θ) = p₀·cos(θ), |θ| ≤ 90° 는 볼트체결부 해석의 표준 선형 근사다
+    (접촉 비선형을 피한다). 합력이 P 가 되려면
+
+        ∫₋₉₀⁺⁹⁰ p₀cosθ · cosθ · a·t dθ = p₀·a·t·π/2 = P
+        ⇒ p₀ = 2P/(π·a·t) = (4/π)·σ_br,   σ_br = P/(d·t)
+
+    상반부만 모델하므로 `P_half = P/2` 를 넘긴다. y 성분은 대칭으로 상쇄된다.
+
+    ⚠️ **이것은 접촉 해석이 아니다.** 코사인 분포는 강체 핀·꼭맞음·마찰무시를
+    가정한 근사다. 헐거운 끼워맞춤이면 접촉각이 좁아져 실제 첨두는 더 높다.
+    """
+    p0 = 2.0 * (2.0 * P_half) / (math.pi * a * t)
+    arc = math.radians(arc_deg)
+    got = 0.0
+    for j in range(nt + 1):
+        th = ths[j]
+        if th > arc + 1e-12:
+            continue
+        lo, hi = ths[max(j - 1, 0)], ths[min(j + 1, nt)]
+        dth = (min(hi, arc) - lo) / 2.0 if j > 0 else (min(hi, arc) - th) / 2.0
+        p = p0 * math.cos(th)
+        f = p * a * dth * t
+        m.load(idx[(0, j)], fx=f * math.cos(th), fy=f * math.sin(th))
+        got += f * math.cos(th)
+    for j in range(nt + 1):
+        n = idx[(nr, j)]
+        if face[n] == "xn":
+            m.fix(n, x=True)
+    return {"p0": p0, "P_applied": got, "P_target": P_half}
+
+
+def edge_hoop_max(res, a, ring_tol=1.30):
+    """구멍 가장자리 후프응력의 **최대값과 그 각도** — 각도를 가정하지 않는다.
+
+    개방구멍 인장은 θ=90° 가 최대지만 **핀 하중은 그렇지 않을 수 있다.**
+    `hoop_kt` 는 θ≥80° 로 필터하므로 핀 하중에 쓰면 안 된다."""
+    m = res.m
+    rads = [math.hypot(*res.centroid(e)) for e in range(len(m.tris))]
+    r_in = min(rads)
+    best, th_best, n_used = -1e30, 0.0, 0
+    for eid, rad in enumerate(rads):
+        if rad > r_in * ring_tol:
+            continue
+        cx, cy = res.centroid(eid)
+        th = math.atan2(cy, cx)
+        sx, sy, txy = res.stress(eid)
+        st = (sx * math.sin(th) ** 2 - 2 * txy * math.sin(th) * math.cos(th)
+              + sy * math.cos(th) ** 2)
+        if st > best:
+            best, th_best = st, math.degrees(th)
+        n_used += 1
+    if n_used == 0:
+        raise ValueError("구멍 가장자리에서 요소를 못 찾았다 — 메시가 너무 성기다")
+    return {"sigma_hoop": best, "theta_deg": th_best, "n_elements": n_used,
+            "r_inner": r_in, "a": a}
+
+
+def heywood_kt_net(d, W):
+    """유한폭 띠판 개방구멍 인장의 **순단면 기준 Kt** — Heywood 근사.
+
+        Kt_net = 2 + (1 − d/W)³
+
+    d/W → 0 에서 3.0 (Kirsch 무한판)으로 수렴한다. 이 저장소의 평면응력
+    CST 가 Kirsch 를 0.85 % 로 재현하므로, 유한폭에서 이 식을 재현하면
+    **폭 효과까지 맞다**는 독립 확인이 된다."""
+    if not (0 < d < W):
+        raise ValueError("0 < d < W 이어야 한다")
+    return 2.0 + (1.0 - d / W) ** 3
+
+
+# 게이트가 쓰는 기준 메시. 이보다 촘촘하면 regen 이 느려지고, 성기면 수렴
+# 부족분이 `calc.KT_FIT_MARGIN` 이 상정한 것보다 커진다.
+KT_GATE_MESH = (28, 56)
+KT_GATE_COARSE = (16, 32)
+
+# 유한메시 CST 가 극한값에 못 미치는 몫. 위 두 메시의 차분에서 나온다.
+# 폐형식은 FEA 값이 아니라 **이만큼 올린 값**을 넘어야 한다.
+KT_MESH_DEFICIT = 1.02
+
+
+def pin_kt_fea(E, nu, t, W, d, e, nr=None, nt=None, P=1.0, span=3.0):
+    """핀 하중 구멍의 **지압응력 기준** Kt 를 평면응력 CST 로 직접 푼다.
+
+    선형탄성이라 Kt 는 하중 크기와 무관하다 — 그래서 기본 하중을 **1.0** 으로
+    둔다. (초판은 임의의 수를 기본값으로 뒀다가 PDG G3 에 폐기값으로 걸렸다.
+    걸리고 보니 **애초에 임의의 수를 쓸 이유가 없는 자리**였다.)"""
+    nr = KT_GATE_MESH[0] if nr is None else nr
+    nt = KT_GATE_MESH[1] if nt is None else nt
+    m, idx, ths, face = strip_with_hole(E, nu, t, W, span * W, d, nr, nt, e_front=e)
+    info = apply_bearing(m, idx, ths, face, nr, nt, P / 2.0, d / 2.0, t)
+    res = m.solve()
+    h = edge_hoop_max(res, d / 2.0)
+    return {"kt_br": h["sigma_hoop"] / (P / (d * t)), "theta_deg": h["theta_deg"],
+            "equilibrium": info["P_applied"] / info["P_target"]}
+
+
+def verify_kt_fit(points=None, E=2388.8, nu=0.36, t=10.0, W=40.0):
+    """`calc.kt_pin_hole` 폐형식이 **FEA 를 감싸는지** 직접 확인한다.
+
+    두 가지를 본다:
+      ① 각 설계점에서 폐형식 ≥ FEA × `KT_MESH_DEFICIT`
+      ② 성긴/촘촘 메시 차이가 `KT_MESH_DEFICIT` 이 상정한 범위 안인지
+         — 상정보다 크면 여유가 부족하다는 뜻이라 FAIL 시킨다
+
+    `calc` 를 함수 안에서 import 한다 — 모듈 최상단에서 하면 `calc` 쪽이
+    `fea` 를 쓰게 될 때 순환이 된다."""
+    import calc as _c
+    pts = points if points is not None else [
+        (6.6, 40.0, 3.0 * 6.6),          # 너클 킹핀/액슬 (d/W 0.165, e/D 3)
+        (6.6, 27.0, 3.0 * 6.6),          # 스티어링 암   (d/W 0.244)
+        (4.0, 40.0, 2.0 * 4.0),          # 범위 하단 + 짧은 연단거리
+    ]
+    rows, bad = [], []
+    for d, Wi, e in pts:
+        f = pin_kt_fea(E, nu, t, Wi, d, e)
+        cf = _c.kt_pin_hole(d, Wi, e)
+        need = f["kt_br"] * KT_MESH_DEFICIT
+        ok = cf >= need
+        rows.append({"d": d, "W": Wi, "e": e, "d_over_W": d / Wi, "e_over_D": e / d,
+                     "fea": f["kt_br"], "closed": cf, "need": need, "ok": ok,
+                     "ratio": cf / f["kt_br"], "theta_deg": f["theta_deg"],
+                     "equilibrium": f["equilibrium"]})
+        if not ok:
+            bad.append("d/W %.3f e/D %.1f: 폐형식 %.4f < 필요 %.4f"
+                       % (d / Wi, e / d, cf, need))
+    # 메시 수렴 — 성긴 메시와의 차이가 상정 부족분을 넘지 않아야 한다
+    d0, W0, e0 = pts[0]
+    fine = pin_kt_fea(E, nu, t, W0, d0, e0)["kt_br"]
+    coarse = pin_kt_fea(E, nu, t, W0, d0, e0,
+                        nr=KT_GATE_COARSE[0], nt=KT_GATE_COARSE[1])["kt_br"]
+    step = fine / coarse - 1.0
+    conv_ok = step <= (KT_MESH_DEFICIT - 1.0)
+    if not conv_ok:
+        bad.append("메시 수렴 폭 %+.2f%% 가 상정 부족분 %+.2f%% 를 넘는다 — "
+                   "여유가 모자란다" % (100 * step, 100 * (KT_MESH_DEFICIT - 1.0)))
+    return {"rows": rows, "envelops": not bad, "why": " · ".join(bad),
+            "mesh_step": step, "conv_ok": conv_ok,
+            "margin": _c.KT_FIT_MARGIN}

@@ -13,17 +13,17 @@
    "규격": 72,
    "근거없음": 11,
    "문헌": 15,
-   "미분류": 65,
+   "미분류": 75,
    "없음": 2,
    "유도": 2,
    "주의": 16
   },
-  "coefficients": 183,
+  "coefficients": 193,
   "desc": "계수 대장 — 근거등급 분포 (COEFFICIENTS.md)",
   "no_basis": 13,
   "result": "PASS",
   "script": "coefficients.py",
-  "tables": 15,
+  "tables": 18,
   "with_caution": 29
  },
  "gate:interfaces": {
@@ -31,6 +31,8 @@
   "closed_form_envelops": true,
   "contracts": 7,
   "desc": "부품 간 치수 계약 — 축경·보어·볼트원 e/D·볼트규격 정합",
+  "hole_peak_bound_ok": true,
+  "kt_fit_envelops": true,
   "ok": 7,
   "result": "PASS",
   "script": "web/interfaces.py"
@@ -49,7 +51,7 @@
   "exit": 0,
   "result": "PASS",
   "script": "web/pdg/gate.py",
-  "wall_ms": 6835
+  "wall_ms": 7571
  },
  "gate:regen": {
   "anchors_unknown": 0,
@@ -59,16 +61,16 @@
   "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
   "result": "PASS",
   "script": "regen.py",
-  "wall_ms": 12545
+  "wall_ms": 82586
  },
  "suite:test_calc": {
   "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
   "exit": 0,
   "failed": 0,
-  "passed": 261,
+  "passed": 281,
   "result": "PASS",
   "script": "web/test_calc.py",
-  "wall_ms": 34
+  "wall_ms": 29
  },
  "suite:test_calc§1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84": {
   "desc": "1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84",
@@ -241,6 +243,15 @@
   "section_of": "suite:test_calc",
   "wall_ms": null
  },
+ "suite:test_calc§구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)": {
+  "desc": "구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)",
+  "failed": 0,
+  "passed": 20,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
  "suite:test_calc§좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1)": {
   "desc": "좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1)",
   "failed": 0,
@@ -272,10 +283,10 @@
   "desc": "2D 평면 프레임 해석기 — 전부 해석해 대조",
   "exit": 0,
   "failed": 0,
-  "passed": 53,
+  "passed": 69,
   "result": "PASS",
   "script": "web/test_fea.py",
-  "wall_ms": 29991
+  "wall_ms": 37587
  },
  "suite:test_fea§1  축력 — δ = P·L/(A·E)": {
   "desc": "1  축력 — δ = P·L/(A·E)",
@@ -367,6 +378,15 @@
   "section_of": "suite:test_fea",
   "wall_ms": null
  },
+ "suite:test_fea§유한폭 띠판 + 구멍 — 무한판으로는 못 보던 것 (2026-08-15 신설, D-26)": {
+  "desc": "유한폭 띠판 + 구멍 — 무한판으로는 못 보던 것 (2026-08-15 신설, D-26)",
+  "failed": 0,
+  "passed": 16,
+  "result": "PASS",
+  "script": "web/test_fea.py",
+  "section_of": "suite:test_fea",
+  "wall_ms": null
+ },
  "suite:test_parts": {
   "desc": "부품 8종 · TPU 트레드",
   "exit": 0,
@@ -374,7 +394,7 @@
   "passed": 203,
   "result": "PASS",
   "script": "web/test_parts.py",
-  "wall_ms": 1374
+  "wall_ms": 1436
  },
  "suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산": {
   "desc": "1. 휠 허브 커플러 — D컷 지압 손계산",
@@ -527,7 +547,7 @@
   "passed": 301,
   "result": "PASS",
   "script": "web/test_wheel.py",
-  "wall_ms": 27319
+  "wall_ms": 21354
  },
  "suite:test_wheel§1. 메시 프리미티브 — 해석해 대조": {
   "desc": "1. 메시 프리미티브 — 해석해 대조",

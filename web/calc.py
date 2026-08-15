@@ -1389,3 +1389,150 @@ def fastener(bolt: str, plate_t: float, load: float,
             "load 는 이 부재 한 장이 받는 하중이다. 총하중을 넣으면 2배 틀린다",
         ],
     }
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# 볼트 구멍 응력집중 — 2026-08-15 신설
+# ═══════════════════════════════════════════════════════════════════════════
+#
+# 그 전까지 `kt` 사용이 부품에서 **0건**이었다(D-22). 전 부품이 구멍에서 순단면만
+# 쓰고 응력집중을 곱하지 않았다. `kt_fillet` 은 있지만 **필렛용**이고 부품이 안 부른다.
+#
+# 구멍은 **두 하중을 동시에** 받는다 — 표준 볼트체결부 분해다:
+#   ① 바이패스(bypass): 구멍 옆을 지나가는 응력. 개방구멍 Kt.
+#   ② 지압(bearing):    볼트가 **전달하는** 하중. 핀 하중 Kt.
+# 둘 다 구멍 옆면(하중 직각 방향)에서 최대이고 **더해진다**.
+#
+# ⚠️ D-22 는 *"볼트가 채우면 Kt 가 낮아진다"* 고 적었다. **하중전달 구멍에서는
+# 정반대다** — 하중 전부가 구멍 벽을 통해 두 리거먼트로 몰리기 때문이다.
+# 같은 순단면응력에서 핀 하중이 개방구멍보다 **2.3배 높다**(D-26).
+
+# 개방구멍 Heywood 유한폭 근사의 계수 — Kt_net = 2 + (1 − d/W)³
+KT_OPEN_BASE = 2.0
+
+# 핀 하중 Kt(지압응력 기준)의 d/W 2차 적합계수.
+# `web/fea.py` 평면응력 CST 스윕(d/W 0.08–0.40, e/D=6)에 대한 최소제곱이고
+# 전 구간 **0.34 % 이내**로 맞는다. 계수 자체는 실측이 아니라 **적합값**이다 —
+# 원 데이터는 FEA 이고, `verify_kt_fit()` 이 매 실행 재확인한다.
+KT_PIN_C2, KT_PIN_C1, KT_PIN_C0 = 4.38396, 0.47334, 0.89492
+
+# 연단거리 보정 — e/D 가 짧으면 전단아웃 쪽으로 흘러 첨두가 올라간다.
+# g(e/D) = 1 + A·exp(−B·e/D), e/D ≥ 6 에서 1.0 으로 포화한다.
+KT_PIN_A, KT_PIN_B = 1.9660, 1.1229
+
+# 적합식이 **항상 FEA 이상**이도록 얹는 여유. 두 가지를 덮는다:
+#   ① 적합 잔차            최대 −0.34 %
+#   ② CST 메시 수렴 부족   ≈ −1.6 %  (nr 16→20→28 에서 Kt_br 1.1610→1.1683→1.1739,
+#                            차분비 0.77 의 등비합으로 외삽하면 극한 ≈ 1.193)
+# CST 는 아래에서 수렴하므로 **유한메시 FEA 자체가 과소평가**다. 그래서 여유는
+# 적합 오차만이 아니라 해석기 오차까지 함께 받는다. `fea.verify_kt_fit()` 이
+# 매 실행 두 메시로 이 가정을 재확인한다.
+KT_FIT_MARGIN = 1.06
+
+# 적합이 유효한 범위. 밖에서는 외삽하지 않고 거부한다.
+KT_PIN_DW = (0.08, 0.40)
+KT_PIN_ED_MIN = 1.5
+
+# 첨두응력을 대는 **파단** 기준 — 제조사 5종 항복강도의 **최솟값**.
+# 허용치 10 MPa(크리프 한계)를 첨두에 대는 것은 이중계상이다: 크리프는 첨두를
+# **완화시키는** 기구이고, 하중에는 이미 동하중 배수가 들어 있다.
+# 순단면응력은 여전히 10 MPa 로 검사한다 — 그쪽이 장기 변형을 지배한다.
+YIELD_MIN = 26.0                     # data.MECH "항복강도 (제조사 5종)" 하한, src 10
+
+
+def kt_open_hole(d: float, W: float) -> float:
+    """유한폭 판 개방구멍(바이패스 인장)의 **순단면 기준** Kt — Heywood 근사.
+
+        Kt_net = 2 + (1 − d/W)³
+
+    d/W → 0 에서 3.0(Kirsch 무한판)으로 수렴한다. `web/fea.py` 의 평면응력 CST 가
+    이 식을 d/W 0.10–0.40 에서 **+1.6~1.9 %(보수측)** 로 재현한다."""
+    if not (0 < d < W):
+        raise ValueError("0 < d < W 이어야 한다")
+    return KT_OPEN_BASE + (1.0 - d / W) ** 3
+
+
+def kt_pin_hole(d: float, W: float, e: float) -> float:
+    """하중전달(핀 지압) 구멍의 **지압응력 기준** Kt.
+
+        σ_hoop_max = Kt_pin · σ_br,   σ_br = P/(d·t)
+
+    순단면 기준이 아니라 **지압 기준**으로 정의한 이유: 순단면 기준 Kt 는
+    d/W → 0 에서 발산하지만(σ_net → 0 인데 σ_hoop 는 σ_br 이 잡는다),
+    지압 기준은 0.96~1.79 로 완만해 적합이 안정하다.
+
+    e : 구멍 중심에서 **하중 방향 자유단**까지의 연단거리 [mm]."""
+    if not (0 < d < W):
+        raise ValueError("0 < d < W 이어야 한다")
+    if e <= d / 2.0:
+        raise ValueError("연단거리는 구멍 반경보다 커야 한다")
+    x = d / W
+    if not (KT_PIN_DW[0] <= x <= KT_PIN_DW[1]):
+        raise ValueError(
+            f"d/W = {x:.3f} 는 적합 유효범위 {KT_PIN_DW} 밖이다 — 외삽하지 않는다")
+    ed = e / d
+    if ed < KT_PIN_ED_MIN:
+        raise ValueError(
+            f"e/D = {ed:.2f} < {KT_PIN_ED_MIN} — 이 아래는 전단아웃이 지배하고 "
+            "이 적합은 순인장만 본다")
+    base = KT_PIN_C2 * x * x + KT_PIN_C1 * x + KT_PIN_C0
+    return base * (1.0 + KT_PIN_A * math.exp(-KT_PIN_B * ed)) * KT_FIT_MARGIN
+
+
+def hole_peak(P_pin: float, sigma_bypass: float, d: float, W: float,
+              t: float, e: float) -> dict:
+    """볼트 구멍 가장자리의 **첨두 인장** — 지압 + 바이패스 중첩.
+
+    P_pin        : 이 볼트가 **전달하는** 하중 [N] (지압 반력)
+    sigma_bypass : 구멍 옆을 지나가는 **순단면** 공칭응력 [MPa]
+    W            : 구멍이 뚫린 방향의 부재 폭(=순단면을 만드는 치수) [mm]
+    t            : 지압 길이(판 두께) [mm]
+
+    ⚠️ **두 첨두가 같은 자리에 있다고 가정한다.** 실제로는 지압 방향과 바이패스
+    방향이 어긋나면 첨두 위치가 벌어져 합이 줄어든다 — 그 각도는 조립 기하가
+    정해지기 전엔 모른다(D-24). **겹친다고 보는 쪽이 보수적**이라 그렇게 둔다."""
+    if t <= 0:
+        raise ValueError("두께는 양수")
+    s_br = P_pin / (d * t)
+    kt_p = kt_pin_hole(d, W, e)
+    kt_o = kt_open_hole(d, W)
+    s_pin = kt_p * s_br
+    s_byp = kt_o * sigma_bypass
+    peak = s_pin + s_byp
+    return {"peak": peak, "sigma_pin": s_pin, "sigma_bypass_peak": s_byp,
+            "kt_pin": kt_p, "kt_open": kt_o, "sigma_bearing": s_br,
+            "d_over_W": d / W, "e_over_D": e / d,
+            "limit": YIELD_MIN, "pass": peak <= YIELD_MIN,
+            "sf": YIELD_MIN / peak if peak else float("inf"),
+            "note": "첨두는 **파단** 기준(제조사 5종 항복 하한 26.0)에 댄다. "
+                    "크리프 한계 10 은 순단면응력이 받는다 — 크리프는 첨두를 "
+                    "완화시키는 기구라 첨두에 대면 이중계상이다"}
+
+
+def hole_peak_bound(sigma_bearing_limit: float = None,
+                    dw_max: float = None, ed_min: float = 3.0) -> dict:
+    """**바이패스가 없는** 볼트 구멍 첨두의 전역 상한.
+
+    부품 대부분은 볼트원(bolt circle) 위에 구멍이 있어 `strip_with_hole` 의
+    띠판 기하가 그대로 맞지 않는다. 개별 모델링 대신 **상한으로 닫는다**:
+
+        Kt_pin 은 d/W 와 e/D 에 **단조**다 — d/W 가 클수록, e/D 가 짧을수록 높다.
+        따라서 유효범위의 모서리(d/W = 0.40, e/D = ed_min)가 최댓값이고,
+        지압응력이 허용치 이하이면 첨두는 그 곱 이하다.
+
+    이 저장소는 이미 **전 부품에서 지압 ≤ 10 MPa 를 검사**하고, 인터페이스
+    계약이 **e/D ≥ 3** 을 강제한다(ASTM D5961-13). 그래서 이 상한이
+    파단 기준 아래면 **볼트원 부품 전부가 개별 해석 없이 통과**한다.
+
+    ⚠️ 바이패스가 있는 부품(굽힘이 구멍 옆을 지나가는 너클 같은)은 이 상한이
+    **덮지 못한다** — 그쪽은 `hole_peak()` 으로 개별 검사한다."""
+    sig = data.CREEP["limit"] if sigma_bearing_limit is None else sigma_bearing_limit
+    dw = KT_PIN_DW[1] if dw_max is None else dw_max
+    kt = kt_pin_hole(dw * 100.0, 100.0, ed_min * dw * 100.0)
+    peak = kt * sig
+    return {"kt_max": kt, "sigma_bearing_limit": sig, "peak_bound": peak,
+            "limit": YIELD_MIN, "pass": peak <= YIELD_MIN,
+            "sf": YIELD_MIN / peak if peak else float("inf"),
+            "d_over_W_max": dw, "e_over_D_min": ed_min,
+            "note": "Kt_pin 은 d/W·(1/(e/D)) 에 단조라 유효범위 모서리가 최댓값이다. "
+                    "바이패스 있는 부품은 이 상한 밖 — 개별 검사한다"}

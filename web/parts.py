@@ -1140,8 +1140,13 @@ def _size_knuckle_t(W, F_brake, arm, height, axle_bolt, kingpin_bolt,
     return round(math.ceil(hi * 10) / 10, 1)
 
 
+def pk_fmt(v):
+    return f"{v:.2f}"
+
+
 def check_knuckle(W, F_brake, arm, height, thickness,
                   axle_bolt, kingpin_bolt, hours, aging_h,
+                  e_kingpin=None, e_axle=None,
                   sized=False) -> dict:
     """너클 구조 검사. W·F_brake 는 동하중 배수 포함.
 
@@ -1158,6 +1163,9 @@ def check_knuckle(W, F_brake, arm, height, thickness,
     h_net = height - kb["hole"]                  # 킹핀 구멍 뺀 순높이
     if h_net <= 0 or thickness <= 0:
         raise ValueError("치수가 성립하지 않는다")
+    # 연단거리 기본값 — 인터페이스 계약의 e/D ≥ 3 을 못 받았을 때만 쓴다.
+    e_kingpin = 3.0 * kb["hole"] if e_kingpin is None else e_kingpin
+    e_axle = 3.0 * ab["hole"] if e_axle is None else e_axle
 
     M_w = W * arm
     M_b = F_brake * arm
@@ -1191,6 +1199,33 @@ def check_knuckle(W, F_brake, arm, height, thickness,
         item("킹핀 지압 (합력)", sig_bear_k, sig_allow,
              f"√(W²+F²) = {R_king:.0f} N ÷ ({kb['d']:g} × {thickness:g})"),
     ]
+
+    # 구멍 응력집중 — 2026-08-15 신설(D-22 → D-26). 그 전까지 전 부품이
+    # 순단면만 쓰고 **응력집중을 한 번도 곱하지 않았다.**
+    #   킹핀 구멍: 지압(킹핀 볼트가 전달) + 바이패스(약축 굽힘이 지나감)
+    #   액슬 구멍: 지압만 — 외팔보 끝이라 굽힘 모멘트가 0 이다
+    # 강축(제동) 굽힘은 **구멍이 중립축에 있어** 구멍 가장자리 공칭이 외단
+    # 첨두의 d/height 배(여기선 ~17 %)뿐이다. 게다가 코드가 쓰는 S_strong 은
+    # 정확 순단면계수보다 1.4배 보수라 그 몫을 이미 덮는다 — 그래서 안 더한다.
+    peak_k = calc.hole_peak(R_king, sig_w, kb["hole"], height, thickness, e_kingpin)
+    peak_a = calc.hole_peak(W, 0.0, ab["hole"], height, thickness, e_axle)
+    for nm, pk, extra in (("킹핀 구멍 첨두 (지압+바이패스)", peak_k,
+                           f"지압 {pk_fmt(peak_k['sigma_pin'])} + "
+                           f"바이패스 Kt {peak_k['kt_open']:.2f}×{sig_w:.2f}"),
+                          ("액슬 구멍 첨두 (지압)", peak_a,
+                           f"Kt_pin {peak_a['kt_pin']:.2f} × 지압 "
+                           f"{peak_a['sigma_bearing']:.2f}")):
+        okv = pk["pass"]
+        sf = pk["sf"]
+        st = "ok" if okv else "bad"
+        if st == "ok" and sf < 1.2:
+            st = "warn"
+        tests.append({
+            "name": nm, "value": pk["peak"], "limit": pk["limit"], "unit": "MPa",
+            "pass": okv, "state": st, "sf": sf, "sizing": True,
+            "desc": f"{extra}. e/D {pk['e_over_D']:.2f} · d/W {pk['d_over_W']:.3f}. "
+                    f"첨두는 **파단** 기준(항복 하한 {calc.YIELD_MIN:g})에 댄다 — "
+                    f"크리프 한계 {sig_allow:g} 은 순단면이 받는다"})
 
     out = {"pass": all(t["pass"] for t in tests), "tests": tests,
            "sigma_weak": sig_w, "sigma_strong": sig_b, "sigma_sum": sig_sum,
@@ -1353,8 +1388,11 @@ def steering_arm(force: float = None,
     }
 
 
-def check_steering_arm(F, length, width, thickness, bolt) -> dict:
-    """암 검사 — 순단면 · 지압 · 좌굴(압축 대비)."""
+def check_steering_arm(F, length, width, thickness, bolt, edge=None) -> dict:
+    """암 검사 — 순단면 · 지압 · **구멍 첨두** · 좌굴(압축 대비).
+
+    이 부품은 **순수 축력 링크**라 하중 전부가 두 핀을 통해 들어오고 나간다 —
+    바이패스가 0 인 **교과서적 러그**다. 그래서 구멍 첨두는 지압항만 받는다."""
     sig_allow = data.CREEP["limit"]
     b = calc.BOLT[bolt]
     net = (width - b["hole"]) * thickness
@@ -1381,8 +1419,22 @@ def check_steering_arm(F, length, width, thickness, bolt) -> dict:
              f"P_cr {P_cr:.0f} N — 타이로드는 밀 때도 있다. 약축 좌굴, 압축 E",
              higher=True),
     ]
+
+    edge = 3.0 * b["hole"] if edge is None else edge
+    pk = calc.hole_peak(F, 0.0, b["hole"], width, thickness, edge)
+    st = "ok" if pk["pass"] else "bad"
+    if st == "ok" and pk["sf"] < 1.2:
+        st = "warn"
+    tests.append({
+        "name": "구멍 첨두 (지압)", "value": pk["peak"], "limit": pk["limit"],
+        "unit": "MPa", "pass": pk["pass"], "state": st, "sf": pk["sf"],
+        "desc": f"Kt_pin {pk['kt_pin']:.2f} × 지압 {pk['sigma_bearing']:.2f}. "
+                f"e/D {pk['e_over_D']:.2f} · d/W {pk['d_over_W']:.3f}. "
+                f"바이패스 0 — 축력 링크라 하중이 전부 핀을 지난다. "
+                f"첨두는 파단 기준({calc.YIELD_MIN:g})"})
     return {"pass": all(t["pass"] for t in tests), "tests": tests,
-            "P_cr": P_cr, "sigma_net": sig_net, "sigma_bear": sig_bear}
+            "P_cr": P_cr, "sigma_net": sig_net, "sigma_bear": sig_bear,
+            "hole_peak": pk}
 
 
 def build_steering_arm(spec: dict) -> dict:

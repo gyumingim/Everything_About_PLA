@@ -322,6 +322,58 @@ try:
 except ValueError:
     yes("거부함: 음수 E", True, "입력 방어")
 
+head("§유한폭 띠판 + 구멍 — 무한판으로는 못 보던 것 (2026-08-15 신설, D-26)")
+
+# 개방구멍 인장: 같은 메시가 Heywood 유한폭 해를 재현하는가.
+# 이게 맞아야 그 메시로 푼 핀 하중을 믿을 수 있다.
+for _dW in (0.12, 0.20, 0.30):
+    _W, _t = 40.0, 10.0
+    _d = _dW * _W
+    _m, _idx, _ths, _face = fea.strip_with_hole(2388.8, 0.36, _t, _W, 3 * _W,
+                                                _d, 20, 40)
+    fea.apply_bypass(_m, _idx, _ths, _face, 20, 40, 10.0, _t, _W)
+    _r = _m.solve()
+    _h = fea.edge_hoop_max(_r, _d / 2.0)
+    _kt = _h["sigma_hoop"] / (10.0 * _W / (_W - _d))
+    _hey = fea.heywood_kt_net(_d, _W)
+    chk(f"d/W={_dW:.2f} 개방구멍 Kt_net vs Heywood", _kt / _hey, 1.0, 0.06,
+        "배", "Heywood 2+(1−d/W)³")
+    yes(f"d/W={_dW:.2f} 첨두는 하중 직각(θ≈90°)", abs(_h["theta_deg"] - 90.0) < 8.0,
+        f"θ = {_h['theta_deg']:.0f}°")
+
+chk("Heywood 는 d/W→0 에서 Kirsch 3.0", fea.heywood_kt_net(1e-9, 40.0), 3.0,
+    1e-8, "", "Kirsch 1898")
+
+# 하중 배분 — 초판이 여기서 1.22배 틀렸다(모서리를 건너뛴 담당길이)
+_m, _idx, _ths, _face = fea.strip_with_hole(2388.8, 0.36, 10.0, 40.0, 120.0,
+                                            6.6, 20, 40)
+_P = fea.apply_bypass(_m, _idx, _ths, _face, 20, 40, 10.0, 10.0, 40.0)
+chk("바이패스 합력 = σ·(W/2)·t", _P, 10.0 * 20.0 * 10.0, 1e-9, "N", "정의")
+
+# 핀 지압 — 코사인 분포의 합력이 목표와 맞는가
+_m, _idx, _ths, _face = fea.strip_with_hole(2388.8, 0.36, 10.0, 40.0, 120.0,
+                                            6.6, 20, 40, e_front=3 * 6.6)
+_Ph = 1000.0                                   # 반모델 하중 = 전체의 절반
+_inf = fea.apply_bearing(_m, _idx, _ths, _face, 20, 40, _Ph, 3.3, 10.0)
+chk("지압 합력 = 목표", _inf["P_applied"], _Ph, 1e-6, "N", "∫p₀cos²θ·a·t·dθ")
+chk("p₀ = (4/π)·σ_br", _inf["p0"], 4.0 / math.pi * (2 * _Ph / (6.6 * 10.0)),
+    1e-9, "MPa", "손계산")
+yes("Kt 는 하중 크기와 무관하다 (선형탄성)",
+    abs(fea.pin_kt_fea(2388.8, 0.36, 10.0, 40.0, 6.6, 19.8, 16, 32, P=1.0)["kt_br"]
+        / fea.pin_kt_fea(2388.8, 0.36, 10.0, 40.0, 6.6, 19.8, 16, 32,
+                         P=7.0)["kt_br"] - 1.0) < 1e-9,
+    "그래서 기본 하중이 1.0 이다")
+
+# 폐형식이 FEA 를 감싸는가 — regen 이 매 실행 도는 것과 같은 검사
+_v = fea.verify_kt_fit()
+yes("폐형식 Kt_pin 이 전 설계점에서 FEA 를 감싼다", _v["envelops"],
+    _v["why"] or " · ".join("%.3f배" % r["ratio"] for r in _v["rows"]))
+yes("메시 수렴 폭이 상정 부족분 안에 있다", _v["conv_ok"],
+    f"{100 * _v['mesh_step']:+.2f}% ≤ {100 * (fea.KT_MESH_DEFICIT - 1):+.2f}%")
+for _r in _v["rows"]:
+    yes(f"d/W {_r['d_over_W']:.3f} 평형 잔차 0", abs(_r["equilibrium"] - 1.0) < 1e-6,
+        f"{_r['equilibrium']:.6f}")
+
 sections.dump("test_fea")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

@@ -287,6 +287,27 @@ def main(argv=None):
         for n, v in _bad_env:
             say("  ⚠️ 스포크 %d: %s" % (n, v["why"]))
 
+    # 구멍 응력집중 폐형식이 FEA 를 감싸는가 (D-26). 5회 해석 ~13 s.
+    _kv = _wf and None
+    import fea as _fe                            # noqa: E402
+    _kt = _fe.verify_kt_fit()
+    say("  Kt_pin 폐형식 vs FEA: " + " · ".join(
+        "d/W %.3f %.2f배" % (r["d_over_W"], r["ratio"]) for r in _kt["rows"])
+        + " · 메시수렴 %+.2f%%" % (100 * _kt["mesh_step"])
+        + ("" if _kt["envelops"] else "  **미달**"))
+    runs["gate:interfaces"]["kt_fit_envelops"] = _kt["envelops"]
+    if not _kt["envelops"]:
+        runs["gate:interfaces"]["result"] = "FAIL"
+        say("  ⚠️ " + _kt["why"])
+    # 볼트원 부품을 개별 해석 없이 닫는 전역 상한
+    import calc as _ca                            # noqa: E402
+    _bd = _ca.hole_peak_bound(ed_min=3.0)
+    say("  구멍첨두 전역상한(e/D≥3): %.2f MPa / 파단 %.1f · SF %.2f"
+        % (_bd["peak_bound"], _bd["limit"], _bd["sf"]))
+    runs["gate:interfaces"]["hole_peak_bound_ok"] = _bd["pass"]
+    if not _bd["pass"]:
+        runs["gate:interfaces"]["result"] = "FAIL"
+
     say("[5/9] BOM · 조립 순서서")
     import bom as _bom                             # noqa: E402
     _items = _bom._collect()

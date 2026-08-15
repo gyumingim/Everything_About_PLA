@@ -132,6 +132,13 @@
   "result": "PASS",
   "script": "web/test_calc.py"
  },
+ "suite:test_calc§구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)": {
+  "desc": "구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)",
+  "failed": 0,
+  "passed": 20,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
  "suite:test_calc§좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1)": {
   "desc": "좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1)",
   "failed": 0,

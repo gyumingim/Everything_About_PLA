@@ -723,6 +723,77 @@ for _bad, _why in (((100.0, 0.0, 10.0), "폭 0"), ((100.0, 40.0, 0.0), "두께 0
     except ValueError:
         yes(f"거부함: {_why}", True, "입력 방어")
 
+head("§구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)")
+
+# ── 개방구멍: Heywood 유한폭 ─────────────────────────────────────────────
+chk("d/W → 0 이면 Kirsch 무한판 3.0", calc.kt_open_hole(1e-6, 40.0),
+    3.0, 1e-5, "", "Kirsch 1898")
+chk("d/W = 0.165 (너클 킹핀)", calc.kt_open_hole(6.6, 40.0),
+    2.0 + (1.0 - 0.165) ** 3, 1e-12, "", "Heywood 2+(1−d/W)³")
+chk("d/W = 0.5 이면 2.125", calc.kt_open_hole(20.0, 40.0), 2.125, 1e-12, "", "손계산")
+yes("폭이 좁을수록 Kt 가 낮다 (순단면 기준이라 그렇다)",
+    calc.kt_open_hole(16.0, 40.0) < calc.kt_open_hole(4.0, 40.0),
+    "순단면응력 자체가 이미 커진다")
+
+# ── 핀 하중: 지압 기준 ───────────────────────────────────────────────────
+_kp = calc.kt_pin_hole(6.6, 40.0, 3.0 * 6.6)
+chk("d/W=0.165 · e/D=3 의 Kt_pin", _kp,
+    (calc.KT_PIN_C2 * 0.165 ** 2 + calc.KT_PIN_C1 * 0.165 + calc.KT_PIN_C0)
+    * (1.0 + calc.KT_PIN_A * math.exp(-calc.KT_PIN_B * 3.0)) * calc.KT_FIT_MARGIN,
+    1e-9, "", "정의")
+yes("연단거리가 짧을수록 Kt 가 높다",
+    calc.kt_pin_hole(6.6, 40.0, 1.6 * 6.6) > calc.kt_pin_hole(6.6, 40.0, 6.0 * 6.6),
+    "전단아웃 쪽으로 흐른다")
+yes("e/D ≥ 6 이면 포화한다",
+    abs(calc.kt_pin_hole(6.6, 40.0, 6.0 * 6.6)
+        / calc.kt_pin_hole(6.6, 40.0, 20.0 * 6.6) - 1.0) < 0.01,
+    "연단거리 보정이 1.0 으로 수렴")
+yes("구멍이 클수록 Kt 가 높다",
+    calc.kt_pin_hole(16.0, 40.0, 3.0 * 16.0) > calc.kt_pin_hole(4.0, 40.0, 3.0 * 4.0),
+    "d/W 단조 — 상한 논증의 전제")
+for _bad, _why in (((6.6, 40.0, 3.0), "연단거리 < 반경"),
+                   ((1.0, 40.0, 10.0), "d/W 유효범위 아래"),
+                   ((20.0, 40.0, 60.0), "d/W 유효범위 위"),
+                   ((6.6, 40.0, 1.0 * 6.6), "e/D < 1.5")):
+    try:
+        calc.kt_pin_hole(*_bad)
+        yes(f"거부함: {_why}", False, "외삽 금지")
+    except ValueError:
+        yes(f"거부함: {_why}", True, "외삽 금지")
+
+# ── 중첩 ────────────────────────────────────────────────────────────────
+_hp = calc.hole_peak(2258.3, 5.316, 6.6, 40.0, 51.5, 3.0 * 6.6)
+chk("첨두 = 지압항 + 바이패스항", _hp["peak"],
+    _hp["sigma_pin"] + _hp["sigma_bypass_peak"], 1e-12, "MPa", "정의")
+chk("지압응력 = P/(d·t)", _hp["sigma_bearing"], 2258.3 / (6.6 * 51.5),
+    1e-12, "MPa", "정의")
+yes("첨두는 크리프 한계가 아니라 파단 기준에 댄다",
+    _hp["limit"] == calc.YIELD_MIN and calc.YIELD_MIN > data.CREEP["limit"],
+    "크리프는 첨두를 완화시키는 기구 — 첨두에 대면 이중계상")
+yes("바이패스가 0 이면 지압항만 남는다",
+    abs(calc.hole_peak(2258.3, 0.0, 6.6, 40.0, 51.5, 19.8)["peak"]
+        - _hp["sigma_pin"]) < 1e-9, "축력 링크가 이 경우")
+
+# ── 하중전달 구멍이 개방구멍보다 **높다** (D-22 의 논리를 뒤집은 지점) ──
+_s_net = 2258.3 / ((40.0 - 6.6) * 51.5)
+_kt_pin_net = _hp["sigma_pin"] / _s_net
+yes("같은 순단면응력에서 핀 하중이 개방구멍보다 높다",
+    _kt_pin_net > 2.0 * calc.kt_open_hole(6.6, 40.0),
+    f"핀 {_kt_pin_net:.2f} vs 개방 {calc.kt_open_hole(6.6, 40.0):.2f} — "
+    f"D-22 는 반대로 적었다")
+
+# ── 전역 상한 — 볼트원 부품을 개별 해석 없이 닫는다 ──────────────────────
+_b3 = calc.hole_peak_bound(ed_min=3.0)
+yes("e/D ≥ 3 계약이면 첨두 상한이 파단 아래다", _b3["pass"],
+    f"{_b3['peak_bound']:.2f} < {calc.YIELD_MIN:g} MPa, SF {_b3['sf']:.2f}")
+yes("상한은 지압 허용치에 비례한다",
+    abs(calc.hole_peak_bound(sigma_bearing_limit=20.0, ed_min=3.0)["peak_bound"]
+        / _b3["peak_bound"] - 2.0) < 1e-9, "선형")
+yes("e/D 계약이 없으면 상한이 파단에 붙는다",
+    calc.hole_peak_bound(ed_min=1.5)["sf"] < 1.05,
+    f"SF {calc.hole_peak_bound(ed_min=1.5)['sf']:.2f} — "
+    f"e/D ≥ 3 계약이 이 논증을 성립시키는 조건이다")
+
 sections.dump("test_calc")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
