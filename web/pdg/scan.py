@@ -754,7 +754,7 @@ DOC_GLOBS = ("*.md", "docs/*.md", "web/*.md")
 # 이 계층이 스스로 쓰는 문서. 스캔에서 제외한다 — 넣으면 (a) 노드 수가 '보고서를 쓰기
 # 전/후'로 달라지고 (b) 보고서가 인용한 폐기값을 보고서 자신이 위반으로 세는 자기참조가
 # 생긴다. 결정론 검증(--verify-determinism)이 실제로 15 vs 16 로 이것을 잡아냈다.
-SELF_DOCS = ("PDG.md", "VALIDATION.md")
+SELF_DOCS = ("PDG.md", "VALIDATION.md", "COEFFICIENTS.md")
 
 
 def doc_files(root=None):

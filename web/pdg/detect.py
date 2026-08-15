@@ -122,12 +122,26 @@ def _prose_spans(path):
 
 
 def _context_comment(cmaps, line):
-    """대입 줄의 인라인 주석 + 바로 위에 붙은 **주석 전용** 블록(최대 4줄)."""
+    """대입 줄의 인라인 주석 + 위에 붙은 **주석 전용** 블록(최대 4줄).
+
+    **빈 줄 1개는 건너뛴다.** 이 저장소의 흔한 배치가
+
+        # M_coef : M_max = coef · F · L
+        # d_coef : δ_max = coef · F · L³/(EI)
+        (빈 줄)
+        BEAM_CASES = {...}
+
+    인데, 빈 줄에서 멈추면 그 블록이 통째로 사라져 `BEAM_CASES` 가 '주석 없음'으로
+    분류된다(계수 대장 초판이 그랬다). 2개 이상 비면 문맥이 끊긴 것으로 본다 —
+    무한정 거슬러 올라가면 위 상수의 주석이 아래 상수로 새어 들어간다."""
     inline, own = cmaps
     parts = []
-    for up in range(line - 1, max(0, line - 5), -1):
+    skipped_blank = False
+    for up in range(line - 1, max(0, line - 6), -1):
         if up in own:
             parts.append(own[up])
+        elif not skipped_blank and not parts:
+            skipped_blank = True          # 선언 바로 위 빈 줄 1개만 허용
         else:
             break
     parts.reverse()

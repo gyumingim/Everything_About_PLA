@@ -1,10 +1,28 @@
 {
+ "gate:coefficients": {
+  "by_grade": {
+   "규격": 72,
+   "근거없음": 7,
+   "문헌": 6,
+   "미분류": 67,
+   "없음": 3,
+   "유도": 2,
+   "주의": 12
+  },
+  "coefficients": 169,
+  "desc": "계수 대장 — 근거등급 분포 (COEFFICIENTS.md)",
+  "no_basis": 10,
+  "result": "PASS",
+  "script": "coefficients.py",
+  "tables": 15,
+  "with_caution": 22
+ },
  "gate:pdg": {
   "desc": "설계 파라미터 의존그래프 게이트 G1~G8 (strict + 결정론)",
   "exit": 0,
   "result": "PASS",
   "script": "web/pdg/gate.py",
-  "wall_ms": 5881
+  "wall_ms": 5693
  },
  "gate:regen": {
   "anchors_unknown": 0,
@@ -14,7 +32,7 @@
   "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
   "result": "PASS",
   "script": "regen.py",
-  "wall_ms": 8791
+  "wall_ms": 9402
  },
  "suite:test_calc": {
   "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
@@ -23,7 +41,7 @@
   "passed": 208,
   "result": "PASS",
   "script": "web/test_calc.py",
-  "wall_ms": 25
+  "wall_ms": 26
  },
  "suite:test_parts": {
   "desc": "부품 8종 · TPU 트레드",
@@ -32,7 +50,7 @@
   "passed": 159,
   "result": "PASS",
   "script": "web/test_parts.py",
-  "wall_ms": 1096
+  "wall_ms": 1141
  },
  "suite:test_wheel": {
   "desc": "메시·판·변환·휠 생성기",
@@ -41,6 +59,6 @@
   "passed": 240,
   "result": "PASS",
   "script": "web/test_wheel.py",
-  "wall_ms": 7349
+  "wall_ms": 7552
  }
 }

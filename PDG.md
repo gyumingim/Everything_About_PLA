@@ -11,17 +11,17 @@
 |---|---|---|---|
 | const (모듈수준 UPPER 대입) | 84 | defines (module→const) | 84 |
 | module (web/*.py, 테스트 제외) | 8 | member_of (const→quantity) | 9 |
-| req (requirements.json) | 21 | retires (quantity→폐기값) | 3 |
-| check (checks + result_probe) | 5 | verifies (req→check) | 26 |
-| quantity (registry 등가클래스) | 8 | evidences (req→const\|module\|artifact) | 45 |
-| doc (스캔한 .md) | 17 | ran (check→validation_runs) | 4 |
+| req (requirements.json) | 22 | retires (quantity→폐기값) | 3 |
+| check (checks + result_probe) | 6 | verifies (req→check) | 27 |
+| quantity (registry 등가클래스) | 8 | evidences (req→const\|module\|artifact) | 47 |
+| doc (스캔한 .md) | 17 | ran (check→validation_runs) | 5 |
 | fact (문서 앵커 유도값) | 9 | artifact (매니페스트 / 실재) | 2 / 2 |
 
 정적평가 커버리지 **96.4%** (81/84) — `ast.literal_eval` 단독 92.9% 대비 +3.6%p. 그중 수치 스칼라 39개.
 
-실행 3.011s (파싱 0.333s + 평가 0.002s). 무거운 패키지 임포트: **0개** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 2.951s (파싱 0.332s + 평가 0.001s). 무거운 패키지 임포트: **0개** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `6a5cd9a4c4be0efc1adae2ddf8e290082b566c1219442496570d1ca09a57631e`
+`content_sha256` = `67a8594db3fb5c098646a625aae90746e045824e4af42526646aeab6945f5130`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라
@@ -84,10 +84,11 @@
 
 ## 레지스트리 후보 (사람이 채울 큐 — 자동 등재하지 않는다)
 
-`detect.comment_pointing()`: 수치 리터럴 상수인데 주석이 **다른 모듈**을 지목하는 곳 **1건 / 1모듈**. 전부가 중복은 아니다(`0.6 × 640` 같은 유도 근거도 여기 걸린다) — 물리를 아는 사람이 골라 `registry.json` 으로 옮겨라.
+`detect.comment_pointing()`: 수치 리터럴 상수인데 주석이 **다른 모듈**을 지목하는 곳 **2건 / 1모듈**. 전부가 중복은 아니다(`0.6 × 640` 같은 유도 근거도 여기 걸린다) — 물리를 아는 사람이 골라 `registry.json` 으로 옮겨라.
 
 | 위치 | 심볼 | 값 | 지목 모듈 | 주석 |
 |---|---|---|---|---|
+| `web/calc.py:763` | `CREEP_SIGMA_TEST` | 4.8 | data | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 2026-08-15 이전 |
 | `web/calc.py:762` | `CREEP_VALID_H` | 24 | data | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 2026-08-15 이전 |
 
 ## 증거 포인터 파손

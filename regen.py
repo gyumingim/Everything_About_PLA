@@ -184,7 +184,7 @@ def main(argv=None):
     os.makedirs(OUT, exist_ok=True)
 
     say("=" * 78)
-    say("[1/5] 검증 스위트")
+    say("[1/6] 검증 스위트")
     if a.skip_tests:
         runs = _scan.load_runs()
         say("  건너뜀 — 직전 기록 %d건 재사용" % len(runs))
@@ -195,7 +195,7 @@ def main(argv=None):
                       encoding="utf-8", newline="\n") as f:
                 json.dump(runs, f, ensure_ascii=False, indent=1, sort_keys=True)
 
-    say("[2/5] 유도값 앵커 동기화")
+    say("[2/6] 유도값 앵커 동기화")
     g = _scan.scan()
     reg = _scan.load_registry()
     facts = _gate.derive_facts(g, reg, runs)
@@ -207,7 +207,7 @@ def main(argv=None):
     if not changed and not unknown:
         say("  앵커 전부 최신 (%d개 fact)" % len(facts))
 
-    say("[3/5] 산출물 매니페스트")
+    say("[3/6] 산출물 매니페스트")
     man = build_manifest()
     n_ok = sum(1 for v in man["artifacts"].values() if not v.get("missing"))
     say("  등재 %d / 실재 %d" % (len(man["artifacts"]), n_ok))
@@ -219,7 +219,28 @@ def main(argv=None):
                   encoding="utf-8", newline="\n") as f:
             json.dump(man, f, ensure_ascii=False, indent=1, sort_keys=True)
 
-    say("[4/5] PDG 게이트 (strict + 결정론)")
+    say("[4/6] 계수 대장")
+    import coefficients as _coef                   # noqa: E402 — 경로 삽입 후
+    _g = _scan.scan()
+    _rows, _tabs, _opq = _coef.collect(_g)
+    if write:
+        with open(_coef.OUT_MD, "w", encoding="utf-8", newline="\n") as f:
+            f.write(_coef.build_md(_g, _rows, _tabs, _opq, reg))
+    _by = {gr: sum(1 for r in _rows if r[5] == gr) for gr in _coef.GRADES}
+    _weak = _by["없음"] + _by["근거없음"]
+    say("  계수 %d개 · 근거없음 %d (%.0f%%) · 주의 포함 %d (%.0f%%) · 데이터표 %d"
+        % (len(_rows), _weak, 100.0 * _weak / max(1, len(_rows)),
+           _weak + _by["주의"], 100.0 * (_weak + _by["주의"]) / max(1, len(_rows)),
+           len(_tabs)))
+    runs["gate:coefficients"] = {
+        "desc": "계수 대장 — 근거등급 분포 (COEFFICIENTS.md)",
+        "script": "coefficients.py", "result": "PASS",
+        "coefficients": len(_rows), "no_basis": _weak,
+        "with_caution": _weak + _by["주의"], "tables": len(_tabs),
+        "by_grade": {k: v for k, v in _by.items() if v},
+    }
+
+    say("[5/6] PDG 게이트 (strict + 결정론)")
     # 이 파이프라인 자신의 판정을 **게이트보다 먼저** 기록한다 — `gate:regen` 은
     # req~prose-matches-code~1 의 검사이고, 기록이 없으면 G6 이 정당하게 FAIL 한다.
     # (`gate:pdg` 의 자기참조는 gate.py 안에서 G6 을 마지막에 두는 방식으로 끊었다.)
@@ -249,7 +270,7 @@ def main(argv=None):
                   encoding="utf-8", newline="\n") as f:
             json.dump(runs, f, ensure_ascii=False, indent=1, sort_keys=True)
 
-    say("[5/5] 요구사항 추적 매트릭스")
+    say("[6/6] 요구사항 추적 매트릭스")
     import validation as _val                       # noqa: E402 — 경로 삽입 후
     rc_val = _val.main(["--strict", "--quiet"])
     say("  VALIDATION.md 재생성 · 감사 exit %d" % rc_val)

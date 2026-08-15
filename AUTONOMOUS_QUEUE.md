@@ -86,7 +86,7 @@ PLA 레포가 더 나은 것(보존): 문헌 정독 깊이 · 검증 607건 · �
 - [x] **H2 REQ 추적성** ✅ `requirements.json` + `validation.py --strict` → `VALIDATION.md`.
       607건 테스트를 REQ-ID 에 연결. 증거포인터 파손 0 강제.
 - [x] **H3 재생성 파이프라인** ✅ `regen.py` + sha256 매니페스트 → 스테일 산출물 원천 차단.
-- [ ] **H4 `COEFFICIENTS.md`** 계수 단일 진실원천 (E·σ_allow·μ·Kt·크리프계수·TPU σ-ε 앵커).
+- [x] **H4 `COEFFICIENTS.md`** ✅ — **수기 대신 그래프에서 생성**(`coefficients.py`). 근거등급 자동 판정.
 - [x] **H5 `DEFECTS_LOG.md`** ✅ 결함 대장 신설 + 과거 결함 소급 등재.
 
 ### W2 — 충실도 격상: 자체 FEA (실물시험 불가 제약 하 유일한 경로)
