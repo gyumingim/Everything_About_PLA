@@ -49,7 +49,7 @@
   "out/steering_knuckle.stl": {
    "bytes": 28284,
    "generator": "parts_export.py",
-   "sha256": "c683107d6e05d82cbaf16a85af105bf3d29bbe28ba81cd8aa5de8cbbd3ea23c6"
+   "sha256": "72f77f767131682fce1633124247ec511ff4fe07db93110fbfb19da5de221f64"
   },
   "out/wheel_pla.stl": {
    "bytes": 314484,

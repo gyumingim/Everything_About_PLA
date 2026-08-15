@@ -72,7 +72,7 @@
  "suite:test_fea§유한폭 띠판 + 구멍 — 무한판으로는 못 보던 것 (2026-08-15 신설, D-26)": {
   "desc": "유한폭 띠판 + 구멍 — 무한판으로는 못 보던 것 (2026-08-15 신설, D-26)",
   "failed": 0,
-  "passed": 16,
+  "passed": 22,
   "result": "PASS",
   "script": "web/test_fea.py"
  }

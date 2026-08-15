@@ -19,9 +19,9 @@
 
 정적평가 커버리지 **95.9%** (116/121) — `ast.literal_eval` 단독 90.9% 대비 +5.0%p. 그중 수치 스칼라 65개.
 
-실행 4.405s (파싱 0.584s + 평가 0.002s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 5.175s (파싱 0.678s + 평가 0.002s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `642037d3b57ed21d8b581ee7229644544fa14d07b20450c6c6030499b8249343`
+`content_sha256` = `76b3744d516c0724844cd578c4958e804a24ea28ef577f08f67c5acb6022c305`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라
@@ -36,12 +36,12 @@
 | G3 | 폐기값이 코드에 남아 있지 않다 | 0 | 0 | PASS |
 | G4 | verified REQ 는 검사를 가진다 | 0 | 0 | PASS |
 | G5 | 검사 1종에 REQ 가 몰리지 않는다 (<=8) | 0 | 0 | PASS |
-| G6 | verified REQ 의 검사는 이번 런에서 실행됐다 | 19 | 0 | **FAIL** |
+| G6 | verified REQ 의 검사는 이번 런에서 실행됐다 | 0 | 0 | PASS |
 | G7 | .py 산문이 인용한 값 = 실제 값 | 0 | 0 | PASS |
-| G8 | .md 문서가 인용한 값 = 실제 값 (심볼·폐기값·fact앵커) | 5 | 0 | **FAIL** |
+| G8 | .md 문서가 인용한 값 = 실제 값 (심볼·폐기값·fact앵커) | 0 | 0 | PASS |
 | G9 | 같은 규칙이 여러 함수에 반복되지 않는다 (미수용 반복 수) | 0 | 0 | PASS |
 
-총 위반 **24건**. `--strict` 는 전 게이트 0 을 요구한다.
+총 위반 **0건**. `--strict` 는 전 게이트 0 을 요구한다.
 
 ## 유도값 앵커 (fact)
 
@@ -58,48 +58,15 @@
 | pla.E_compressive | 1370.2 | `const:data.E_COMPRESSIVE` |
 | pla.E_tensile | 2388.8 | `const:data.E_TENSILE` |
 | pla.creep_limit | 10 | `const:data.CREEP#limit` |
-| tests.calc | 294 | `run:suite:test_calc.passed` |
-| tests.fea | - | `run:suite:test_fea.passed` |
+| tests.calc | 301 | `run:suite:test_calc.passed` |
+| tests.fea | 75 | `run:suite:test_fea.passed` |
 | tests.parts | 228 | `run:suite:test_parts.passed` |
-| tests.total | - | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
+| tests.total | 914 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
 | tests.wheel | 310 | `run:suite:test_wheel.passed` |
 
 ## 위반 상세 (파일::라인)
 
-### G6 — verified REQ 의 검사는 이번 런에서 실행됐다 (19건)
-
-| 위치 | 심볼 | 실측 | 요구 | 사유 |
-|---|---|---|---|---|
-| `outputs/validation_runs.json` | `req~design-load~1` | gate:pdg: FAIL | PASS/PASS* | verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다 |
-| `outputs/validation_runs.json` | `req~constitution-load~1` | gate:pdg: FAIL | PASS/PASS* | verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다 |
-| `outputs/validation_runs.json` | `req~creep-stress-limit~1` | suite:test_calc: FAIL | PASS/PASS* | verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다 |
-| `outputs/validation_runs.json` | `req~buckling-compressive-E~1` | suite:test_calc: FAIL | PASS/PASS* | verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다 |
-| `outputs/validation_runs.json` | `req~buckling-compressive-E~1` | gate:pdg: FAIL | PASS/PASS* | verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다 |
-| `outputs/validation_runs.json` | `req~creep-deflection~1` | suite:test_calc: FAIL | PASS/PASS* | verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다 |
-| `outputs/validation_runs.json` | `req~creep-deflection~1` | gate:pdg: FAIL | PASS/PASS* | verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다 |
-| `outputs/validation_runs.json` | `req~bolt-bearing-only~1` | suite:test_calc: FAIL | PASS/PASS* | verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다 |
-| `outputs/validation_runs.json` | `req~bearing-allow-10~1` | suite:test_calc: FAIL | PASS/PASS* | verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다 |
-| `outputs/validation_runs.json` | `req~hole-compensation~1` | suite:test_calc: FAIL | PASS/PASS* | verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다 |
-| `outputs/validation_runs.json` | `req~single-source-of-truth~1` | gate:pdg: FAIL | PASS/PASS* | verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다 |
-| `outputs/validation_runs.json` | `req~prose-matches-code~1` | gate:pdg: FAIL | PASS/PASS* | verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다 |
-| `outputs/validation_runs.json` | `req~prose-matches-code~1` | gate:regen: FAIL | PASS/PASS* | verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다 |
-| `outputs/validation_runs.json` | `req~derived-cache-deterministic~1` | gate:pdg: FAIL | PASS/PASS* | verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다 |
-| `outputs/validation_runs.json` | `req~fea-cross-check~1` | suite:test_fea: FAIL | PASS/PASS* | verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다 |
-| `outputs/validation_runs.json` | `req~fea-load-sharing~1` | suite:test_fea: FAIL | PASS/PASS* | verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다 |
-| `outputs/validation_runs.json` | `req~interlaminar~1` | suite:test_calc: FAIL | PASS/PASS* | verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다 |
-| `outputs/validation_runs.json` | `req~plane-stress-fea~1` | suite:test_fea: FAIL | PASS/PASS* | verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다 |
-| `outputs/validation_runs.json` | `req~hole-kt~1` | suite:test_calc§구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26): FAIL | PASS/PASS* | verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다 |
-
-### G8 — .md 문서가 인용한 값 = 실제 값 (심볼·폐기값·fact앵커) (5건)
-
-| 위치 | 심볼 | 실측 | 요구 | 사유 |
-|---|---|---|---|---|
-| `HANDOFF.md:4` | `tests.total` | 906 | - | [fact] 앵커값 '906' vs 유도값 'None' |
-| `HANDOFF.md:455` | `tests.total` | 906 | - | [fact] 앵커값 '906' vs 유도값 'None' |
-| `HANDOFF.md:455` | `tests.fea` | 69 | - | [fact] 앵커값 '69' vs 유도값 'None' |
-| `STATUS.md:17` | `tests.fea` | 69 | - | [fact] 앵커값 '69' vs 유도값 'None' |
-| `STATUS.md:18` | `tests.total` | 906 | - | [fact] 앵커값 '906' vs 유도값 'None' |
-
+없음.
 ## 등가클래스 (registry.json)
 
 | 물리량 | 단위 | canonical | 선언 | 별칭 | 정적값 | 폐기값 |

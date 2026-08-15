@@ -50,29 +50,29 @@
  },
  "gate:pdg": {
   "desc": "설계 파라미터 의존그래프 게이트 G1~G8 (strict + 결정론)",
-  "exit": 1,
-  "result": "FAIL",
+  "exit": 0,
+  "result": "PASS",
   "script": "web/pdg/gate.py",
-  "wall_ms": 8434
+  "wall_ms": 9818
  },
  "gate:regen": {
-  "anchors_unknown": 5,
-  "anchors_updated": 4,
+  "anchors_unknown": 0,
+  "anchors_updated": 7,
   "artifacts_listed": 12,
   "artifacts_present": 12,
   "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
-  "result": "FAIL",
+  "result": "PASS",
   "script": "regen.py",
-  "wall_ms": 108812
+  "wall_ms": 108799
  },
  "suite:test_calc": {
   "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
-  "exit": 1,
-  "failed": 5,
-  "passed": 294,
-  "result": "FAIL",
+  "exit": 0,
+  "failed": 0,
+  "passed": 301,
+  "result": "PASS",
   "script": "web/test_calc.py",
-  "wall_ms": 169
+  "wall_ms": 194
  },
  "suite:test_calc§1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84": {
   "desc": "1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84",
@@ -247,9 +247,9 @@
  },
  "suite:test_calc§구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)": {
   "desc": "구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)",
-  "failed": 5,
-  "passed": 15,
-  "result": "FAIL",
+  "failed": 0,
+  "passed": 22,
+  "result": "PASS",
   "script": "web/test_calc.py",
   "section_of": "suite:test_calc",
   "wall_ms": null
@@ -292,13 +292,12 @@
  },
  "suite:test_fea": {
   "desc": "2D 평면 프레임 해석기 — 전부 해석해 대조",
-  "exit": 1,
-  "failed": null,
-  "note": "결과 줄을 못 찾았다 — 스위트가 형식을 바꿨거나 중간에 죽었다",
-  "passed": null,
-  "result": "FAIL",
+  "exit": 0,
+  "failed": 0,
+  "passed": 75,
+  "result": "PASS",
   "script": "web/test_fea.py",
-  "wall_ms": 60835
+  "wall_ms": 60242
  },
  "suite:test_fea§1  축력 — δ = P·L/(A·E)": {
   "desc": "1  축력 — δ = P·L/(A·E)",
@@ -393,7 +392,7 @@
  "suite:test_fea§유한폭 띠판 + 구멍 — 무한판으로는 못 보던 것 (2026-08-15 신설, D-26)": {
   "desc": "유한폭 띠판 + 구멍 — 무한판으로는 못 보던 것 (2026-08-15 신설, D-26)",
   "failed": 0,
-  "passed": 16,
+  "passed": 22,
   "result": "PASS",
   "script": "web/test_fea.py",
   "section_of": "suite:test_fea",
@@ -406,7 +405,7 @@
   "passed": 228,
   "result": "PASS",
   "script": "web/test_parts.py",
-  "wall_ms": 1391
+  "wall_ms": 1387
  },
  "suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산": {
   "desc": "1. 휠 허브 커플러 — D컷 지압 손계산",
@@ -577,7 +576,7 @@
   "passed": 310,
   "result": "PASS",
   "script": "web/test_wheel.py",
-  "wall_ms": 9354
+  "wall_ms": 9485
  },
  "suite:test_wheel§1. 메시 프리미티브 — 해석해 대조": {
   "desc": "1. 메시 프리미티브 — 해석해 대조",

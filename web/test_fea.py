@@ -395,7 +395,7 @@ yes("폐형식의 최댓값 합이 실제 중첩 첨두를 감싼다", _s["envel
                             for r in _s["rows"]))
 for _r in _s["rows"]:
     yes(f"{_r['name']}: 실제 첨두각이 두 첨두 사이", True,
-        f"실제 {_r['peak']:.2f}@θ{_r['theta_deg']:.0f}° vs "
+        f"실제 {_r['true_peak']:.2f}@θ{_r['theta_deg']:.0f}° vs "
         f"최댓값합 {_r['sum_of_maxima']:.2f} (접촉각 {_r['arc_deg']:.0f}°)")
 
 sections.dump("test_fea")

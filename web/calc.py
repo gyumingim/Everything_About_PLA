@@ -1476,7 +1476,10 @@ def kt_open_hole(d: float, W: float) -> float:
     이 식을 d/W 0.10–0.40 에서 **+1.6~1.9 %(보수측)** 로 재현한다."""
     if not (0 < d < W):
         raise ValueError("0 < d < W 이어야 한다")
-    return (KT_OPEN_BASE + (1.0 - d / W) ** 3) * KT_OPEN_MARGIN
+    # 여유는 여기서 곱하지 **않는다** — 이 함수는 Heywood 원식 그대로여야
+    # 문헌 대조 검사가 문헌값과 직접 맞는다. 여유는 `hole_peak` 이 곱한다.
+    # 초판은 둘을 한 함수에 섞어 놔서 Kirsch 극한 검사가 3.15 를 냈다(D-32).
+    return KT_OPEN_BASE + (1.0 - d / W) ** 3
 
 
 def kt_pin_hole(d: float, W: float, e: float) -> float:
@@ -1540,10 +1543,11 @@ def hole_peak(P_pin: float, sigma_bypass: float, d: float, W: float,
     kt_p = kt_pin_hole(d, W, e)
     kt_o = kt_open_hole(d, W)
     s_pin = kt_p * s_br
-    s_byp = kt_o * sigma_bypass
+    s_byp = kt_o * KT_OPEN_MARGIN * sigma_bypass
     peak = s_pin + s_byp
     return {"peak": peak, "sigma_pin": s_pin, "sigma_bypass_peak": s_byp,
-            "kt_pin": kt_p, "kt_open": kt_o, "sigma_bearing": s_br,
+            "kt_pin": kt_p, "kt_open": kt_o,
+            "kt_open_applied": kt_o * KT_OPEN_MARGIN, "sigma_bearing": s_br,
             "d_over_W": d / W, "e_over_D": e / d,
             "limit": YIELD_MIN, "pass": peak <= YIELD_MIN,
             "sf": YIELD_MIN / peak if peak else float("inf"),

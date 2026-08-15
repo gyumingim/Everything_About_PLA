@@ -739,8 +739,10 @@ yes("폭이 좁을수록 Kt 가 낮다 (순단면 기준이라 그렇다)",
 _kp = calc.kt_pin_hole(6.6, 40.0, 3.0 * 6.6)
 chk("d/W=0.165 · e/D=3 의 Kt_pin", _kp,
     (calc.KT_PIN_C2 * 0.165 ** 2 + calc.KT_PIN_C1 * 0.165 + calc.KT_PIN_C0)
-    * (1.0 + calc.KT_PIN_A * math.exp(-calc.KT_PIN_B * 3.0)) * calc.KT_FIT_MARGIN,
-    1e-9, "", "정의")
+    * (1.0 + calc.KT_PIN_A * math.exp(-calc.KT_PIN_B * 3.0))
+    * calc.KT_FIT_MARGIN * calc.KT_PIN_CLEARANCE, 1e-9, "", "정의")
+yes("끼워맞춤 여유가 실제로 곱해진다", calc.KT_PIN_CLEARANCE > 1.0,
+    f"×{calc.KT_PIN_CLEARANCE} — 접촉각 45° 실측 최악 (D-31)")
 yes("연단거리가 짧을수록 Kt 가 높다",
     calc.kt_pin_hole(6.6, 40.0, 1.6 * 6.6) > calc.kt_pin_hole(6.6, 40.0, 6.0 * 6.6),
     "전단아웃 쪽으로 흐른다")
@@ -751,8 +753,21 @@ yes("e/D ≥ 6 이면 포화한다",
 yes("구멍이 클수록 Kt 가 높다",
     calc.kt_pin_hole(16.0, 40.0, 3.0 * 16.0) > calc.kt_pin_hole(4.0, 40.0, 3.0 * 4.0),
     "d/W 단조 — 상한 논증의 전제")
+# d/W 하한은 **거부하지 않고 죈다** — Kt 는 d/W 단조증가라 하한 평가가
+# 과대평가(안전측)고, 거부하면 판을 넓히는 더 안전한 방향에서 예외가 난다(D-31).
+yes("d/W 하한 아래는 죈다 (거부 아님)",
+    abs(calc.kt_pin_hole(1.0, 40.0, 10.0)
+        - calc.kt_pin_hole(calc.KT_PIN_DW[0] * 40.0, 40.0,
+                           10.0 / 1.0 * calc.KT_PIN_DW[0] * 40.0)) >= 0.0,
+    "하한에서 재면 과대평가 — 안전한 방향")
+yes("죈 값이 하한 평가와 같다",
+    abs(calc.kt_pin_hole(1.0, 40.0, 10.0)
+        - (calc.KT_PIN_C2 * calc.KT_PIN_DW[0] ** 2
+           + calc.KT_PIN_C1 * calc.KT_PIN_DW[0] + calc.KT_PIN_C0)
+        * (1.0 + calc.KT_PIN_A * math.exp(-calc.KT_PIN_B * 10.0))
+        * calc.KT_FIT_MARGIN * calc.KT_PIN_CLEARANCE) < 1e-9,
+    "d/W 만 죄고 e/D 는 그대로")
 for _bad, _why in (((6.6, 40.0, 3.0), "연단거리 < 반경"),
-                   ((1.0, 40.0, 10.0), "d/W 유효범위 아래"),
                    ((20.0, 40.0, 60.0), "d/W 유효범위 위"),
                    ((6.6, 40.0, 1.0 * 6.6), "e/D < 1.5")):
     try:

@@ -12,7 +12,7 @@
 | 미해결 | 2 | 아직 근거가 없다 |
 | 영구 공백 | 1 | 채울 수 없음이 확정됐다 |
 
-요구 **36건** · 증거 포인터 **91개** · 검사 **73종** · 감사 결함 **19건**.
+요구 **36건** · 증거 포인터 **91개** · 검사 **73종** · 감사 결함 **0건**.
 
 ### 검사 실행 기록 (이번 런)
 
@@ -22,9 +22,9 @@
 | `gate:coefficients` | 계수 대장 — 전 설계 계수의 근거등급 분포 (coefficients.py) | PASS | - |
 | `gate:interfaces` | 부품 간 치수 계약 — 축경·보어·볼트원 e/D·볼트규격 정합 | PASS | - |
 | `gate:parts_export` | 제조 익스포터 — STL 생성 + 워터타이트(독립 파서) + 베드핏 + 구조검사 | PASS | - |
-| `gate:pdg` | 설계 파라미터 의존그래프 게이트 G1~G8 (web/pdg/gate.py --strict) | **FAIL** | 8.4s |
-| `gate:regen` | 재생성 파이프라인 — 유도값 앵커 동기화 + 매니페스트 (regen.py --check) | **FAIL** | 108.8s |
-| `suite:test_calc` | 계산 엔진 검증 (단면·보·좌굴·Kt·크리프·기어·볼트) | **FAIL** | 0.2s |
+| `gate:pdg` | 설계 파라미터 의존그래프 게이트 G1~G8 (web/pdg/gate.py --strict) | PASS | 9.8s |
+| `gate:regen` | 재생성 파이프라인 — 유도값 앵커 동기화 + 매니페스트 (regen.py --check) | PASS | 108.8s |
+| `suite:test_calc` | 계산 엔진 검증 (단면·보·좌굴·Kt·크리프·기어·볼트) | PASS | 0.2s |
 | `suite:test_calc§1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84` | 1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84 | PASS | - |
 | `suite:test_calc§10. 한계 판정` | 10. 한계 판정 | PASS | - |
 | `suite:test_calc§11. 그래프 시리즈 무결성` | 11. 그래프 시리즈 무결성 | PASS | - |
@@ -44,10 +44,10 @@
 | `suite:test_calc§7. 노즐/레이어 비 — Kuznetsov 2018 (R²=0.958)` | 7. 노즐/레이어 비 — Kuznetsov 2018 (R²=0.958) | PASS | - |
 | `suite:test_calc§8. 열수축 — 워핑 검토` | 8. 열수축 — 워핑 검토 | PASS | - |
 | `suite:test_calc§9. 기어 — Lewis (Shigley 10th ed. Table 14-2)` | 9. 기어 — Lewis (Shigley 10th ed. Table 14-2) | PASS | - |
-| `suite:test_calc§구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)` | 개방구멍(Heywood)·핀 하중 Kt 폐형식과 중첩·전역 상한 | **FAIL** | - |
+| `suite:test_calc§구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)` | 개방구멍(Heywood)·핀 하중 Kt 폐형식과 중첩·전역 상한 | PASS | - |
 | `suite:test_calc§좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1)` | 좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1) | PASS | - |
 | `suite:test_calc§하중 케이스 — 정지 수직하중 하나로는 부족하다 (2026-08-15 신설)` | 하중 케이스 — 정지 수직하중 하나로는 부족하다 (2026-08-15 신설) | PASS | - |
-| `suite:test_fea` | 2D 평면 프레임 해석기 검증 — 전 케이스 해석해(닫힌 해) 대조 | **FAIL** | 60.8s |
+| `suite:test_fea` | 2D 평면 프레임 해석기 검증 — 전 케이스 해석해(닫힌 해) 대조 | PASS | 60.2s |
 | `suite:test_fea§1  축력 — δ = P·L/(A·E)` | 1  축력 — δ = P·L/(A·E) | PASS | - |
 | `suite:test_fea§2  외팔보 · 끝단 집중하중` | 2  외팔보 · 끝단 집중하중 | PASS | - |
 | `suite:test_fea§3  외팔보 · 등분포하중` | 3  외팔보 · 등분포하중 | PASS | - |
@@ -73,7 +73,7 @@
 | `suite:test_parts§9. 조향 너클 — 약축이 지배한다` | 9. 조향 너클 — 약축이 지배한다 | PASS | - |
 | `suite:test_parts§트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17)` | 트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17) | PASS | - |
 | `suite:test_parts§헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16)` | 헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16) | PASS | - |
-| `suite:test_wheel` | 메시·판·좌표변환·휠 생성기·밴드 굽힘 검증 (FEA 교차검증 포함) | PASS | 9.4s |
+| `suite:test_wheel` | 메시·판·좌표변환·휠 생성기·밴드 굽힘 검증 (FEA 교차검증 포함) | PASS | 9.5s |
 | `suite:test_wheel§1. 메시 프리미티브 — 해석해 대조` | 1. 메시 프리미티브 — 해석해 대조 | PASS | - |
 | `suite:test_wheel§10. 설계 스윕` | 10. 설계 스윕 | PASS | - |
 | `suite:test_wheel§11. docs/05 §4 손계산 동기화 — 문서 숫자가 코드와 어긋나지 않게` | 11. docs/05 §4 손계산 동기화 — 문서 숫자가 코드와 어긋나지 않게 | PASS | - |
@@ -95,29 +95,10 @@
 `gate:pdg` · `gate:regen` 은 `regen.py` 안에서 돌기 때문에 이 표에 별도 기록이
 없을 수 있다. 그 경우 위 상태는 '기록 없음'으로 정직하게 뜬다 — 통과로 위장하지 않는다.
 
-## ⚠️ 감사 결함
+## 감사 결함
 
-| 검사 | REQ | 사유 |
-|---|---|---|
-| V2 | `req~design-load~1` | 검사 'gate:pdg' 가 이번 런에서 판정되지 않았다 (FAIL) |
-| V2 | `req~constitution-load~1` | 검사 'gate:pdg' 가 이번 런에서 판정되지 않았다 (FAIL) |
-| V2 | `req~creep-stress-limit~1` | 검사 'suite:test_calc' 가 이번 런에서 판정되지 않았다 (FAIL) |
-| V2 | `req~buckling-compressive-E~1` | 검사 'suite:test_calc' 가 이번 런에서 판정되지 않았다 (FAIL) |
-| V2 | `req~buckling-compressive-E~1` | 검사 'gate:pdg' 가 이번 런에서 판정되지 않았다 (FAIL) |
-| V2 | `req~creep-deflection~1` | 검사 'suite:test_calc' 가 이번 런에서 판정되지 않았다 (FAIL) |
-| V2 | `req~creep-deflection~1` | 검사 'gate:pdg' 가 이번 런에서 판정되지 않았다 (FAIL) |
-| V2 | `req~bolt-bearing-only~1` | 검사 'suite:test_calc' 가 이번 런에서 판정되지 않았다 (FAIL) |
-| V2 | `req~bearing-allow-10~1` | 검사 'suite:test_calc' 가 이번 런에서 판정되지 않았다 (FAIL) |
-| V2 | `req~hole-compensation~1` | 검사 'suite:test_calc' 가 이번 런에서 판정되지 않았다 (FAIL) |
-| V2 | `req~single-source-of-truth~1` | 검사 'gate:pdg' 가 이번 런에서 판정되지 않았다 (FAIL) |
-| V2 | `req~prose-matches-code~1` | 검사 'gate:pdg' 가 이번 런에서 판정되지 않았다 (FAIL) |
-| V2 | `req~prose-matches-code~1` | 검사 'gate:regen' 가 이번 런에서 판정되지 않았다 (FAIL) |
-| V2 | `req~derived-cache-deterministic~1` | 검사 'gate:pdg' 가 이번 런에서 판정되지 않았다 (FAIL) |
-| V2 | `req~fea-cross-check~1` | 검사 'suite:test_fea' 가 이번 런에서 판정되지 않았다 (FAIL) |
-| V2 | `req~fea-load-sharing~1` | 검사 'suite:test_fea' 가 이번 런에서 판정되지 않았다 (FAIL) |
-| V2 | `req~interlaminar~1` | 검사 'suite:test_calc' 가 이번 런에서 판정되지 않았다 (FAIL) |
-| V2 | `req~plane-stress-fea~1` | 검사 'suite:test_fea' 가 이번 런에서 판정되지 않았다 (FAIL) |
-| V2 | `req~hole-kt~1` | 검사 'suite:test_calc§구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)' 가 이번 런에서 판정되지 않았다 (FAIL) |
+없음 — V1~V6 전부 통과. 모든 `verified` 는 이번 런에서 PASS 한 검사를 가지고,
+증거 포인터 91개가 전부 실재하는 파일·심볼을 가리킨다.
 
 ## 매트릭스
 
@@ -131,7 +112,7 @@
 |---|---|
 | 근거 | 사용자 확정 2026-07-27 (50 kg+ 사람 탑승) |
 | 판정식 | `P = m·g = 50.0 × 9.81 = 490.5 N` |
-| 검사 | `gate:pdg` → **FAIL** |
+| 검사 | `gate:pdg` → PASS |
 | 증거 | `web/calc.py::DESIGN_LOAD_N` (선언) · `web/pdg/registry.json` (등가클래스 design_load_n) · `DEFECTS_LOG.md` (D-2026-0815-01 — 이전에 4곳에 흩어져 있었다) |
 
 #### `req~constitution-load~1`
@@ -142,7 +123,7 @@
 |---|---|
 | 근거 | 헌법값 490.5 N 은 **휠 1개당**이다(HANDOFF §1-4). 너클·스티어링암이 이것을 차량 총하중으로 오해해 절반(245.25 N)으로 설계돼 있었다 — 최악 하중에서 허용치의 2.9배였다. |
 | 판정식 | `부품 기본하중 = calc.load_cases()['worst']['N']. 하드코딩 금지` |
-| 검사 | `gate:pdg` → **FAIL** · `suite:test_parts§헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16)` → PASS |
+| 검사 | `gate:pdg` → PASS · `suite:test_parts§헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16)` → PASS |
 | 증거 | `web/parts.py` (너클·암 기본값) · `web/pdg/registry.json` (245.25 폐기값 등재) · `DEFECTS_LOG.md` (D-2026-0815-16) |
 
 > **정직한 한계**: **어떤 검사도 이 결함을 잡지 못했다** — 검사들이 하중을 명시적으로 넘겨줘서 기본값이 무검증 영역이었다. 검사가 기본값을 안 쓰면 기본값은 검증되지 않는다는 것이 이 결함의 구조적 교훈이다. 재발방지는 두 겹: PDG G3(245.25 폐기값 감시) + 기본값이 load_cases 최악과 일치하는지 직접 검사. **정직한 대가**: 너클 두께 22.1 → 51.5 mm, 질량 87 → 203 g(2.3배). 4륜이면 800 g 이다 — 강재 구매로 갈지는 설계 방침 문제이고 사용자 결정 사안이다.
@@ -181,7 +162,7 @@
 |---|---|
 | 근거 | 25 °C / 15 MPa 에서 1.18–2.25 h 만에 크리프 파단한 실측(Waseem 2020, OA). 사용 시간이 수 시간이라 이 시간대가 정확히 위험구간이다. |
 | 판정식 | `σ_max ≤ data.CREEP['limit'] = 10 MPa` |
-| 검사 | `suite:test_calc` → **FAIL** · `suite:test_parts` → PASS |
+| 검사 | `suite:test_calc` → PASS · `suite:test_parts` → PASS |
 | 증거 | `web/data.py::CREEP` (선언) · `docs/03-pla-creep-fatigue.md` (문헌) · `docs/09-gap-closure-2026-08.md` (2026-08-15 재조사 §2-3) |
 
 > **정직한 한계**: 이 상한을 **완화하면 안 된다.** 2026-08-15 조사에서 10 MPa 가 FDM PLA 의 손상가속 크리프 문턱에 걸쳐 있을 수 있다는 간접 증거가 나왔다(DEFECTS_LOG D-05, OPEN).
@@ -205,7 +186,7 @@
 |---|---|
 | 근거 | 좌굴은 압축 현상이다. Pastor-Artigues 2020 이 같은 논문 안에서 인장·압축을 따로 측정했고 1.9배 차이가 난다. |
 | 판정식 | `P_cr = π²·E_c·I/(K·L)², E_c = data.E_COMPRESSIVE` |
-| 검사 | `suite:test_calc` → **FAIL** · `gate:pdg` → **FAIL** |
+| 검사 | `suite:test_calc` → PASS · `gate:pdg` → PASS |
 | 증거 | `web/data.py::E_COMPRESSIVE` (선언) · `docs/07-dataset.md` (원문 실측표) · `DEFECTS_LOG.md` (D-2026-0815-03 — 설계표가 폐기값을 싣고 있었다) |
 
 #### `req~contact-angle~1`
@@ -242,7 +223,7 @@
 |---|---|
 | 근거 | Fischbach & Weinberg 2023 (arXiv, OA) Table 2. 170 h 외삽 시 모델 2.53배 vs 논문 실측 1.79배로 갈린다. |
 | 판정식 | `J(t) = J₀·exp((t/τ)^m), m = 0.34–0.36` |
-| 검사 | `suite:test_calc` → **FAIL** · `gate:pdg` → **FAIL** |
+| 검사 | `suite:test_calc` → PASS · `gate:pdg` → PASS |
 | 증거 | `web/data.py::CREEP_J` (계수(원문 재확인 2026-08-15)) · `web/calc.py::CREEP_VALID_H` (상한 — data 에서 유도) · `docs/09-gap-closure-2026-08.md` (§2-2 원문 재정독) |
 
 > **정직한 한계**: 측정 응력은 4.8 MPa 이고 설계는 10 MPa 다. **선형 외삽이며, 비선형 개시 응력은 NOT FOUND.** 결과를 '하한'이라 부르던 것을 2026-08-15 에 철회했다(D-05).
@@ -255,7 +236,7 @@
 |---|---|
 | 근거 | M6 축력 상한 788.9 N, μ 0.4 에서 마찰력 315 N < 휠하중 490.5 N. 물리적으로 불가. |
 | 판정식 | `F_friction = μ·F_preload = 0.4 × 788.9 = 315 N < 490.5 N` |
-| 검사 | `suite:test_calc` → **FAIL** |
+| 검사 | `suite:test_calc` → PASS |
 | 증거 | `web/calc.py::BOLT` (선언) · `STATUS.md` (2026-08-13 볼트 체결 기반) |
 
 #### `req~bearing-allow-10~1`
@@ -266,7 +247,7 @@
 |---|---|
 | 근거 | 문헌값은 극한값·무클램프 핀·이중전단·정적 단조라 설계 허용치가 아니다. 크리프 상한과 같은 10 MPa 를 쓴다. |
 | 판정식 | `σ_bearing = F/(d·t) ≤ 10 MPa` |
-| 검사 | `suite:test_calc` → **FAIL** · `suite:test_parts` → PASS |
+| 검사 | `suite:test_calc` → PASS · `suite:test_parts` → PASS |
 | 증거 | `web/calc.py` (fastener() 구현) · `STATUS.md` (2026-08-13 — 문헌 지압강도 전량 기각) |
 
 #### `req~hole-compensation~1`
@@ -277,7 +258,7 @@
 |---|---|
 | 근거 | Zhu 2017 회귀 R² = 0.9908 |
 | 판정식 | `d_print = d_nominal + 0.1067 + 1.2·h_layer` |
-| 검사 | `suite:test_calc` → **FAIL** · `suite:test_parts` → PASS |
+| 검사 | `suite:test_calc` → PASS · `suite:test_parts` → PASS |
 | 증거 | `web/calc.py::HOLE_A` (계수) |
 
 #### `req~traction-cap~1`
@@ -360,7 +341,7 @@
 |---|---|
 | 근거 | 이 저장소가 반복해서 만든 결함 부류(E 오기 2회, 설계하중 4중 선언, 외삽상한 2중 선언). |
 | 판정식 | `PDG G1(선언 사이트 == 1) · G2(등가클래스 값 일치)` |
-| 검사 | `gate:pdg` → **FAIL** |
+| 검사 | `gate:pdg` → PASS |
 | 증거 | `web/pdg/gate.py` (게이트 구현) · `web/pdg/registry.json` (등가클래스 선언) · `PDG.md` (매 실행 재생성되는 보고서) |
 
 #### `req~prose-matches-code~1`
@@ -371,7 +352,7 @@
 |---|---|
 | 근거 | docs/05 §4 가 폐기 계수로 손계산을 실어 필요 단면을 12 % 과소평가(비보수)한 결함. |
 | 판정식 | `PDG G3(코드 폐기값) · G7(.py 산문) · G8(.md 문서 + fact 앵커)` |
-| 검사 | `gate:pdg` → **FAIL** · `gate:regen` → **FAIL** |
+| 검사 | `gate:pdg` → PASS · `gate:regen` → PASS |
 | 증거 | `web/pdg/detect.py` (산문 대조기) · `regen.py` (앵커 동기화) · `DEFECTS_LOG.md` (D-2026-0815-03) |
 
 #### `req~derived-cache-deterministic~1`
@@ -382,7 +363,7 @@
 |---|---|
 | 근거 | '이 문서는 진실원천이 아니라 유도 결과다'라는 주장의 유일한 증명이 재실행 일치다. |
 | 판정식 | `content_sha256(2회 전량 재유도) 일치` |
-| 검사 | `gate:pdg` → **FAIL** |
+| 검사 | `gate:pdg` → PASS |
 | 증거 | `web/pdg/gate.py` (--verify-determinism) · `DEFECTS_LOG.md` (D-2026-0815-06 — 자기참조로 실제로 깨졌었다) |
 
 #### `req~fea-cross-check~1`
@@ -393,7 +374,7 @@
 |---|---|
 | 근거 | 실물 시험이 영구 불가(req~physical-test~1)이므로, 충실도를 올릴 유일한 경로가 독립 해석이다. |
 | 판정식 | `Euler-Bernoulli 보 요소. 검증: 축력 PL/AE · 외팔보 PL³/3EI · 등분포 wL⁴/8EI · 단순지지 PL³/48EI, 5wL⁴/384EI · 양단고정 PL³/192EI · 원환 (π/4−2/π)PR³/EI` |
-| 검사 | `suite:test_fea` → **FAIL** |
+| 검사 | `suite:test_fea` → PASS |
 | 증거 | `web/fea.py` (해석기 (numpy 단일 의존)) · `web/test_fea.py` (해석해 대조 검증 43건) |
 
 > **정직한 한계**: 절점 변위는 **이산화 오차가 없다**(3차 형상함수) — 그래서 §1~§7 을 상대오차 1e-9 로 건다. 원환만 기하 근사라 n=32→256 에서 오차 0.78 → 0.01 % 로 수렴하는 것을 확인했다(해석해 계수 0.148778 재현). **한계**: 선형탄성·등방성·Euler-Bernoulli(전단변형 무시)·소변형. FDM PLA 는 이방성이므로 이 결과는 **등방 상한**이고 층방향 계수를 별도 적용해야 한다. 좌굴은 고유치 문제라 아직 미구현 — `calc.euler_buckling` 폐형식이 담당한다.
@@ -406,7 +387,7 @@
 |---|---|
 | 근거 | 접지각 40°는 실측 0건의 가정이고 스포크당 하중 전체가 여기 비례한다(req~contact-angle~1). 실물 시험이 영구 불가라 독립 해석이 유일한 경로다. |
 | 판정식 | `평면 프레임: 밴드 원환 보 + 스포크 방사 보 + 강체 허브. n_eff = P/\|최대 스포크 축력\|, 판정은 σ_max(밴드·스포크)` |
-| 검사 | `suite:test_wheel` → PASS · `suite:test_fea` → **FAIL** |
+| 검사 | `suite:test_wheel` → PASS · `suite:test_fea` → PASS |
 | 증거 | `web/wheel_fea.py` (모델 + 위상 스윕) · `web/fea.py` (해석기(해석해 검증 완료)) · `DEFECTS_LOG.md` (D-11 — 밴드가 지배 부재) |
 
 > **정직한 한계**: **결과가 가정을 뒤집었다.** 접지각 40° 가정은 n_eff ∝ 스포크수 를 함의하는데 FEA 는 n_eff 가 거의 안 오른다(12개 1.04 → 32개 1.39). 스포크 12개에서 가정이 스포크 하중을 29 %, 24개에서 123 % 과소평가한다. 그리고 **더 중요한 것**: 최악 위상에서 지배 부재는 스포크가 아니라 **밴드**다(D-11). 한계: 2D 평면(면외 미고려)·선형탄성·트레드 미포함(보수적)·허브 강체.
@@ -458,7 +439,7 @@
 |---|---|
 | 근거 | FDM 부재의 대표 파손 모드는 층간 분리다. 그런데 `calc.ILSS = 11.4` 는 2026-08-15 까지 **선언만 돼 있고 어떤 검사에도 쓰이지 않았다**(AST 확인: 이름 참조가 선언과 주석 문자열 2곳뿐). |
 | 판정식 | `τ_max = 1.5·V/A (직사각 포물선 분포) ≤ ILSS = 11.4 MPa (Reverte 2020, ASTM D2344)` |
-| 검사 | `suite:test_calc` → **FAIL** · `suite:test_wheel` → PASS |
+| 검사 | `suite:test_calc` → PASS · `suite:test_wheel` → PASS |
 | 증거 | `web/calc.py` (interlaminar()) · `web/wheel.py` (check_interlaminar) · `DEFECTS_LOG.md` (D-2026-0815-21) |
 
 > **정직한 한계**: **2.5D 원칙이 실제로 작동함이 수치로 확인됐다**: 층은 축 방향으로 쌓이고 수직·제동 하중은 휠 평면 안이라 층 안을 지난다. **선회 횡력만이 면외**이고 τ 0.87 MPa(최악판 1.17) 대 ILSS 11.4 로 SF 9.8~13. 파단에 면외 3040 N 이 필요한데 최악은 310.8 N 이다. **정밀화**: 세워 출력해 수직 최악하중 981 N 이 면외가 돼도 층간전단은 SF 3.10 으로 통과한다 — **2.5D 의 진짜 이점은 층간전단이 아니라 인장강도**다(upright/flat = 0.241, 4.16배 손실). ⚠️ ILSS 11.4 는 인필 100 % · 레이어 0.16 mm 실측이라 레이어를 두껍게 하면 유효하지 않다.
@@ -471,7 +452,7 @@
 |---|---|
 | 근거 | 보 요소는 단면을 한 점으로 본다. Kt 는 단면 안의 분포 문제라 연속체 요소가 있어야 보인다. |
 | 판정식 | `평면응력 CST + 요소별(EBE) 켤레기울기법. 검증: Kirsch 무한판 σ_θθ(a,90°) = 3σ · σ_rr 자유표면` |
-| 검사 | `suite:test_fea` → **FAIL** |
+| 검사 | `suite:test_fea` → PASS |
 | 증거 | `web/fea.py` (Plane · plate_with_hole · hoop_kt) · `web/test_fea.py` (§10 검증 10건) |
 
 > **정직한 한계**: **Kt = 3.0231 (오차 0.77 %)** 로 Kirsch 재현. σ_rr 는 자유표면 조건을 해석해와 대조해 **수렴**을 확인했다(22.8 → 8.2 % of σ) — CST 응력오차가 O(h) 라 고정 임계값 대신 수렴을 본다. **밀집 전역행렬을 버렸다**: DOF 33k 에서 8.8 GB 로 프로세스가 죽어(실측 exit 137) **요소별 CG** 로 바꿨다. 밀집해와 상대오차 4.4e-14 로 일치 확인. **한계**: 선형·소변형·접촉 없음 — 볼트로 채워진 구멍의 Kt 는 못 푼다(D-22 가 OPEN 인 이유).
@@ -484,7 +465,7 @@
 |---|---|
 | 근거 | parts.py 에서 kt 사용이 0건이다 — 전 부품이 순단면만 쓴다. |
 | 판정식 | `σ_peak = Kt_pin(d/W, e/D)·σ_br + Kt_open(d/W)·σ_bypass, 첨두는 YIELD_MIN=26.0 · 순단면은 CREEP.limit=10 에 댄다` |
-| 검사 | `suite:test_calc§구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)` → **FAIL** · `suite:test_fea§유한폭 띠판 + 구멍 — 무한판으로는 못 보던 것 (2026-08-15 신설, D-26)` → PASS · `suite:test_parts§9. 조향 너클 — 약축이 지배한다` → PASS · `gate:interfaces` → PASS |
+| 검사 | `suite:test_calc§구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)` → PASS · `suite:test_fea§유한폭 띠판 + 구멍 — 무한판으로는 못 보던 것 (2026-08-15 신설, D-26)` → PASS · `suite:test_parts§9. 조향 너클 — 약축이 지배한다` → PASS · `gate:interfaces` → PASS |
 | 증거 | `DEFECTS_LOG.md` (D-2026-0815-22) · `web/fea.py` (strip_with_hole() · verify_kt_fit()) · `web/calc.py` (kt_pin_hole() · hole_peak() · hole_peak_bound()) · `web/test_fea.py` (Heywood Kt_net = 2+(1−d/W)³ 대조 +1.6~1.9 % 보수) |
 
 > **정직한 한계**: D-22 는 *채워진 구멍은 Kt 가 낮아진다* 는 이유로 열어 뒀는데 **정반대였다**(D-26) — 하중전달 핀 구멍이 개방구멍의 **2.3배**다(Kt_net 5.94 vs 2.62, d/W 0.165). 접촉 해석도 필요 없었다: 코사인 지압분포라는 표준 선형 근사로 풀리고, **같은 메시가 Heywood 유한폭 해를 +1.6~1.9 % 보수로 재현**하는 것이 검증이다. 너클 킹핀 첨두 21.94 MPa / 파단 26.0 (SF 1.19). 볼트원 부품은 **단조성 상한**으로 닫았다 — e/D ≥ 3 계약 + 지압 ≤ 10 이면 첨두 ≤ 20.21 (SF 1.29). **남은 공백**: 지압·바이패스 첨두가 실제로 같은 자리인지는 조립 기하가 정해져야 안다(D-24) — 겹친다고 본 쪽이 보수적이라 SF 1.19 는 하한이다.
@@ -525,7 +506,7 @@
 |---|---|
 | 근거 | upright/flat 인장비: Reverte 2020 = 0.241 (47.8 → 11.5 MPa, 인필 100 %) / Eryildiz 2021 = 0.640 (인필 30 %) / Allum 2020 = 0.925. **3.9배 산포.** |
 | 판정식 | `k_dir = calc.K_DIR_PARA = 0.241 (bolt_axis == 'para')` |
-| 검사 | `suite:test_calc` → **FAIL** |
+| 검사 | `suite:test_calc` → PASS |
 | 증거 | `web/calc.py::K_DIR_PARA` (선언) · `docs/08-design-guide.md` (§4-C 충돌 등재(2026-08-15)) · `docs/07-dataset.md` (Reverte 원문값) |
 
 > **정직한 한계**: **이 값을 0.640 이나 0.925 로 '정정'하면 설계가 2.7~3.8배 비보수해진다.** 조건이 더 유리한 출처로 갈아타지 마라. 위험 수용 근거: 최악값을 썼으므로 방향이 안전하다. 다만 **0.241 은 인장 데이터에서 빌린 값이고 지압 실측이 아니다** — 코드가 그 사실을 화면에 고지한다. 인필 100 % vs 30 % 조건 차이가 산포의 일부만 설명한다.
@@ -578,7 +559,7 @@
 - **미해결 2건**: `req~tpu-tread-heat~1`, `req~lateral-overturn~1`
 - **영구 공백 1건**: `req~physical-test~1`
 
-검증 건수(현재 1733건)가 크다는 것이 '전부 검증됐다'를 뜻하지 않는다.
+검증 건수(현재 1828건)가 크다는 것이 '전부 검증됐다'를 뜻하지 않는다.
 위 미해결 항목은 **검사가 없어서 미해결인 것이 아니라, 근거가 될 데이터가 없어서**
 미해결이다. 그 구분을 이 문서가 유지한다.
 

@@ -1292,7 +1292,7 @@ def check_knuckle(W, F_brake, arm, height, thickness,
     peak_a = calc.hole_peak(W, 0.0, ab["hole"], height, thickness, e_axle)
     for nm, pk, extra in (("킹핀 구멍 첨두 (지압+바이패스)", peak_k,
                            f"지압 {pk_fmt(peak_k['sigma_pin'])} + 바이패스 "
-                           f"Kt {peak_k['kt_open']:.2f}×({sig_w:.2f} 약축 + "
+                           f"Kt {peak_k['kt_open_applied']:.2f}×({sig_w:.2f} 약축 + "
                            f"{sig_b_hole:.2f} 강축@구멍)"),
                           ("액슬 구멍 첨두 (지압)", peak_a,
                            f"Kt_pin {peak_a['kt_pin']:.2f} × 지압 "
