@@ -1,0 +1,15 @@
+{
+ "_note": "derived cache - regenerated every run; NOT a source of truth",
+ "artifacts": {
+  "out/npt_200_pla.stl": {
+   "bytes": 361684,
+   "generator": "web/wheel.py",
+   "sha256": "be4864c9fb82f7916506582f02b65d6d59770fd400444260ca3215b1966cd28e"
+  },
+  "out/npt_200_tread_tpu.stl": {
+   "bytes": 40084,
+   "generator": "web/wheel.py",
+   "sha256": "625e164cb90cc52abb213b31f1edf101b9602afde2a9743e2ed3f1a941471e1f"
+  }
+ }
+}

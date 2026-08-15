@@ -1,0 +1,286 @@
+{
+ "_note": "요구사항 추적 매트릭스의 **단일 진실원천**. VALIDATION.md 는 이 파일에서 생성되는 캐시다 — 손으로 고치지 마라. 생성: `python validation.py`",
+ "schema_version": 1,
+ "field_schema": {
+  "id": "req~<슬러그>~<개정>",
+  "statement": "요구를 **검증 가능한 문장**으로. '튼튼해야 한다' 금지, '490.5 N 에서 σ ≤ 10 MPa' 처럼.",
+  "basis": "그 요구가 어디서 나왔나 — 사용자 확정 / 문헌 / 유도",
+  "formula": "판정에 쓰는 식. 없으면 생략하지 말고 '식 없음(정성)' 이라고 적어라.",
+  "status": "verified | open | risk-accepted | permanent-gap",
+  "checks": "이 요구를 **재현하는** 검사 이름. validation_runs.json 의 키와 같아야 한다(G6 가 대조).",
+  "evidence": "[{ref: '경로::심볼', kind: '...'}]. 경로는 실재해야 한다(증거 파손 검사).",
+  "note": "정직한 한계·미검증 부분"
+ },
+
+ "checks": {
+  "suite:test_calc": "계산 엔진 검증 (단면·보·좌굴·Kt·크리프·기어·볼트)",
+  "suite:test_wheel": "메시·판·좌표변환·휠 생성기 검증",
+  "suite:test_parts": "부품 8종 · TPU 트레드 검증",
+  "gate:pdg": "설계 파라미터 의존그래프 게이트 G1~G8 (web/pdg/gate.py --strict)",
+  "gate:regen": "재생성 파이프라인 — 유도값 앵커 동기화 + 매니페스트 (regen.py --check)"
+ },
+
+ "requirements": [
+
+  {
+   "id": "req~design-load~1",
+   "statement": "휠 1개 설계하중은 490.5 N(= 50 kg × 9.81 m/s²)이며, 저장소 전체에서 선언은 정확히 한 곳이다.",
+   "basis": "사용자 확정 2026-07-27 (50 kg+ 사람 탑승)",
+   "formula": "P = m·g = 50.0 × 9.81 = 490.5 N",
+   "status": "verified",
+   "checks": ["gate:pdg"],
+   "evidence": [
+    {"ref": "web/calc.py::DESIGN_LOAD_N", "kind": "선언"},
+    {"ref": "web/pdg/registry.json", "kind": "등가클래스 design_load_n"},
+    {"ref": "DEFECTS_LOG.md", "kind": "D-2026-0815-01 — 이전에 4곳에 흩어져 있었다"}
+   ]
+  },
+
+  {
+   "id": "req~creep-stress-limit~1",
+   "statement": "모든 PLA 부재의 설계응력은 10 MPa 이하다.",
+   "basis": "25 °C / 15 MPa 에서 1.18–2.25 h 만에 크리프 파단한 실측(Waseem 2020, OA). 사용 시간이 수 시간이라 이 시간대가 정확히 위험구간이다.",
+   "formula": "σ_max ≤ data.CREEP['limit'] = 10 MPa",
+   "status": "verified",
+   "checks": ["suite:test_calc", "suite:test_parts"],
+   "evidence": [
+    {"ref": "web/data.py::CREEP", "kind": "선언"},
+    {"ref": "docs/03-pla-creep-fatigue.md", "kind": "문헌"},
+    {"ref": "docs/09-gap-closure-2026-08.md", "kind": "2026-08-15 재조사 §2-3"}
+   ],
+   "note": "이 상한을 **완화하면 안 된다.** 2026-08-15 조사에서 10 MPa 가 FDM PLA 의 손상가속 크리프 문턱에 걸쳐 있을 수 있다는 간접 증거가 나왔다(DEFECTS_LOG D-05, OPEN)."
+  },
+
+  {
+   "id": "req~spoke-weak-axis~1",
+   "statement": "스포크 편심 굽힘 응력은 **약축** 단면계수로 계산한다. σ_b = 3P/(w·t).",
+   "basis": "2026-08-13 결함 수정 — 강축 단면계수를 쓰고 있어 8.33배 과소평가했다",
+   "formula": "σ_b = M/S_min, S_min = w·t²/6 (약축)",
+   "status": "verified",
+   "checks": ["suite:test_wheel"],
+   "evidence": [
+    {"ref": "web/wheel.py", "kind": "구현"},
+    {"ref": "STATUS.md", "kind": "2026-08-13 휠 생성기 물리 정정"}
+   ]
+  },
+
+  {
+   "id": "req~buckling-compressive-E~1",
+   "statement": "좌굴 검토에는 **압축** 탄성계수 1370.2 MPa 를 쓴다(인장 2388.8 이 아니다).",
+   "basis": "좌굴은 압축 현상이다. Pastor-Artigues 2020 이 같은 논문 안에서 인장·압축을 따로 측정했고 1.9배 차이가 난다.",
+   "formula": "P_cr = π²·E_c·I/(K·L)², E_c = data.E_COMPRESSIVE",
+   "status": "verified",
+   "checks": ["suite:test_calc", "gate:pdg"],
+   "evidence": [
+    {"ref": "web/data.py::E_COMPRESSIVE", "kind": "선언"},
+    {"ref": "docs/07-dataset.md", "kind": "원문 실측표"},
+    {"ref": "DEFECTS_LOG.md", "kind": "D-2026-0815-03 — 설계표가 폐기값을 싣고 있었다"}
+   ]
+  },
+
+  {
+   "id": "req~contact-angle~1",
+   "statement": "스포크 하중분담을 정하는 접지각은 실측 근거가 없다. 최악의 경우(스포크 1개가 전량 부담)에도 σ ≤ 10 MPa 여야 한다.",
+   "basis": "접지각 40°는 **실측 0건**의 가정이다. 스포크당 하중 전체가 여기 비례한다.",
+   "formula": "최악판: P_spoke = P (n_eff = 1). wheel.py 의 size_for_worst 옵션",
+   "status": "open",
+   "checks": ["suite:test_wheel"],
+   "evidence": [
+    {"ref": "web/wheel.py", "kind": "size_for_worst 구현"},
+    {"ref": "STATUS.md", "kind": "문제표 — 최대 가정 리스크"}
+   ],
+   "note": "**이 프로젝트 최대의 미해결 가정이다.** 기본값(bottom, 40°)으로는 최악판에서 σ 17.5 MPa 로 무너진다. size_for_worst 를 켜면 두께 3.8 → 6.7 mm(12개 구성 +41 g). 해소 경로는 FEA 하중분담 실산출(웨이브 W2-F3)뿐이다 — 실물 시험은 불가."
+  },
+
+  {
+   "id": "req~creep-deflection~1",
+   "statement": "시간의존 처짐은 Kohlrausch 컴플라이언스로 산출하고, 24 h 를 넘겨 외삽하지 않는다.",
+   "basis": "Fischbach & Weinberg 2023 (arXiv, OA) Table 2. 170 h 외삽 시 모델 2.53배 vs 논문 실측 1.79배로 갈린다.",
+   "formula": "J(t) = J₀·exp((t/τ)^m), m = 0.34–0.36",
+   "status": "verified",
+   "checks": ["suite:test_calc", "gate:pdg"],
+   "evidence": [
+    {"ref": "web/data.py::CREEP_J", "kind": "계수(원문 재확인 2026-08-15)"},
+    {"ref": "web/calc.py::CREEP_VALID_H", "kind": "상한 — data 에서 유도"},
+    {"ref": "docs/09-gap-closure-2026-08.md", "kind": "§2-2 원문 재정독"}
+   ],
+   "note": "측정 응력은 4.8 MPa 이고 설계는 10 MPa 다. **선형 외삽이며, 비선형 개시 응력은 NOT FOUND.** 결과를 '하한'이라 부르던 것을 2026-08-15 에 철회했다(D-05)."
+  },
+
+  {
+   "id": "req~bolt-bearing-only~1",
+   "statement": "모든 볼트 조인트는 **지압형**이다. 마찰형(체결력으로 미끄럼 저항) 설계를 쓰지 않는다.",
+   "basis": "M6 축력 상한 788.9 N, μ 0.4 에서 마찰력 315 N < 휠하중 490.5 N. 물리적으로 불가.",
+   "formula": "F_friction = μ·F_preload = 0.4 × 788.9 = 315 N < 490.5 N",
+   "status": "verified",
+   "checks": ["suite:test_calc"],
+   "evidence": [
+    {"ref": "web/calc.py::BOLT", "kind": "선언"},
+    {"ref": "STATUS.md", "kind": "2026-08-13 볼트 체결 기반"}
+   ]
+  },
+
+  {
+   "id": "req~bearing-allow-10~1",
+   "statement": "PLA 볼트 지압 허용응력은 10 MPa 다. 문헌의 60–184 MPa 는 전부 기각한다.",
+   "basis": "문헌값은 극한값·무클램프 핀·이중전단·정적 단조라 설계 허용치가 아니다. 크리프 상한과 같은 10 MPa 를 쓴다.",
+   "formula": "σ_bearing = F/(d·t) ≤ 10 MPa",
+   "status": "verified",
+   "checks": ["suite:test_calc", "suite:test_parts"],
+   "evidence": [
+    {"ref": "web/calc.py", "kind": "fastener() 구현"},
+    {"ref": "STATUS.md", "kind": "2026-08-13 — 문헌 지압강도 전량 기각"}
+   ]
+  },
+
+  {
+   "id": "req~hole-compensation~1",
+   "statement": "구멍 지름은 Δ = 0.1067 + 1.2·(레이어높이) [mm] 만큼 키운다.",
+   "basis": "Zhu 2017 회귀 R² = 0.9908",
+   "formula": "d_print = d_nominal + 0.1067 + 1.2·h_layer",
+   "status": "verified",
+   "checks": ["suite:test_calc", "suite:test_parts"],
+   "evidence": [{"ref": "web/calc.py::HOLE_A", "kind": "계수"}]
+  },
+
+  {
+   "id": "req~d-cut-torque-cap~1",
+   "statement": "PLA D컷 축결합의 정하중 토크 상한은 8 mm 축에서 2.3 N·m 다. 이를 넘는 토크는 강재 부품을 구매해 받는다.",
+   "basis": "D컷 평면이 5.7 mm 뿐이라 두께를 키워도 지압이 초과한다 — 형상 한계다.",
+   "formula": "T_max = σ_allow · A_flat · r_eff",
+   "status": "verified",
+   "checks": ["suite:test_parts"],
+   "evidence": [
+    {"ref": "web/parts.py", "kind": "hub_coupler 모드 자동 판정"},
+    {"ref": "STATUS.md", "kind": "2026-08-14 부품 1"}
+   ],
+   "note": "사람 손힘 토크 20 N·m ≫ 2.3 이라 핸들 허브는 **강재 스템 구매가 강제**된다."
+  },
+
+  {
+   "id": "req~mesh-watertight~1",
+   "statement": "생성된 모든 STL 은 워터타이트다(모든 변이 정확히 두 삼각형에 공유).",
+   "basis": "비매니폴드 메시는 슬라이서가 임의로 고치며, 그 결과가 설계와 다르다.",
+   "formula": "식 없음(위상 검사) — 변별 인접 삼각형 수 == 2",
+   "status": "verified",
+   "checks": ["suite:test_wheel", "suite:test_parts"],
+   "evidence": [
+    {"ref": "web/mesh.py", "kind": "구현 + 검사"},
+    {"ref": "web/stlcheck.py", "kind": "독립 파서 재검증"}
+   ]
+  },
+
+  {
+   "id": "req~print-2p5d~1",
+   "statement": "모든 부품은 2D 단면의 Z 압출이다. 오버행 0, 서포트 불필요, 전 부품 flat 방향 출력.",
+   "basis": "사용자 확정 2026-08-13. 서포트 제거면은 치수·표면이 나빠지고 층간 결합이 약해진다.",
+   "formula": "식 없음(형상 규약)",
+   "status": "verified",
+   "checks": ["suite:test_parts"],
+   "evidence": [{"ref": "web/parts.py", "kind": "전 부품 구현"}]
+  },
+
+  {
+   "id": "req~wall-fits-thickness~1",
+   "statement": "벽 n겹이 부재 두께 안에 들어가야 한다(2·n·선폭 ≤ 두께). 아니면 슬라이서가 벽을 지워 실제 두께가 설계와 달라진다.",
+   "basis": "2026-08-13 출력 가능성 검사. 스포크 40개 구성(2.4 mm)이 실제로 걸린다.",
+   "formula": "2·n_wall·w_line ≤ t_member",
+   "status": "verified",
+   "checks": ["suite:test_wheel"],
+   "evidence": [{"ref": "web/wheel.py", "kind": "출력 가능성 검사"}]
+  },
+
+  {
+   "id": "req~tpu-tread-heat~1",
+   "statement": "TPU 트레드의 이력발열이 PLA 밴드로 전도돼 Tg 판정선(60 °C)을 넘지 않아야 한다.",
+   "basis": "에너지수지 모델. 4 m/s 주행에서 58–70 °C 로 산출돼 기본값에서 불허했다.",
+   "formula": "에너지수지: Q_gen(tanδ, f, ε) = Q_conv(h, ΔT)",
+   "status": "open",
+   "checks": ["suite:test_parts"],
+   "evidence": [
+    {"ref": "web/tpu.py", "kind": "발열 모델"},
+    {"ref": "docs/09-gap-closure-2026-08.md", "kind": "§4 tanδ 앵커 0.18–0.20"}
+   ],
+   "note": "2026-08-15 에 **첫 정량 앵커**(FDM TPU 격자 tanδ 0.18–0.20 @1 Hz)를 확보했다. 그러나 측정 주파수 0.1–10 Hz vs 실제 주행 수십 Hz 의 **불일치가 미해결**이고, 95A 경도 데이터는 여전히 0건이다. Goodrich flexometer(ASTM D623) TPU 데이터는 부재 확정."
+  },
+
+  {
+   "id": "req~brake-friction~1",
+   "statement": "제동 설계에 쓰는 TPU 미끄럼 마찰계수는 건조 0.24 / 습윤 0.13 이다.",
+   "basis": "검증 실측 Brăileanu 2023 (OA, FDM TPU 82A/93A vs C45 강, 건조) 운동마찰 0.17–0.33 범위 안.",
+   "formula": "a_brake = μ·g",
+   "status": "risk-accepted",
+   "checks": ["suite:test_parts"],
+   "evidence": [
+    {"ref": "web/tpu.py::MU_BRAKE_DRY", "kind": "선언"},
+    {"ref": "docs/09-gap-closure-2026-08.md", "kind": "§1 실측표"},
+    {"ref": "DEFECTS_LOG.md", "kind": "D-2026-0815-04 — 이전 μ=0.5 는 위험 방향으로 틀렸다"}
+   ],
+   "note": "**상대면이 다르다.** 확보한 실측은 TPU 대 강이고 실제는 실내 바닥(콘크리트·에폭시·목재·비닐)이다. 그 조합의 실측은 **여전히 0건**이며 가장 근접한 논문은 403 으로 접근 실패했다. 위험 수용 근거: 확보된 값이 프로젝트 코드값과 같은 범위라 최소한 낙관값은 아니다."
+  },
+
+  {
+   "id": "req~single-source-of-truth~1",
+   "statement": "어떤 설계 수치도 두 곳에서 선언되지 않는다. 파생값은 진실원천에서 유도한다.",
+   "basis": "이 저장소가 반복해서 만든 결함 부류(E 오기 2회, 설계하중 4중 선언, 외삽상한 2중 선언).",
+   "formula": "PDG G1(선언 사이트 == 1) · G2(등가클래스 값 일치)",
+   "status": "verified",
+   "checks": ["gate:pdg"],
+   "evidence": [
+    {"ref": "web/pdg/gate.py", "kind": "게이트 구현"},
+    {"ref": "web/pdg/registry.json", "kind": "등가클래스 선언"},
+    {"ref": "PDG.md", "kind": "매 실행 재생성되는 보고서"}
+   ]
+  },
+
+  {
+   "id": "req~prose-matches-code~1",
+   "statement": "문서·주석이 인용한 수치는 코드의 실제 값과 일치한다. 폐기된 값은 코드에도 문서에도 남지 않는다.",
+   "basis": "docs/05 §4 가 폐기 계수로 손계산을 실어 필요 단면을 12 % 과소평가(비보수)한 결함.",
+   "formula": "PDG G3(코드 폐기값) · G7(.py 산문) · G8(.md 문서 + fact 앵커)",
+   "status": "verified",
+   "checks": ["gate:pdg", "gate:regen"],
+   "evidence": [
+    {"ref": "web/pdg/detect.py", "kind": "산문 대조기"},
+    {"ref": "regen.py", "kind": "앵커 동기화"},
+    {"ref": "DEFECTS_LOG.md", "kind": "D-2026-0815-03"}
+   ]
+  },
+
+  {
+   "id": "req~derived-cache-deterministic~1",
+   "statement": "PDG.md · VALIDATION.md · outputs/*.json 은 캐시다. 지우고 재실행하면 같은 내용이 나온다.",
+   "basis": "'이 문서는 진실원천이 아니라 유도 결과다'라는 주장의 유일한 증명이 재실행 일치다.",
+   "formula": "content_sha256(2회 전량 재유도) 일치",
+   "status": "verified",
+   "checks": ["gate:pdg"],
+   "evidence": [
+    {"ref": "web/pdg/gate.py", "kind": "--verify-determinism"},
+    {"ref": "DEFECTS_LOG.md", "kind": "D-2026-0815-06 — 자기참조로 실제로 깨졌었다"}
+   ]
+  },
+
+  {
+   "id": "req~physical-test~1",
+   "statement": "50 kg 정하중 시제품 시험은 수행되지 않으며, 앞으로도 수행되지 않는다.",
+   "basis": "사용자 확정 2026-08-14: 실물 시험은 비용 때문에 불가능하다.",
+   "formula": "식 없음",
+   "status": "permanent-gap",
+   "checks": [],
+   "evidence": [{"ref": "HANDOFF.md", "kind": "§13-4 사용자 확정 제약"}],
+   "note": "**채울 수 없는 영구 공백이다.** 어떤 산출물도 이것을 대체한다고 주장하지 않는다. 이 저장소가 할 수 있는 최대치는 '문헌 + 계산 + (자체) FEA 로 근거를 대는 것'이며, 그것은 검증(validation)이 아니라 해석(analysis)이다. '시제품 시험하세요'를 다시 제안하지 마라 — 사용자는 이미 못 한다고 답했다."
+  },
+
+  {
+   "id": "req~fea-cross-check~1",
+   "statement": "폐형식으로 구한 응력·처짐을 독립 수치해석(FEA)으로 교차검증한다.",
+   "basis": "실물 시험이 영구 불가(req~physical-test~1)이므로, 충실도를 올릴 유일한 경로가 독립 해석이다.",
+   "formula": "선형탄성 유한요소. 검증은 해석해 대조(외팔보 처짐·구멍판 Kt·후프응력) 오차 < 2 %",
+   "status": "open",
+   "checks": [],
+   "evidence": [{"ref": "AUTONOMOUS_QUEUE.md", "kind": "웨이브 W2"}],
+   "note": "미구현. `sudo` 부재로 FreeCAD/CalculiX 설치가 불가능해 numpy + scipy.sparse 자체 구현으로 간다(자율결정 A1). **등방 선형탄성이므로 FDM 이방성은 별도 계수로 보정해야 하며, FEA 결과 자체가 상한이라는 점을 출력에 명기할 것.**"
+  }
+
+ ]
+}

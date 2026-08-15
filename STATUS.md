@@ -1,17 +1,30 @@
 # STATUS
 
-최종 갱신: 2026-08-14
+최종 갱신: 2026-08-15
 
-## 검증 현황 (이 줄이 항상 최신 — 아래 "했던 일"의 건수는 그 시점 기록이다)
+## 검증 현황
+
+> **아래 건수는 손으로 적는 값이 아니다.** `python regen.py` 가 스위트를 실제로 돌려
+> 그 결과로 앵커 안을 덮어쓰고, PDG 게이트 **G8-c** 가 매 실행 대조한다.
+> 손으로 고치면 게이트가 FAIL 한다 — 2026-08-13 에 이 건수가 코드와 문서 4곳에서
+> 갈렸던 결함의 재발방지다.
 
 | 스위트 | 건수 | 대상 |
 |---|---|---|
-| `web/test_calc.py` | **208** | 계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트) |
-| `web/test_wheel.py` | **240** | 메시·판·변환·휠 생성기 |
-| `web/test_parts.py` | **159** | 부품 8종 · TPU 트레드 |
-| **합계** | **607** | 전부 손계산·문헌표값·해석해·독립 STL 파서와 대조 |
+| `web/test_calc.py` | **<!-- pdg:fact tests.calc -->208<!-- /pdg -->** | 계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트) |
+| `web/test_wheel.py` | **<!-- pdg:fact tests.wheel -->240<!-- /pdg -->** | 메시·판·변환·휠 생성기 |
+| `web/test_parts.py` | **<!-- pdg:fact tests.parts -->159<!-- /pdg -->** | 부품 8종 · TPU 트레드 |
+| **합계** | **<!-- pdg:fact tests.total -->607<!-- /pdg -->** | 전부 손계산·문헌표값·해석해·독립 STL 파서와 대조 |
 
-재현: `cd web && PYTHONIOENCODING=utf-8 python test_calc.py` (3개 각각)
+| 설계 헌법값 | 값 | 진실원천 |
+|---|---|---|
+| 설계질량 / 휠 | **<!-- pdg:fact design.mass_kg -->50<!-- /pdg --> kg** | `web/calc.py::DESIGN_MASS_KG` |
+| 설계하중 / 휠 | **<!-- pdg:fact design.load_n -->490.5<!-- /pdg --> N** | `web/calc.py::DESIGN_LOAD_N` (= 질량 × 9.81) |
+| 설계응력 상한 | **<!-- pdg:fact pla.creep_limit -->10<!-- /pdg --> MPa** | `web/data.py::CREEP["limit"]` — 크리프 지배 |
+| PLA 인장 E | **<!-- pdg:fact pla.E_tensile -->2388.8<!-- /pdg --> MPa** | `web/data.py::E_TENSILE` |
+| PLA 압축 E | **<!-- pdg:fact pla.E_compressive -->1370.2<!-- /pdg --> MPa** | `web/data.py::E_COMPRESSIVE` — 좌굴용 |
+
+재현: `python regen.py` (검증 → 앵커 동기화 → 매니페스트 → 게이트 strict, 약 15초)
 
 ## 전체 목표
 

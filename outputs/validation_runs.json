@@ -1,0 +1,46 @@
+{
+ "gate:pdg": {
+  "desc": "설계 파라미터 의존그래프 게이트 G1~G8 (strict + 결정론)",
+  "exit": 0,
+  "result": "PASS",
+  "script": "web/pdg/gate.py",
+  "wall_ms": 5827
+ },
+ "gate:regen": {
+  "anchors_unknown": 0,
+  "anchors_updated": 0,
+  "artifacts_listed": 2,
+  "artifacts_present": 2,
+  "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
+  "result": "PASS",
+  "script": "regen.py",
+  "wall_ms": 8924
+ },
+ "suite:test_calc": {
+  "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
+  "exit": 0,
+  "failed": 0,
+  "passed": 208,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "wall_ms": 24
+ },
+ "suite:test_parts": {
+  "desc": "부품 8종 · TPU 트레드",
+  "exit": 0,
+  "failed": 0,
+  "passed": 159,
+  "result": "PASS",
+  "script": "web/test_parts.py",
+  "wall_ms": 1116
+ },
+ "suite:test_wheel": {
+  "desc": "메시·판·변환·휠 생성기",
+  "exit": 0,
+  "failed": 0,
+  "passed": 240,
+  "result": "PASS",
+  "script": "web/test_wheel.py",
+  "wall_ms": 7479
+ }
+}

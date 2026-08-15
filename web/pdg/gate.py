@@ -385,24 +385,6 @@ def gate(g, reg, baseline, strict=False, runs=None, doc=None, quotes=None, dochi
     counts["G5"] = len(over)
     detail["G5"] = {c: len(load[c]) for c in sorted(load)}
 
-    # ---- G6 : verified REQ 의 검사는 이번 런에서 실행됐다 -------------------
-    bad, g6d = 0, []
-    status = {r.get("id"): r.get("status") for r in doc.get("requirements", [])}
-    seen = set()
-    for rid, ck in req_edges(doc):
-        if status.get(rid) != "verified":
-            continue
-        ok, why = check_ran(runs, ck)
-        if ok or (rid, ck) in seen:
-            continue
-        seen.add((rid, ck))
-        bad += 1
-        g6d.append({"req": rid, "check": ck, "why": why})
-        F.append(Finding("G6", "", "outputs/validation_runs.json", 0, rid,
-                         "%s: %s" % (ck, why), "PASS/PASS*",
-                         "verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다"))
-    counts["G6"], detail["G6"] = bad, g6d
-
     # ---- G7 : .py 산문이 인용한 값 = 실제 값 --------------------------------
     quotes = quotes if quotes is not None else _detect.prose_quotes(g=g)
     for x in quotes:
@@ -421,6 +403,39 @@ def gate(g, reg, baseline, strict=False, runs=None, doc=None, quotes=None, dochi
     counts["G8"] = len(dochits)
     detail["G8"] = [{"file": x.file, "line": x.line, "kind": x.kind, "ref": x.ref,
                      "quoted": x.quoted, "actual": x.actual} for x in dochits]
+
+    # ---- G6 : verified REQ 의 검사는 이번 런에서 실행됐다 -------------------
+    # **G6 을 마지막에 두는 이유(순환 차단)**: `gate:pdg` 자신이 여러 REQ 의 검사다.
+    # 그것을 실행기록 파일에서 읽으면 "게이트가 자기 판정을 기다리는" 순환이 된다
+    # (실제로 첫 도입 때 자기충족 FAIL 이 났다). 그래서 **G6 을 뺀 나머지 게이트의
+    # 결과로 이 런의 `gate:pdg` 판정을 먼저 확정**하고, G6 은 그것을 입력으로 쓴다.
+    # 자기충족이 아니다 — G1~G5·G7·G8 중 하나라도 깨지면 self_pass 가 False 가 되고
+    # G6 이 그 사실을 REQ 쪽에서 다시 잡는다.
+    _non_g6 = [gid for gid in GATE_IDS if gid != "G6"]
+    self_pass = all((counts.get(gid, 0) == 0) if strict
+                    else (counts.get(gid, 0) <= int(baseline.get(gid, 0)))
+                    for gid in _non_g6)
+    runs = dict(runs)
+    runs.setdefault("gate:pdg", {
+        "desc": "이 런의 자기판정 (G6 제외 전 게이트)",
+        "result": "PASS" if self_pass else "FAIL", "self_recorded": True})
+
+    bad, g6d = 0, []
+    status = {r.get("id"): r.get("status") for r in doc.get("requirements", [])}
+    seen = set()
+    for rid, ck in req_edges(doc):
+        if status.get(rid) != "verified":
+            continue
+        ok, why = check_ran(runs, ck)
+        if ok or (rid, ck) in seen:
+            continue
+        seen.add((rid, ck))
+        bad += 1
+        g6d.append({"req": rid, "check": ck, "why": why})
+        F.append(Finding("G6", "", "outputs/validation_runs.json", 0, rid,
+                         "%s: %s" % (ck, why), "PASS/PASS*",
+                         "verified REQ 가 **이번 런에서 판정되지 않은** 검사에 매달려 있다"))
+    counts["G6"], detail["G6"] = bad, g6d
 
     # ---- 래칫 판정 -----------------------------------------------------------
     verdict, fail = {}, False

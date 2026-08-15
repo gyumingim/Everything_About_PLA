@@ -1,0 +1,274 @@
+"""재생성 파이프라인 — 검증 실행 → 유도값 앵커 동기화 → 매니페스트 → 게이트.
+
+    python regen.py              # 전 단계 실행 후 게이트 strict
+    python regen.py --check      # **아무것도 쓰지 않고** 검사만 (CI/사전점검)
+    python regen.py --skip-tests # 검증 스위트 생략(직전 기록 재사용) — 앵커·게이트만
+
+왜 이 파일이 있는가
+-------------------
+이 저장소가 반복해서 만든 결함은 **"값을 고쳤는데 그것을 인용한 산문을 안 고친다"** 이다.
+검증 건수가 코드와 문서 4곳에서 갈렸고(2026-08-13), `docs/05 §4` 는 폐기된 탄성계수로
+손계산을 실은 채 남아 있었다. 사람이 손으로 동기화하는 한 이 부류는 반드시 재발한다.
+
+그래서 산문의 숫자를 **앵커**로 만든다:
+
+    검증 <!-- pdg:fact tests.total -->607<!-- /pdg -->건 통과
+
+`regen.py` 가 실행 기록에서 값을 유도해 앵커 안을 **덮어쓰고**, PDG 게이트 G8-c 가
+매 실행 앵커와 유도값을 대조한다. 사람이 앵커 밖에서 숫자를 고치면 게이트가 잡는다.
+
+무엇이 진실원천인가
+-------------------
+- 검증 건수의 진실원천은 **실제 실행**이다(정적 AST 계수가 아니다). 스위트가 루프로
+  케이스를 생성하는 곳이 있어(휠 675구성 쓸기) 정적 계수는 실행 결과와 갈린다.
+- 설계 상수의 진실원천은 **코드**다. `web/pdg/scan.py` 가 임포트 없이 AST 로 읽는다.
+- `outputs/*.json` · `PDG.md` · `VALIDATION.md` 는 **전부 캐시다.** 지우고 재실행하면
+  같은 것이 나와야 하고, `gate.py --verify-determinism` 이 그것을 해시로 증명한다.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+WEB = os.path.join(ROOT, "web")
+OUT = os.path.join(ROOT, "outputs")
+PDG = os.path.join(WEB, "pdg")
+sys.path.insert(0, PDG)
+
+import scan as _scan          # noqa: E402  (경로 삽입 후여야 한다)
+import gate as _gate          # noqa: E402
+
+# 검증 스위트. key 는 requirements.json 의 `checks` 이름과 같아야 한다(G6 가 대조한다).
+SUITES = [
+    ("suite:test_calc",  "test_calc.py",  "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)"),
+    ("suite:test_wheel", "test_wheel.py", "메시·판·변환·휠 생성기"),
+    ("suite:test_parts", "test_parts.py", "부품 8종 · TPU 트레드"),
+]
+SUITE_TIMEOUT_S = 1800
+
+# 스위트가 마지막에 찍는 줄: "결과:  통과 208  실패 0"
+_RESULT_RE = re.compile(r"통과\s+(\d+)\s+실패\s+(\d+)")
+
+_FACT_RE = re.compile(
+    r"(<!--\s*pdg:fact\s+([A-Za-z0-9_.:-]+)\s*-->)(.*?)(<!--\s*/pdg\s*-->)", re.S)
+
+
+def say(msg=""):
+    _scan.say(msg)
+
+
+# ------------------------------------------------------------------ 1. 검증
+def run_suites():
+    """스위트를 실제로 돌려 판정을 기록한다 -> outputs/validation_runs.json 형식.
+
+    **정지·크래시·스킵은 전부 '미실행'으로 기록한다.** 통과로 떨어지면 G6 가
+    '근거 없는 verified' 를 통과시키게 된다."""
+    runs = {}
+    for key, fname, desc in SUITES:
+        t0 = time.time()
+        rec = {"desc": desc, "script": "web/" + fname}
+        try:
+            p = subprocess.run(
+                [sys.executable, fname], cwd=WEB, capture_output=True, timeout=SUITE_TIMEOUT_S,
+                env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+            out = p.stdout.decode("utf-8", "replace")
+            m = None
+            for line in out.splitlines():
+                mm = _RESULT_RE.search(line)
+                if mm:
+                    m = mm
+            rec["exit"] = p.returncode
+            if m:
+                rec["passed"], rec["failed"] = int(m.group(1)), int(m.group(2))
+            else:
+                rec["passed"] = rec["failed"] = None
+                rec["note"] = "결과 줄을 못 찾았다 — 스위트가 형식을 바꿨거나 중간에 죽었다"
+            rec["result"] = "PASS" if (p.returncode == 0 and rec.get("failed") == 0) else "FAIL"
+            if p.returncode != 0 and not out.strip():
+                rec["stderr_tail"] = p.stderr.decode("utf-8", "replace")[-400:]
+        except subprocess.TimeoutExpired:
+            rec.update(result="TIMEOUT", timed_out=True, timeout_s=SUITE_TIMEOUT_S)
+        except OSError as ex:
+            rec.update(result="ERROR", note="%s: %s" % (type(ex).__name__, ex))
+        rec["wall_ms"] = int((time.time() - t0) * 1000)
+        runs[key] = rec
+        say("  %-18s %-8s 통과 %-5s 실패 %-4s %5.1fs"
+            % (key, rec.get("result"), rec.get("passed"), rec.get("failed"),
+               rec["wall_ms"] / 1000.0))
+    return runs
+
+
+# ------------------------------------------- 2. 유도값 앵커 동기화 (G8-c 의 짝)
+def sync_anchors(facts, write=True):
+    """`<!-- pdg:fact NAME -->값<!-- /pdg -->` 안을 유도값으로 덮어쓴다.
+
+    반환: (갱신목록, 출처없음목록). 출처가 없는 앵커는 **건드리지 않는다** —
+    조용히 지우면 문서가 근거 없이 깨끗해 보이고, 게이트가 그것을 위반으로 잡아야 한다."""
+    changed, unknown = [], []
+    for path in _scan.doc_files():
+        try:
+            with open(path, encoding="utf-8") as f:
+                src = f.read()
+        except OSError:
+            continue
+        rel = os.path.relpath(path, ROOT).replace("\\", "/")
+        hits = []
+
+        def _sub(m):
+            open_t, name, cur, close_t = m.groups()
+            if name not in facts or facts[name][0] is None:
+                unknown.append((rel, name))
+                return m.group(0)
+            want = facts[name][0]
+            if cur.strip() != want:
+                hits.append((name, cur.strip(), want))
+            return open_t + want + close_t
+
+        new = _FACT_RE.sub(_sub, src)
+        if hits:
+            changed.extend((rel,) + h for h in hits)
+        if write and new != src:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(new)
+    return changed, unknown
+
+
+# --------------------------------------------------------------- 3. 매니페스트
+# 매니페스트에 올리는 산출물. **생성기를 같이 적는다** — 파일만 적으면 "이 STL 을
+# 무엇이 만들었나"를 사람이 기억해야 하고, 그 기억이 스테일해지는 것이 스테일 산출물의
+# 근본 원인이다.
+ARTIFACTS = [
+    ("out/npt_200_pla.stl",       "web/wheel.py"),
+    ("out/npt_200_tread_tpu.stl", "web/wheel.py"),
+]
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def build_manifest():
+    arts = {}
+    for rel, gen in ARTIFACTS:
+        p = os.path.join(ROOT, rel)
+        if os.path.exists(p):
+            arts[rel] = {"sha256": sha256_file(p), "bytes": os.path.getsize(p),
+                         "generator": gen}
+        else:
+            arts[rel] = {"missing": True, "generator": gen}
+    return {"_note": "derived cache - regenerated every run; NOT a source of truth",
+            "artifacts": arts}
+
+
+# ====================================================================== main
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="재생성 파이프라인")
+    ap.add_argument("--check", action="store_true",
+                    help="아무것도 쓰지 않고 검사만 한다(CI). 앵커가 어긋나면 exit 1")
+    ap.add_argument("--skip-tests", action="store_true",
+                    help="검증 스위트를 돌리지 않고 직전 기록을 재사용한다")
+    a = ap.parse_args(argv)
+    write = not a.check
+    t0 = time.time()
+    os.makedirs(OUT, exist_ok=True)
+
+    say("=" * 78)
+    say("[1/5] 검증 스위트")
+    if a.skip_tests:
+        runs = _scan.load_runs()
+        say("  건너뜀 — 직전 기록 %d건 재사용" % len(runs))
+    else:
+        runs = run_suites()
+        if write:
+            with open(os.path.join(OUT, "validation_runs.json"), "w",
+                      encoding="utf-8", newline="\n") as f:
+                json.dump(runs, f, ensure_ascii=False, indent=1, sort_keys=True)
+
+    say("[2/5] 유도값 앵커 동기화")
+    g = _scan.scan()
+    reg = _scan.load_registry()
+    facts = _gate.derive_facts(g, reg, runs)
+    changed, unknown = sync_anchors(facts, write=write)
+    for rel, name, was, now in changed:
+        say("  %-34s %-18s %s -> %s" % (rel, name, was, now))
+    for rel, name in unknown:
+        say("  ⚠️ %s: 앵커 '%s' 의 출처가 없다 (registry.facts 에 등재하라)" % (rel, name))
+    if not changed and not unknown:
+        say("  앵커 전부 최신 (%d개 fact)" % len(facts))
+
+    say("[3/5] 산출물 매니페스트")
+    man = build_manifest()
+    n_ok = sum(1 for v in man["artifacts"].values() if not v.get("missing"))
+    say("  등재 %d / 실재 %d" % (len(man["artifacts"]), n_ok))
+    for rel, v in sorted(man["artifacts"].items()):
+        if v.get("missing"):
+            say("  ⚠️ 없음: %s (생성기 %s)" % (rel, v["generator"]))
+    if write:
+        with open(os.path.join(OUT, "manifest.json"), "w",
+                  encoding="utf-8", newline="\n") as f:
+            json.dump(man, f, ensure_ascii=False, indent=1, sort_keys=True)
+
+    say("[4/5] PDG 게이트 (strict + 결정론)")
+    # 이 파이프라인 자신의 판정을 **게이트보다 먼저** 기록한다 — `gate:regen` 은
+    # req~prose-matches-code~1 의 검사이고, 기록이 없으면 G6 이 정당하게 FAIL 한다.
+    # (`gate:pdg` 의 자기참조는 gate.py 안에서 G6 을 마지막에 두는 방식으로 끊었다.)
+    runs["gate:regen"] = {
+        "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
+        "script": "regen.py",
+        "result": "PASS" if not unknown and n_ok == len(man["artifacts"]) else "FAIL",
+        "anchors_updated": len(changed), "anchors_unknown": len(unknown),
+        "artifacts_present": n_ok, "artifacts_listed": len(man["artifacts"]),
+        "wall_ms": int((time.time() - t0) * 1000),
+    }
+    if write:
+        with open(os.path.join(OUT, "validation_runs.json"), "w",
+                  encoding="utf-8", newline="\n") as f:
+            json.dump(runs, f, ensure_ascii=False, indent=1, sort_keys=True)
+
+    t_g = time.time()
+    rc = _gate.main(["--strict", "--verify-determinism", "--quiet"])
+    runs["gate:pdg"] = {
+        "desc": "설계 파라미터 의존그래프 게이트 G1~G8 (strict + 결정론)",
+        "script": "web/pdg/gate.py", "exit": rc,
+        "result": "PASS" if rc == 0 else "FAIL",
+        "wall_ms": int((time.time() - t_g) * 1000),
+    }
+    if write:
+        with open(os.path.join(OUT, "validation_runs.json"), "w",
+                  encoding="utf-8", newline="\n") as f:
+            json.dump(runs, f, ensure_ascii=False, indent=1, sort_keys=True)
+
+    say("[5/5] 요구사항 추적 매트릭스")
+    import validation as _val                       # noqa: E402 — 경로 삽입 후
+    rc_val = _val.main(["--strict", "--quiet"])
+    say("  VALIDATION.md 재생성 · 감사 exit %d" % rc_val)
+
+    say("-" * 78)
+    bad_suites = [k for k, v in runs.items() if v.get("result") != "PASS"]
+    total = sum(v.get("passed") or 0 for v in runs.values() if isinstance(v.get("passed"), int))
+    say("검증 %d건 · 실패 검사 %d · 앵커 갱신 %d · 앵커 출처없음 %d · 게이트 exit %d · REQ 감사 exit %d"
+        % (total, len(bad_suites), len(changed), len(unknown), rc, rc_val))
+    say("총 %.1fs · 모드=%s" % (time.time() - t0, "check(무기록)" if a.check else "regen"))
+    say("=" * 78)
+
+    if bad_suites or unknown or rc != 0 or rc_val != 0:
+        return 1
+    if a.check and changed:
+        say("⚠️ --check 인데 앵커가 어긋나 있다. `python regen.py` 로 동기화하라.")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
