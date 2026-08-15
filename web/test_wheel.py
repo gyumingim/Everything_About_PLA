@@ -16,6 +16,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 import calc
 import mesh as M
 import wheel
+import data
 from stlcheck import parse_stl, stl_manifold, stl_normals_ok, stl_volume
 
 PASS, FAIL = 0, 0
@@ -439,8 +440,12 @@ chk("최악판 하중 = 전량", w8b["load"]["per_spoke_worst"], 490.5, 1e-9, "N
 for od8 in (200, 400, 610):
     s8 = wheel.derive(od=od8, width=40, bore=20, spokes=24, load=490.5)
     d8 = s8["dims"]
-    chk(f"od{od8}: 전단밴드 = 외경의 3.0 %", d8["band_t"], od8 * 0.030, 0.05, "mm",
-        "실측 4사례 2.9–3.6 % 수렴")
+    # 2026-08-15: 밴드는 이제 **문헌 비율과 구조 요구의 큰 쪽**이다(D-11).
+    # σ ∝ P/(n·w·r) 라 소구경일수록 구조 요구가 문헌 비율을 넘어선다.
+    yes(f"od{od8}: 전단밴드 ≥ 외경의 3.0 % (문헌 하한)",
+        d8["band_t"] >= od8 * 0.030 - 0.05, "실측 4사례 2.9–3.6 % 수렴")
+    yes(f"od{od8}: 전단밴드가 굽힘 검사를 통과한다", s8["check_band"]["pass"],
+        "단순지지 상한 기준")
     chk(f"od{od8}: 허브 외경 = 외경의 55 %", d8["r_hub"] * 2 / od8, 0.55, 0.02, "",
         "실측 0.625–0.642 + 특허 자유경간 15–25 %")
     span8 = d8["spoke_len"] / od8
@@ -919,8 +924,38 @@ yes("최악/최선 위상 응력비 > 2", _sw["sigma_ratio"] > 2.0, "구르면 �
 # derive() 가 밴드 검사를 실제로 싣는가
 _d = wheel.derive(od=200.0, width=40.0, bore=20.0, spokes=12)
 yes("derive 가 check_band 를 낸다", "check_band" in _d, "회귀 방지")
-yes("기본 제원이 밴드 불합격을 보고한다", _d["check_band"]["verdict"] == "bad",
-    "숨기지 않는다")
+yes("기본 제원이 이제 밴드 검사를 통과한다", _d["check_band"]["pass"],
+    "band_t 자동 사이징(2026-08-15)")
+# **발견 자체를 고정한다**: 옛 문헌 비율(3.0 % = 6.0 mm)로는 불합격이었다.
+# 이 검사가 깨지면 누군가 밴드 사이징을 되돌린 것이다.
+_old = wheel.check_band(band_t=6.0, width=40.0, r_band_mid=95.0, spokes=12,
+                        load=calc.DESIGN_LOAD_N)
+yes("옛 3 % 밴드(6.0 mm)는 확정 불합격이었다", _old["verdict"] == "bad",
+    "D-11 — 회귀 감시")
+chk("옛 3 % 밴드 양단고정 응력", _old["sigma_fixfix"], 12.7075, 1e-3, "MPa",
+    "허용 10 MPa 초과")
+# 물리와 문헌이 만나는 지점 — ⌀600 에서 구조 요구가 문헌 3.0 % 와 일치한다.
+# 문헌 규칙이 나온 지름(⌀554~610)에서 두 독립 경로가 겹친다.
+_d600 = wheel.derive(od=600.0, width=40.0, bore=20.0, spokes=12)
+chk("⌀600 구조 요구 = 문헌 3.0 %", _d600["dims"]["band_t"] / 600.0, 0.030, 0.002, "",
+    "문헌 유래 지름에서 물리와 일치")
+_d200 = wheel.derive(od=200.0, width=40.0, bore=20.0, spokes=12)
+yes("⌀200 은 문헌 비율보다 두꺼워야 한다",
+    _d200["dims"]["band_t"] / 200.0 > 0.030 * 1.3, "소구경일수록 나쁘다")
+
+# **자동 사이징 결과를 FEA 로 교차검증한다.** 폐형식이 통과시킨 밴드가 실제 구조에서도
+# 안전한가 — 이것이 "상한 기준으로 잡았다"는 주장의 증명이다.
+for _n in (12, 24):
+    _dd = wheel.derive(od=200.0, width=40.0, bore=20.0, spokes=_n)
+    _sw = WF.worst_phase(n_phase=13, seg=8, spokes=_n,
+                         spoke_t=_dd["dims"]["spoke_t"],
+                         band_t=_dd["dims"]["band_t"], **_g)
+    _gov = _sw["worst"]["sigma_gov"]
+    yes(f"n={_n}: 자동 사이징 밴드가 FEA 최악위상에서도 허용 안",
+        _gov <= data.CREEP["limit"], f"FEA {_gov:.2f} MPa")
+    yes(f"n={_n}: 폐형식 상한이 FEA 를 감싼다",
+        _dd["check_band"]["sigma_simple"] >= _gov,
+        "상한 기준 사이징의 정당성")
 for _bad, _why in (((0.0, 40.0, 95.0, 12, 490.5), "밴드 두께 0"),
                    ((6.0, 40.0, 95.0, 2, 490.5), "스포크 2개"),
                    ((6.0, 40.0, 95.0, 12, 0.0), "하중 0")):

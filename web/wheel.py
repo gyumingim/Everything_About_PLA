@@ -194,10 +194,22 @@ def derive(od: float, width: float, bore: float, spokes: int,
     # ── 전단밴드 — 하중을 여러 스포크로 퍼뜨리는 링 ──────────────────────
     # 독립 4사례가 2.9–3.6 % 로 수렴한다 (2026-08-13 조사)
     if band_t is None:
-        band_t = round(od * 0.030, 1)
-        note("band_t", band_t, "외경의 3.0 %",
-             "실측 4사례 수렴 2.9–3.6 % (금호 17/554, 트레드밴드 12.5/431, "
-             "스케일업 33/1016, 휠체어 22/610) — ⚠️ 서브에이전트 조사, 원문 미검증")
+        lit_t = round(od * 0.030, 1)                     # 문헌 비율 (하한으로 쓴다)
+        need_t = _size_band(width, r_out, tread_t, spokes, load)
+        band_t = max(lit_t, need_t)
+        if need_t > lit_t:
+            note("band_t", band_t,
+                 f"**구조 요구**가 문헌 비율을 넘는다 — 굽힘 검사가 요구하는 "
+                 f"{need_t:.1f} mm 를 채택(문헌 3.0 % = {lit_t:.1f} mm)",
+                 "접지가 스포크 사이일 때 밴드가 인접 스포크를 잇는 보가 된다. "
+                 "σ ∝ P·span/(w·t²) 이고 span ∝ r/n 이라 **작은 휠일수록 나쁘다** — "
+                 "문헌 3.0 % 는 ⌀554~610 실물에서 나온 값이라 소구경에 그대로 못 쓴다. "
+                 "DEFECTS_LOG D-2026-0815-11 · 판정은 단순지지 상한 기준")
+        else:
+            note("band_t", band_t,
+                 "외경의 3.0 %% (구조 요구 %.1f mm 를 이미 충족)" % need_t,
+                 "실측 4사례 수렴 2.9–3.6 % (금호 17/554, 트레드밴드 12.5/431, "
+                 "스케일업 33/1016, 휠체어 22/610) — ⚠️ 서브에이전트 조사, 원문 미검증")
 
     # ── 허브 — 축 주위 살 ────────────────────────────────────────────────
     # 실측 허브비 hub_od/od: 금호 355.6/554 = 0.642, 섬유강화 250/400 = 0.625
@@ -342,6 +354,44 @@ def _size_spoke(p: float, length: float, width: float, mode: str,
         else:
             lo = mid
         if hi - lo < 0.01:
+            break
+    return round(math.ceil(hi * 10) / 10, 1)
+
+
+def _size_band(width: float, r_out: float, tread_t: float, spokes: int,
+               load: float, lo: float = 0.5, hi: float = 60.0) -> float:
+    """밴드 굽힘 검사를 통과하는 **최소 두께**를 이분법으로 찾는다. 0.1 mm 로 올림.
+
+    판정 기준은 **단순지지 상한**(`σ_hi = (P·L/4)·c/I ≤ 허용`)이다.
+
+    왜 상한 기준인가
+    ----------------
+    스포크가 밴드를 얼마나 회전구속하는지는 제원마다 다르고, FEA 로 재보니 구속계수
+    `k = σ_FEA/σ_lo` 가 **0.95 ~ 1.70** 으로 흔들린다(`DEFECTS_LOG` D-11). 하한(양단고정)
+    기준으로 잡으면 k 가 큰 제원에서 그대로 초과한다. 상한 기준으로 잡으면
+    `σ_hi = 2·σ_lo` 이고 `σ_FEA ≤ 1.70·σ_lo = 0.85·σ_hi` 이므로 **어떤 제원에서도
+    실제 응력이 허용치의 85 % 이하**임이 보장된다. 사람이 타는 부재라 이쪽을 택한다.
+
+    두께가 커지면 스팬도 준다(`r_band_mid = r_out − tread − t/2`)는 결합이 있어
+    닫힌 해가 3차식이 된다 — 이분법이 더 짧고 틀릴 여지가 없다.
+    """
+    allow = data.CREEP["limit"]
+
+    def ok(t):
+        rmid = r_out - tread_t - t / 2.0
+        if rmid <= 0:
+            return False
+        return check_band(t, width, rmid, spokes, load)["sigma_simple"] <= allow
+
+    if not ok(hi):
+        return hi
+    for _ in range(80):
+        mid = (lo + hi) / 2.0
+        if ok(mid):
+            hi = mid
+        else:
+            lo = mid
+        if hi - lo < 0.005:
             break
     return round(math.ceil(hi * 10) / 10, 1)
 
