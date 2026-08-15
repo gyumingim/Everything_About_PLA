@@ -1145,6 +1145,47 @@ yes("세워 출력해도 층간전단만은 통과한다", _upright["pass"],
 yes("인장 감쇄가 훨씬 큰 위험이다", calc.K_DIR_PARA < 0.3,
     f"upright/flat = {calc.K_DIR_PARA} — 4.16배 손실")
 
+head("§포락 검사가 무엇을 실제로 보는가 (2026-08-16, D-34)")
+# 옛 판정은 max(폐형식) >= max(FEA) 였다. FEA 는 전 구성에서 밴드가 지배하므로
+# 그 비교는 밴드 대 밴드가 되고 **스포크 예측은 어디에도 안 나타난다** —
+# D-33 의 n_eff 오류가 이 게이트를 통과한 이유다.
+_vs = wheel_fea.verify_closed_form(
+    wheel.derive(od=200.0, width=40.0, bore=20.0, spokes=24, load=490.5),
+    n_phase=9, seg=8)
+yes("스포크를 **따로** 비교한다", "envelops_spoke" in _vs,
+    f"폐형식 {_vs['closed_form_spoke']:.2f} vs FEA {_vs['fea_spoke']:.2f}")
+yes("밴드를 **따로** 비교한다", "envelops_band" in _vs,
+    f"폐형식 {_vs['closed_form_band']:.2f} vs FEA {_vs['fea_band']:.2f}")
+yes("둘 다 감싼다", _vs["envelops_spoke"] and _vs["envelops_band"], _vs["why"])
+yes("전체 판정 = 두 성분의 논리곱",
+    _vs["envelops"] == (_vs["envelops_spoke"] and _vs["envelops_band"]),
+    "하나라도 미달이면 FAIL")
+yes("스포크·밴드의 최악 위상이 서로 다르다",
+    abs(_vs["phase_spoke"] - _vs["phase_band"]) > 1e-9,
+    f"스포크 {_vs['phase_spoke']:.2f} · 밴드 {_vs['phase_band']:.2f} — "
+    f"한 위상만 보면 둘 중 하나를 반드시 놓친다")
+yes("스포크 폐형식의 보수도가 숫자로 나온다", _vs["ratio_spoke"] > 2.0,
+    f"{_vs['ratio_spoke']:.2f}배 — 밴드 뒤에 가려 안 보이던 값(D-34)")
+yes("worst_phase 가 n_eff_min 을 직접 낸다",
+    "n_eff_min" in wheel_fea.worst_phase(
+        n_phase=3, seg=6, od=200.0, width=40.0, bore=20.0, spokes=12,
+        spoke_t=5.0, band_t=9.0, load=981.0),
+    "worst['n_eff'] 는 가장 안전한 위상의 값이다(D-33)")
+
+# 허브 살 하한이 특허 상한을 조용히 넘기지 않는가 (D-34 ②)
+_big = wheel.derive(od=150.0, width=40.0, bore=70.0, spokes=8, load=490.5)
+yes("살 하한이 허브비를 덮으면 경고한다",
+    any("하한이 허브비를 덮었다" in w for w in _big["geometry_warn"]),
+    f"허브 {100 * 2 * _big['dims']['r_hub'] / 150.0:.1f} % (요청 45 %)")
+yes("특허 상한 초과도 따로 경고한다",
+    any("상한 50 % 를 넘는다" in w for w in _big["geometry_warn"]),
+    "계약 검사는 조립 단계 — 생성 시점에 알아야 고친다")
+yes("정상 제원에서는 그 경고가 없다",
+    not any("하한이 허브비를 덮었다" in w
+            for w in wheel.derive(od=200.0, width=40.0, bore=20.0,
+                                  spokes=12, load=490.5)["geometry_warn"]),
+    "거짓 경고 없음")
+
 sections.dump("test_wheel")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

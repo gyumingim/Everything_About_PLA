@@ -78,7 +78,18 @@ def _specs():
     _w = W.derive(od=200.0, width=40.0, bore=20.0, spokes=12)["dims"]
     hub_in, hub_out = _w["r_bore"] * 2, _w["r_hub"] * 2
     win5 = IF.bcd_window(hub_in, hub_out, "M5")
-    bcd = round(win5["mid"], 0) if win5["feasible"] else None
+    if not win5["feasible"]:
+        # 조용히 None 을 넘기면 아래 `%.0f` 서식에서 TypeError 로 죽는다.
+        # 지금은 od=200 으로 고정돼 있어 도달 불가지만, `HUB_RATIO` 를 0.55 →
+        # 0.45 로 낮추면서 **M5 볼트원이 성립하는 최소 외경이 156 → 191 mm 로
+        # 올라갔다**(D-27 이 기록하지 않은 부수효과). 외경을 낮추면 바로 여기 온다.
+        raise ValueError(
+            "M5 볼트원이 휠 허브 살에 안 들어간다 — %s. "
+            "허브비 %.2f 에서 M5 가 성립하는 최소 외경은 ⌀%.0f mm 다. "
+            "외경을 키우거나 보어를 줄이거나 더 작은 볼트를 써라 (D-34)"
+            % (win5["why"], W.HUB_RATIO,
+               (hub_in + 4 * win5["need"]) / W.HUB_RATIO))
+    bcd = round(win5["mid"], 0)
     return [
         ("hub_coupler", "휠 허브 커플러", P.hub_coupler, P.build_hub_coupler,
          dict(shaft_d=IF.AXLE_D, torque=cap["T_motor"], bolt_circle_d=bcd),

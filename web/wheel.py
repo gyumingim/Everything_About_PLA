@@ -272,9 +272,22 @@ def derive(od: float, width: float, bore: float, spokes: int,
     # 는 **허브 최적값이 아니라 림 규격**이었다 — 355.6 mm = 정확히 14인치(승용차
     # 공기입 타이어 림), 250 mm = 포뮬러 스튜던트 10인치 규정. 우리 보어는 ⌀20 이고
     # 어떤 림 규격도 적용되지 않는다. D-27.
+    auto_hub = hub_t is None
     if hub_t is None:
         r_hub_target = od * hub_ratio / 2
+        # ⚠️ 살 최소 3 mm 하한이 `hub_ratio` 를 **조용히 덮을 수 있다** —
+        # 보어가 크면(bore > hub_ratio·od − 6) 하한이 이기고 허브가 특허 상한
+        # 50 % 를 넘는다. 실측: ⌀150·보어 70 → 50.7 %, ⌀120·보어 55 → 50.8 %.
+        # 계약 검사는 `interfaces.contracts` 가 하지만 **그건 조립 단계**라,
+        # 여기서 먼저 경고를 낸다 — 생성 시점에 알아야 고칠 수 있다(D-34).
         hub_t = round(max(3.0, r_hub_target - r_bore), 1)
+        if hub_t > r_hub_target - r_bore + 1e-9:
+            _actual = 2 * (r_bore + hub_t) / od
+            wall_floor_note = (
+                "살 최소 3 mm 하한이 허브비를 덮었다 — 요청 %.0f %% 인데 실제 %.0f %%"
+                % (hub_ratio * 100, _actual * 100))
+        else:
+            wall_floor_note = None
         note("hub_t", hub_t,
              f"허브 외경 = 외경의 {hub_ratio * 100:.0f} % (= ⌀{2 * (r_bore + hub_t):.0f} mm)",
              "US11179969B2 상한(≤ 0.50)과 M5 볼트원 하한(0.42 에서 불가) 사이에서 "
@@ -383,7 +396,13 @@ def derive(od: float, width: float, bore: float, spokes: int,
             f"허브에서 이웃 스포크와 {-gap_hub:.1f} mm 겹친다 — 뿌리가 붙어 원판이 된다. "
             f"스포크를 {int(2 * math.pi * r_hub / root_w)}개 이하로 줄이거나 "
             f"허브 지름을 {math.ceil(spokes * root_w / math.pi):.0f} mm 이상으로 키워라")
-    elif gap_hub < 1.0:
+    if auto_hub and wall_floor_note:
+        geom.append(wall_floor_note)
+        if 2 * r_hub / od > 0.50 + 1e-9:
+            geom.append("허브가 외경의 %.1f %% 로 **US11179969B2 상한 50 %% 를 넘는다** "
+                        "— 보어를 줄이거나 외경을 키워라 (D-34)"
+                        % (100 * 2 * r_hub / od))
+    if gap_hub < 0.4:
         geom.append(f"허브 쪽 스포크 간격이 {gap_hub:.2f} mm 뿐이다 — 노즐 0.4 mm 로는 "
                     f"틈이 메워질 수 있다")
     if gap_band < 0:

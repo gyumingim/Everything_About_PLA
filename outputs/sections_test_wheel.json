@@ -118,6 +118,13 @@
   "result": "PASS",
   "script": "web/test_wheel.py"
  },
+ "suite:test_wheel§포락 검사가 무엇을 실제로 보는가 (2026-08-16, D-34)": {
+  "desc": "포락 검사가 무엇을 실제로 보는가 (2026-08-16, D-34)",
+  "failed": 0,
+  "passed": 10,
+  "result": "PASS",
+  "script": "web/test_wheel.py"
+ },
  "suite:test_wheel§허브 비율 — 특허를 거꾸로 읽고 있었다 (2026-08-15, D-27)": {
   "desc": "허브 비율 — 특허를 거꾸로 읽고 있었다 (2026-08-15, D-27)",
   "failed": 0,

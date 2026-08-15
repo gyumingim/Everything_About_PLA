@@ -278,8 +278,9 @@ def main(argv=None):
         _v = _wf.verify_closed_form(_sp, n_phase=9, seg=8)
         _env.append((_n, _v))
     _bad_env = [(n, v) for n, v in _env if not v["envelops"]]
-    say("  폐형식 vs FEA 포락: " + " · ".join(
-        "n=%d %.2f배" % (n, v["ratio"]) for n, v in _env)
+    say("  폐형식 vs FEA 포락(성분별): " + " · ".join(
+        "n=%d 스포크%.2f/밴드%.2f배" % (n, v["ratio_spoke"], v["ratio_band"])
+        for n, v in _env)
         + (" **미달 %d건**" % len(_bad_env) if _bad_env else " (전부 감쌈)"))
     runs["gate:interfaces"]["closed_form_envelops"] = not _bad_env
     if _bad_env:

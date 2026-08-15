@@ -393,15 +393,46 @@ def verify_closed_form(spec, n_phase=13, seg=8):
     fea_sig = sw["worst"]["sigma_gov"]
     cf_sig = spec["check"]["sigma_local"]
     band_cf = spec["check_band"]["sigma_simple"]
+
+    # **성분별로 갈라 비교한다.** 초판은 `max(폐형식) >= max(FEA)` 였는데,
+    # FEA 는 검사한 전 구성에서 **밴드가 지배**했다. 그러면 그 비교는 사실상
+    # 밴드 대 밴드가 되고 **스포크 예측은 한 번도 대조되지 않는다** — D-33 의
+    # `n_eff` 오류가 이 게이트를 통과한 이유다. 게이트가 잡으라고 만든 오차
+    # 부류를 **구조적으로** 못 잡고 있었다(D-34).
+    #
+    # 위상 최대도 성분별로 따로 잡는다 — 스포크가 최악인 위상과 밴드가 최악인
+    # 위상이 다르다(스포크는 접지 정렬 phase 0, 밴드는 스포크 사이 phase 0.5).
+    fea_spoke = max(x["sigma_spoke"] for x in sw["sweep"])
+    fea_band = max(x["sigma_band"] for x in sw["sweep"])
+    ph_spoke = max(sw["sweep"], key=lambda x: x["sigma_spoke"])["phase"]
+    ph_band = max(sw["sweep"], key=lambda x: x["sigma_band"])["phase"]
+    ok_spoke = cf_sig >= fea_spoke
+    ok_band = band_cf >= fea_band
+    bad = []
+    if not ok_spoke:
+        bad.append("스포크: 폐형식 %.3f < FEA %.3f (위상 %.2f)"
+                   % (cf_sig, fea_spoke, ph_spoke))
+    if not ok_band:
+        bad.append("밴드: 폐형식 %.3f < FEA %.3f (위상 %.2f)"
+                   % (band_cf, fea_band, ph_band))
     return {
         "closed_form_spoke": cf_sig, "closed_form_band": band_cf,
+        "fea_spoke": fea_spoke, "fea_band": fea_band,
+        "phase_spoke": ph_spoke, "phase_band": ph_band,
+        "ratio_spoke": cf_sig / fea_spoke if fea_spoke else float("inf"),
+        "ratio_band": band_cf / fea_band if fea_band else float("inf"),
+        "envelops_spoke": ok_spoke, "envelops_band": ok_band,
         "fea_worst": fea_sig, "fea_governs": sw["worst"]["governs"],
         "fea_phase": sw["worst"]["phase"],
-        "envelops": max(cf_sig, band_cf) >= fea_sig,
-        "margin": max(cf_sig, band_cf) - fea_sig,
-        "ratio": max(cf_sig, band_cf) / fea_sig if fea_sig else float("inf"),
-        "why": ("폐형식 max(스포크 %.2f, 밴드 %.2f) = %.2f vs FEA 최악 %.2f MPa "
-                "(위상 %.2f, 지배 %s)"
-                % (cf_sig, band_cf, max(cf_sig, band_cf), fea_sig,
-                   sw["worst"]["phase"], sw["worst"]["governs"])),
+        "n_eff_min": sw["n_eff_min"],
+        "envelops": ok_spoke and ok_band,
+        "margin": min(cf_sig - fea_spoke, band_cf - fea_band),
+        "ratio": min(cf_sig / fea_spoke if fea_spoke else float("inf"),
+                     band_cf / fea_band if fea_band else float("inf")),
+        "why": " · ".join(bad) if bad else
+               ("스포크 %.2f/%.2f = %.2f배(위상 %.2f) · 밴드 %.2f/%.2f = %.2f배"
+                "(위상 %.2f) · FEA 지배 %s"
+                % (cf_sig, fea_spoke, cf_sig / max(fea_spoke, 1e-12), ph_spoke,
+                   band_cf, fea_band, band_cf / max(fea_band, 1e-12), ph_band,
+                   sw["worst"]["governs"])),
     }
