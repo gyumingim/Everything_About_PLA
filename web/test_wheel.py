@@ -988,6 +988,76 @@ for _bad, _why in (((0.0, 40.0, 95.0, 12, 490.5), "밴드 두께 0"),
     except ValueError:
         yes(f"거부함: {_why}", True, "입력 방어")
 
+
+head("§접선 하중경로 — 제동·선회의 토크가 스포크를 굽힌다 (2026-08-15 신설, D-15)")
+# 이 하중경로는 2026-08-15 까지 이 저장소 어디에서도 검사되지 않았다.
+_tq = wheel.check_torque(spoke_t=10.0, spoke_len=33.0, width=40.0,
+                         r_band_mid=91.0, r_out=100.0, spokes=12,
+                         tangential=164.3)
+chk("접지 토크 = F·r_out", _tq["torque"], 164.3 * 100.0, 1e-9, "N·mm", "정의")
+chk("스포크당 접선력 = T/(n·r_mid)", _tq["f_per_spoke"],
+    164.3 * 100.0 / (12 * 91.0), 1e-9, "N", "균등분배 가정")
+chk("모멘트 = f·L (캔틸레버)", _tq["M"], _tq["f_per_spoke"] * 33.0, 1e-12, "N·mm",
+    "방사 스포크")
+chk("S_min = w·t²/6 (약축)", _tq["S_min"], 40.0 * 10.0 ** 2 / 6.0, 1e-12, "mm³",
+    "접선 굽힘은 약축을 때린다")
+chk("σ = M/S_min", _tq["sigma"], _tq["M"] / _tq["S_min"], 1e-12, "MPa", "정의")
+# 스케일칙: σ_torque ∝ 1/t²  (수직 유래는 ∝ 1/t) — 이것이 교차의 원인이다
+_t2 = wheel.check_torque(5.0, 33.0, 40.0, 91.0, 100.0, 12, 164.3)
+chk("두께 절반 -> σ_torque 4배", _t2["sigma"] / _tq["sigma"], 4.0, 1e-9, "배",
+    "σ ∝ 1/t²")
+_t3 = wheel.check_torque(10.0, 33.0, 40.0, 91.0, 100.0, 24, 164.3)
+chk("스포크 2배 -> 스포크당 토크 절반", _t3["sigma"] / _tq["sigma"], 0.5, 1e-9, "배",
+    "T 를 n 개가 나눈다")
+yes("접선력 0 이면 응력 0", wheel.check_torque(10.0, 33.0, 40.0, 91.0, 100.0, 12,
+                                          0.0)["sigma"] == 0.0, "정지 케이스")
+
+# 지배 케이스 판정 — 가정하지 않고 계산한다
+_gc = wheel.derive(od=200.0, width=40.0, bore=20.0, spokes=12)["check_cases"]
+yes("정지는 접선 응력이 0 이다", _gc["per_case"]["static"]["sigma_torque"] == 0.0,
+    "접선력 없음")
+yes("조합이 접선 응력 최대", _gc["per_case"]["combined"]["sigma_torque"] >=
+    max(c["sigma_torque"] for c in _gc["per_case"].values()) - 1e-12,
+    "마찰타원 두 성분이 겹친다")
+yes("모든 케이스가 허용치 안", _gc["pass"], f"최악 {_gc['worst']['sigma_total']:.2f} MPa")
+
+# **교차점** — 스포크가 많아지면 조합이 범프를 이긴다. 이것이 D-15 의 핵심이다.
+_gov = {}
+for _n in (12, 24, 28, 40):
+    _gov[_n] = wheel.derive(od=200.0, width=40.0, bore=20.0,
+                            spokes=_n)["check_cases"]["worst_key"]
+yes("스포크 적을 때는 범프가 지배", _gov[12] == "bump" and _gov[24] == "bump",
+    "수직 2배가 이긴다")
+yes("스포크 많을 때는 조합이 지배", _gov[28] == "combined" and _gov[40] == "combined",
+    "σ_torque ∝ 1/t² 라 얇을수록 빨리 큰다")
+yes("교차점이 존재한다 (n=24 → 28 사이)", _gov[24] != _gov[28],
+    "제원에 따라 지배 케이스가 바뀐다 — 가정하면 안 된다")
+
+# FEA 교차검증 — 폐형식이 **보수측**인가 (이 주장이 사이징의 근거다)
+_c = calc.load_cases()["cases"]["combined"]
+_dd = wheel.derive(od=200.0, width=40.0, bore=20.0, spokes=12)["dims"]
+_a = WF.worst_phase(n_phase=9, seg=8, spokes=12, spoke_t=_dd["spoke_t"],
+                    band_t=_dd["band_t"], load=_c["N"], tangential=0.0, **_g)["worst"]
+_b = WF.worst_phase(n_phase=9, seg=8, spokes=12, spoke_t=_dd["spoke_t"],
+                    band_t=_dd["band_t"], load=_c["N"],
+                    tangential=_c["F_tangential"], **_g)["worst"]
+_fea_delta = _b["sigma_spoke"] - _a["sigma_spoke"]
+_hand = wheel.check_torque(_dd["spoke_t"], _dd["spoke_len"], 40.0,
+                           _dd["r_band"] + _dd["band_t"] / 2.0, 100.0, 12,
+                           _c["F_tangential"])["sigma"]
+yes("접선력이 FEA 에서 실제로 응력을 올린다", _fea_delta > 0,
+    f"+{_fea_delta:.3f} MPa")
+yes("폐형식이 FEA 증분보다 크다 (보수측)", _hand >= _fea_delta,
+    f"손계산 {_hand:.3f} vs FEA 증분 {_fea_delta:.3f} — 균등분배 가정이 보수적")
+
+for _bad, _why in (((10.0, 33.0, 40.0, 91.0, 100.0, 2, 164.3), "스포크 2개"),
+                   ((0.0, 33.0, 40.0, 91.0, 100.0, 12, 164.3), "두께 0")):
+    try:
+        wheel.check_torque(*_bad)
+        yes(f"거부함: {_why}", False, "입력 방어")
+    except ValueError:
+        yes(f"거부함: {_why}", True, "입력 방어")
+
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
     print("\n※ 실패가 있습니다. 이 STL 을 출력하지 마십시오.")

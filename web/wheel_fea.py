@@ -48,12 +48,19 @@ SEG_PER_PITCH = 8
 def build(od=200.0, width=40.0, bore=20.0, spokes=12, spoke_t=3.8,
           hub_t=None, band_t=None, tread_t=None, hub_ratio=0.55,
           load=None, E=None, seg=SEG_PER_PITCH, contact_arc_deg=0.0,
-          phase=0.0):
+          phase=0.0, tangential=0.0):
     """휠 평면 프레임 모델을 만든다. 치수 유도는 `wheel.py` 와 같은 규칙이다.
 
     `contact_arc_deg` : 접지 반력을 퍼뜨릴 원호 각도. 0 이면 **점 접지**(가장 보수적).
     `phase` : 스포크 배열을 접지 대비 얼마나 돌릴지. **0 = 접지 바로 위에 스포크**,
               0.5 = 스포크와 스포크의 **정중앙**에 접지. 단위는 스포크 피치.
+    `tangential` : 접지 접선력 [N] (제동·선회·구동). 접지점에서 **+x 방향**으로 건다.
+
+    **왜 접선력이 필요한가**: 제동·선회에서 접지에는 `F = μ·N` 이 걸리고, 그것이
+    `T = F·r_out` 의 토크로 스포크를 통해 허브에 전달된다. 방사형 스포크는 토크를
+    **굽힘**으로 받는다(축력이 아니다). 이 하중경로는 2026-08-15 까지 이 저장소
+    어디에서도 검사되지 않았다 — `calc.load_cases()` 가 접선력을 내기 시작하면서
+    비로소 검사할 대상이 생겼다.
 
     **왜 phase 가 필요한가**: 휠은 굴러간다. 접지가 스포크 바로 아래일 때는 그 스포크가
     순수 압축을 받고, 스포크 사이일 때는 밴드가 휘면서 양옆 스포크가 **굽힘**을 받는다.
@@ -117,7 +124,7 @@ def build(od=200.0, width=40.0, bore=20.0, spokes=12, spoke_t=3.8,
     # 접지 반력: 밴드 절점 0 이 정확히 아래(−y)다.
     ground = band[0]
     if contact_arc_deg <= 0:
-        f.load(ground, fy=+load)                   # 점 접지 — 지면이 위로 민다
+        f.load(ground, fy=+load, fx=tangential)    # 점 접지 — 지면이 위로 민다
         contact = [ground]
     else:
         half = math.radians(contact_arc_deg) / 2.0
@@ -126,7 +133,7 @@ def build(od=200.0, width=40.0, bore=20.0, spokes=12, spoke_t=3.8,
                    if abs(2.0 * math.pi * d / nb) <= half]
         contact = sorted(set(contact))
         for n in contact:
-            f.load(n, fy=+load / len(contact))
+            f.load(n, fy=+load / len(contact), fx=tangential / len(contact))
 
     L_spoke = r_band_mid - r_hub
     note = fea.Frame.slenderness_note(L_spoke, spoke_t)
@@ -136,6 +143,7 @@ def build(od=200.0, width=40.0, bore=20.0, spokes=12, spoke_t=3.8,
         "frame": f, "band": band, "hub": hub_nodes, "spokes": spoke_elems,
         "spoke_band": spoke_band, "phase": phase,
         "ground": ground, "contact": contact, "load": load, "E": E,
+        "tangential": tangential,
         "geom": {"od": od, "width": width, "bore": bore, "spokes": spokes,
                  "spoke_t": spoke_t, "hub_t": hub_t, "band_t": band_t,
                  "tread_t": tread_t, "r_hub": r_hub, "r_band": r_band,
@@ -181,7 +189,8 @@ def load_sharing(model=None, **kw):
         "compression": len(comp), "tension": len(tens),
         "sum_compression": sum(x["axial"] for x in comp),
         "sum_tension": sum(x["axial"] for x in tens),
-        "warnings": r.warnings, "load": P, "geom": m["geom"],
+        "warnings": r.warnings, "load": P, "tangential": m.get("tangential", 0.0),
+        "geom": m["geom"],
         "worst_angle": max(forces, key=lambda x: abs(x["axial"]))["angle_deg"],
     }
 
@@ -209,6 +218,25 @@ def worst_phase(n_phase=17, **kw):
     best = min(out, key=lambda x: x["sigma_gov"])
     return {"worst": worst, "best": best, "sweep": out,
             "sigma_ratio": worst["sigma_gov"] / max(1e-12, best["sigma_gov"])}
+
+
+def spoke_torque_hand(geom, tangential, r_out):
+    """접선력이 만드는 **스포크 굽힘응력**의 손계산.
+
+        T = F·r_out                       접지 토크
+        f = T / (n · r_band_mid)          스포크 1개가 밴드 끝에서 받는 접선력
+        M = f · spoke_len                 방사 스포크는 캔틸레버다
+        σ = M / S_min,  S_min = w·t²/6    **약축** — 접선 방향 굽힘이다
+
+    토크가 스포크에 **균등 분배된다**고 본 값이라 실제(부정정)와 다르다.
+    FEA 와 대조하는 것이 이 함수의 존재 이유다."""
+    n = geom["spokes"]
+    T = abs(tangential) * r_out
+    f_spoke = T / (n * geom["r_band_mid"]) if n and geom["r_band_mid"] else 0.0
+    M = f_spoke * geom["spoke_len"]
+    S_min = geom["width"] * geom["spoke_t"] ** 2 / 6.0
+    return {"torque": T, "f_per_spoke": f_spoke, "M": M, "S_min": S_min,
+            "sigma": M / S_min if S_min else float("inf")}
 
 
 def band_hand_bounds(geom, load):

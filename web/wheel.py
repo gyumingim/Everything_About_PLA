@@ -278,6 +278,33 @@ def derive(od: float, width: float, bore: float, spokes: int,
     # 밴드 검사 — 2026-08-15 신설. FEA 가 **전 구성에서 밴드가 지배**임을 보였다.
     band = check_band(band_t, width, r_band + band_t / 2.0, spokes, load_design)
 
+    # ── 하중 케이스 지배 판정 + 필요시 스포크 재사이징 ────────────────────
+    # 범프(수직 2배, 접선 0)와 조합(수직 1.4배 + 접선)이 경쟁한다. 어느 쪽이 이기는지는
+    # **제원에 따라 다르다** — 스포크가 많아지면 얇아지고, 접선 유래 토크굽힘은
+    # σ ∝ 1/t² 라 더 빨리 커진다. ⌀200 기준 폐형식 교차점은 스포크 28개다.
+    # 2026-08-15 이전에는 접선 하중경로 자체가 없어 **이 케이스가 보이지 않았다**(D-15).
+    _lc = calc.load_cases(mass_kg=load / calc.G_ACC * 4.0)
+    gov = governing_case(spoke_t, spoke_len, width, r_band + band_t / 2.0, r_out,
+                         spokes, n_eff, _lc["cases"])
+    if auto_t and not gov["pass"]:
+        # 수직 기준으로 잡은 두께가 지배 케이스를 못 버틴다 → 통과할 때까지 키운다.
+        # 0.1 mm 씩 올리는 이유: 이분법을 쓰려면 check_spoke 를 통째로 다시 엮어야 하는데,
+        # 여기 필요한 증가폭은 실측상 1 mm 미만이라 그럴 값어치가 없다.
+        for _ in range(200):
+            spoke_t = round(spoke_t + 0.1, 1)
+            gov = governing_case(spoke_t, spoke_len, width, r_band + band_t / 2.0,
+                                 r_out, spokes, n_eff, _lc["cases"])
+            if gov["pass"]:
+                break
+        note("spoke_t", spoke_t,
+             f"**하중 케이스 재사이징** — 수직 기준 두께가 지배 케이스"
+             f"({gov['worst_key']})를 못 버텨 키웠다",
+             "제동·선회의 접선력이 스포크를 약축으로 굽힌다. "
+             "σ_torque ∝ 1/t² 라 스포크가 많아 얇을수록 지배한다 — D-2026-0815-15")
+        chk = check_spoke(spoke_t, spoke_len, width, p_spoke, mode,
+                          fillet if fillet is not None else round(spoke_t * 0.5, 2),
+                          hours, aging, infill, wall)
+
     # ── 형상 성립 검사 ───────────────────────────────────────────────────
     # 뿌리에서 이웃 스포크와 겹치지 않는가. 필렛까지 포함한 실제 폭으로 본다.
     root_w = spoke_t + 2 * fillet
@@ -336,6 +363,7 @@ def derive(od: float, width: float, bore: float, spokes: int,
                                f"반대로 전단밴드가 하중을 퍼뜨리는 효과는 계산에 안 넣었다(보수적)"},
         "check": chk,
         "check_band": band,
+        "check_cases": gov,
         "check_worst": {"pass": chk_worst["pass"], "load": p_spoke_worst,
                         "sigma_local": chk_worst["sigma_local"],
                         "sf_buckle": chk_worst["sf_buckle"],
@@ -404,6 +432,63 @@ def _size_band(width: float, r_out: float, tread_t: float, spokes: int,
         if hi - lo < 0.005:
             break
     return round(math.ceil(hi * 10) / 10, 1)
+
+
+def check_torque(spoke_t: float, spoke_len: float, width: float,
+                 r_band_mid: float, r_out: float, spokes: int,
+                 tangential: float) -> dict:
+    """접지 접선력 → 스포크 굽힘 (제동·선회의 하중경로).
+
+    2026-08-15 신설. **이 하중경로는 그 전까지 어디에서도 검사되지 않았다.**
+    `calc.load_cases()` 가 접선력을 내기 시작하면서 비로소 검사할 대상이 생겼다.
+
+        T = F·r_out                    접지 토크 (휠 전체)
+        f = T / (n · r_band_mid)       스포크 1개가 밴드 끝에서 받는 접선력
+        M = f · spoke_len              방사 스포크는 캔틸레버다
+        σ = M / S_min,  S_min = w·t²/6 **약축** — 접선 굽힘이 약축을 때린다
+
+    ⚠️ **토크가 스포크에 균등 분배된다고 본다.** 실제 NPT 는 부정정이라 그렇지 않다.
+    FEA(`wheel_fea`, `tangential=` 인자)로 실측하면 이 손계산이 **보수측**이었다:
+    조합 케이스에서 손계산 0.82 MPa vs FEA 증분 0.55 MPa.
+    """
+    if spokes < 3 or min(spoke_t, spoke_len, width, r_band_mid, r_out) <= 0:
+        raise ValueError("토크 검사 입력이 유효하지 않다")
+    T = abs(tangential) * r_out
+    f_spoke = T / (spokes * r_band_mid)
+    M = f_spoke * spoke_len
+    S_min = width * spoke_t ** 2 / 6.0
+    sigma = M / S_min
+    return {"torque": T, "f_per_spoke": f_spoke, "M": M, "S_min": S_min,
+            "sigma": sigma, "allow": data.CREEP["limit"],
+            "pass": sigma <= data.CREEP["limit"]}
+
+
+def governing_case(spoke_t: float, spoke_len: float, width: float,
+                   r_band_mid: float, r_out: float, spokes: int,
+                   n_eff: float, cases: dict) -> dict:
+    """하중 케이스 중 **어느 것이 스포크를 지배하는가**를 계산으로 정한다.
+
+    범프(수직 2배)와 조합(수직 1.4배 + 접선)이 경쟁한다. 어느 쪽이 이기는지는
+    제원에 따라 다르므로 **가정하지 않고 전부 계산해 비교한다.**
+
+    스포크 응력은 두 성분의 합이다:
+      · 수직 유래 편심 굽힘  σ_v = 3·(N/n_eff)/(w·t)      (기존 모델)
+      · 접선 유래 토크 굽힘  σ_t = check_torque(...)      (신설)
+    같은 약축이므로 **대수합**한다 — 둘 다 접선방향 굽힘이라 겹친다.
+    """
+    out = {}
+    for key, c in cases.items():
+        p = c["N"] / n_eff
+        sig_v = 3.0 * p / (width * spoke_t)
+        tq = check_torque(spoke_t, spoke_len, width, r_band_mid, r_out, spokes,
+                          c["F_tangential"])
+        out[key] = {"label": c["label"], "N": c["N"], "Ft": c["F_tangential"],
+                    "sigma_vertical": sig_v, "sigma_torque": tq["sigma"],
+                    "sigma_total": sig_v + tq["sigma"]}
+    worst = max(out, key=lambda k: out[k]["sigma_total"])
+    return {"per_case": out, "worst_key": worst, "worst": out[worst],
+            "allow": data.CREEP["limit"],
+            "pass": out[worst]["sigma_total"] <= data.CREEP["limit"]}
 
 
 def check_band(band_t: float, width: float, r_band_mid: float, spokes: int,
