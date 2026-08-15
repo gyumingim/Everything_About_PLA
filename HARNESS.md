@@ -179,3 +179,15 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ---
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+
+## 문서 수정 — 조용한 무작동을 막는다 (2026-08-16 신설, D-30)
+
+배치 18~23 의 진행로그가 **여섯 번 연속 안 들어갔다.** 앵커를 `###` 로 잡았는데
+파일은 `##` 였고, `str.replace` 는 못 찾으면 **조용히 원본을 돌려준다.** 스크립트는
+`ok` 를 찍었고 커밋 메시지는 기록했다고 적었다 — **사실이 아니었다.**
+
+1. **`str.replace` 의 결과를 믿지 마라.** 앵커 존재를 `assert` 하고, 쓰기 뒤 **다시
+   읽어** 확인하라. `ok` 는 "예외가 안 났다"이지 "됐다"가 아니다.
+2. **산출물을 확인하고 보고하라.** 종료코드가 아니라 파일 내용이 근거다.
+3. **커밋 메시지에 적은 것은 커밋 안에 있어야 한다.** 여러 파일을 함께 `add` 하면
+   그중 하나의 무작동이 가려진다 — `git diff --cached --name-only` 로 확인하라.
