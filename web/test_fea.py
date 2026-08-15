@@ -236,6 +236,92 @@ tf, _tn = fea.ring(E, ta, ti, 100.0, n=32, c=tc)             # R/h = 3.3
 yes("두꺼운 원환은 R/h 로 경고한다", any("R/h" in w for w in tf.notes),
     "얇은 원환 가정 이탈")
 
+
+head("§10  평면응력 CST — 구멍 응력집중 (2026-08-15 신설, W2-F4)")
+# 보 요소는 단면을 한 점으로 본다. 구멍 가장자리 Kt 는 단면 안의 분포 문제라
+# 연속체 요소가 있어야 보인다. 검증 기준은 **Kirsch 무한판 해 Kt = 3.0** 이다.
+NU, TP, HOLE_A, SIG = 0.33, 5.0, 5.0, 10.0
+_prev = None
+for _n in (16, 32, 64):
+    _m, _idx, _rs, _ths = fea.plate_with_hole(E, NU, TP, HOLE_A, R=40 * HOLE_A,
+                                              sigma=SIG, nr=_n, nt=_n)
+    _r = _m.solve()
+    _k = fea.hoop_kt(_r, HOLE_A, SIG)
+    _err = abs(_k["kt"] - 3.0) / 3.0 * 100
+    print(f"  nr=nt={_n:3d}  요소 {len(_m.tris):5d}  Kt {_k['kt']:.4f}  오차 {_err:5.2f} %")
+    if _prev is not None:
+        yes(f"nr={_n}: 오차가 nr={_prev[0]} 보다 작거나 1 % 이내",
+            _err < _prev[1] or _err < 1.0, "CST 수렴")
+    _prev = (_n, _err)
+yes("nr=64 에서 Kirsch Kt=3.0 오차 < 2 %", _err < 2.0, "무한판 해석해")
+yes("가장자리 요소를 실제로 잡았다", _k["n_elements"] >= 10, "링 추출")
+
+# 평형 — CG 해가 밀집해와 같은가는 solve() 안의 잔여력 검사가 매 실행 증명한다.
+yes("CG 가 수렴 횟수를 보고한다", getattr(_r, "cg_iters", 0) > 0,
+    f"{getattr(_r, 'cg_iters', 0)}회")
+
+# 반경 응력 σ_rr — **Kirsch 와 직접 대조한다.**
+# 자유표면이라 r=a 에서 정확히 0 이지만 CST 는 **요소 중심**에서 응력을 낸다.
+# 중심은 r>a 라 Kirsch 도 0 이 아니다 — 0 과 비교하면 임의 임계값을 고르게 되고,
+# 그것은 검증이 아니라 통과할 때까지 문턱을 옮기는 것이다. 해석해와 비교한다.
+#
+#   σ_rr(r,θ) = σ/2·(1−a²/r²) + σ/2·(1−4a²/r²+3a⁴/r⁴)·cos2θ
+_dev = []
+for _e in range(len(_m.tris)):
+    _cx, _cy = _r.centroid(_e)
+    _rad = math.hypot(_cx, _cy)
+    if _rad > HOLE_A * 1.12:
+        continue
+    _th = math.atan2(_cy, _cx)
+    _sx, _sy, _txy = _r.stress(_e)
+    _fea_rr = (_sx * math.cos(_th) ** 2 + 2 * _txy * math.sin(_th) * math.cos(_th)
+               + _sy * math.sin(_th) ** 2)
+    _q = (HOLE_A / _rad) ** 2
+    _kir_rr = (SIG / 2) * (1 - _q) + (SIG / 2) * (1 - 4 * _q + 3 * _q * _q) * \
+        math.cos(2 * _th)
+    _dev.append(abs(_fea_rr - _kir_rr))
+# CST 는 요소마다 응력이 상수라 **응력 오차가 O(h)** 다 — 고정 임계값으로 재면
+# 통과할 때까지 문턱을 옮기게 된다. §8 원환과 같이 **수렴 자체**를 검사한다.
+_conv = []
+for _nn in (16, 32, 64):
+    _mm, _i2, _r2, _t2 = fea.plate_with_hole(E, NU, TP, HOLE_A, R=40 * HOLE_A,
+                                             sigma=SIG, nr=_nn, nt=_nn)
+    _rr = _mm.solve()
+    _dv = []
+    for _e in range(len(_mm.tris)):
+        _cx, _cy = _rr.centroid(_e)
+        _rad = math.hypot(_cx, _cy)
+        if _rad > HOLE_A * 1.12:
+            continue
+        _th = math.atan2(_cy, _cx)
+        _sx, _sy, _txy = _rr.stress(_e)
+        _f = (_sx * math.cos(_th) ** 2 + 2 * _txy * math.sin(_th) * math.cos(_th)
+              + _sy * math.sin(_th) ** 2)
+        _q = (HOLE_A / _rad) ** 2
+        _k = (SIG / 2) * (1 - _q) + (SIG / 2) * (1 - 4 * _q + 3 * _q * _q) * \
+            math.cos(2 * _th)
+        _dv.append(abs(_f - _k))
+    _conv.append((_nn, max(_dv) / SIG * 100))
+    print(f"  σ_rr vs Kirsch: nr={_nn:3d}  최대편차 {max(_dv) / SIG * 100:5.2f} % of σ")
+yes("σ_rr 편차가 메시 세분으로 단조 감소한다",
+    all(_conv[i][1] > _conv[i + 1][1] for i in range(len(_conv) - 1)),
+    "CST 응력오차는 O(h) — 수렴이 정답의 증거다")
+yes("nr=64 에서 σ_rr 편차 < 15 % of σ", _conv[-1][1] < 15.0,
+    f"{_conv[-1][1]:.1f} % — 자유표면 조건을 해석해로 검증")
+
+for _bad, _why in (((E, NU, TP, 5.0, 3.0, SIG), "R < a"),
+                   ((E, NU, TP, 5.0, 100.0, SIG, 2, 8), "nr < 4")):
+    try:
+        fea.plate_with_hole(*_bad)
+        yes(f"거부함: {_why}", False, "입력 방어")
+    except ValueError:
+        yes(f"거부함: {_why}", True, "입력 방어")
+try:
+    fea.Plane(-1.0, 0.33, 5.0)
+    yes("거부함: 음수 E", False, "입력 방어")
+except ValueError:
+    yes("거부함: 음수 E", True, "입력 방어")
+
 sections.dump("test_fea")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

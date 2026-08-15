@@ -6,6 +6,13 @@
   "result": "PASS",
   "script": "web/test_fea.py"
  },
+ "suite:test_fea§10  평면응력 CST — 구멍 응력집중 (2026-08-15 신설, W2-F4)": {
+  "desc": "10  평면응력 CST — 구멍 응력집중 (2026-08-15 신설, W2-F4)",
+  "failed": 0,
+  "passed": 10,
+  "result": "PASS",
+  "script": "web/test_fea.py"
+ },
  "suite:test_fea§2  외팔보 · 끝단 집중하중": {
   "desc": "2  외팔보 · 끝단 집중하중",
   "failed": 0,
