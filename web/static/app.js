@@ -362,10 +362,16 @@ function renderResult(R) {
   /* 좌굴 */
   const bk = R.buckling;
   $("c-buck").innerHTML =
-    card("임계하중 P_cr", fx(bk.P_cr), "N", `${esc(bk.label)}, k=${bk.k}`, bs === "bad" ? "bad" : bs === "ok" ? "ok" : "") +
+    card("임계하중 P_cr", fx(bk.P_cr), "N", `${esc(bk.label)}, 설계 k=${bk.k}`, bs === "bad" ? "bad" : bs === "ok" ? "ok" : "") +
     card("안전율", noLoad ? "—" : f(sf), "", "P_cr / 하중") +
     card("세장비 Le/r", f(bk.slenderness, 1), "", "장주 판단") +
-    card("임계응력", f(bk.sigma_cr), "MPa", "P_cr / A");
+    card("임계응력", f(bk.sigma_cr), "MPa", "P_cr / A") +
+    /* 이론 K 로 계산하면 P_cr 이 최대 69 % 높게 나온다. 그 차이를 숨기면
+       사용자는 자기가 무엇을 가정했는지 모른 채 낙관값을 본다. */
+    (bk.note
+      ? `<div class="note">⚠️ ${esc(bk.note)}. 이론 K=${bk.k_theory} 기준 P_cr 은 ` +
+        `<strong>${fx(bk.P_cr_theory)} N</strong> 이다 — 접합이 실제로 이상적일 때만 유효하다.</div>`
+      : "");
   chart("ch-buck", {
     series: [{ x: R.charts.buckling.x, y: R.charts.buckling.y, color: C("--accent"), label: "P_cr" }],
     markers: [{ x: num("i-col_len"), y: bk.P_cr, label: "현재" }],

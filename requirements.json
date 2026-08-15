@@ -17,7 +17,8 @@
   "suite:test_parts": "부품 8종 · TPU 트레드 검증",
   "gate:pdg": "설계 파라미터 의존그래프 게이트 G1~G8 (web/pdg/gate.py --strict)",
   "gate:regen": "재생성 파이프라인 — 유도값 앵커 동기화 + 매니페스트 (regen.py --check)",
-  "gate:coefficients": "계수 대장 — 전 설계 계수의 근거등급 분포 (coefficients.py)"
+  "gate:coefficients": "계수 대장 — 전 설계 계수의 근거등급 분포 (coefficients.py)",
+  "suite:test_fea": "2D 평면 프레임 해석기 검증 — 전 케이스 해석해(닫힌 해) 대조"
  },
  "requirements": [
   {
@@ -472,18 +473,43 @@
   },
   {
    "id": "req~fea-cross-check~1",
-   "statement": "폐형식으로 구한 응력·처짐을 독립 수치해석(FEA)으로 교차검증한다.",
+   "statement": "폐형식으로 구한 응력·처짐을 독립 수치해석(2D 평면 프레임 FEA)으로 교차검증한다. 해석기 자체는 해석해로 검증한다.",
    "basis": "실물 시험이 영구 불가(req~physical-test~1)이므로, 충실도를 올릴 유일한 경로가 독립 해석이다.",
-   "formula": "선형탄성 유한요소. 검증은 해석해 대조(외팔보 처짐·구멍판 Kt·후프응력) 오차 < 2 %",
+   "formula": "Euler-Bernoulli 보 요소. 검증: 축력 PL/AE · 외팔보 PL³/3EI · 등분포 wL⁴/8EI · 단순지지 PL³/48EI, 5wL⁴/384EI · 양단고정 PL³/192EI · 원환 (π/4−2/π)PR³/EI",
+   "status": "verified",
+   "checks": [
+    "suite:test_fea"
+   ],
+   "evidence": [
+    {
+     "ref": "web/fea.py",
+     "kind": "해석기 (numpy 단일 의존)"
+    },
+    {
+     "ref": "web/test_fea.py",
+     "kind": "해석해 대조 검증 43건"
+    }
+   ],
+   "note": "절점 변위는 **이산화 오차가 없다**(3차 형상함수) — 그래서 §1~§7 을 상대오차 1e-9 로 건다. 원환만 기하 근사라 n=32→256 에서 오차 0.78 → 0.01 % 로 수렴하는 것을 확인했다(해석해 계수 0.148778 재현). **한계**: 선형탄성·등방성·Euler-Bernoulli(전단변형 무시)·소변형. FDM PLA 는 이방성이므로 이 결과는 **등방 상한**이고 층방향 계수를 별도 적용해야 한다. 좌굴은 고유치 문제라 아직 미구현 — `calc.euler_buckling` 폐형식이 담당한다."
+  },
+  {
+   "id": "req~fea-load-sharing~1",
+   "statement": "접지에서 스포크가 실제로 몇 개씩 하중을 나눠 받는지를 림·스포크 상대강성으로 산출해, 접지각 40° 가정을 대체한다.",
+   "basis": "접지각 40°는 실측 0건의 가정이고 스포크당 하중 전체가 여기 비례한다(req~contact-angle~1). 실물 시험이 영구 불가라 독립 해석이 유일한 경로다.",
+   "formula": "미정 — 림 원환 + 스포크 방사 보 모델의 절점 반력 분포",
    "status": "open",
    "checks": [],
    "evidence": [
     {
+     "ref": "web/fea.py",
+     "kind": "해석기 (검증 완료)"
+    },
+    {
      "ref": "AUTONOMOUS_QUEUE.md",
-     "kind": "웨이브 W2"
+     "kind": "웨이브 W2-F3"
     }
    ],
-   "note": "미구현. `sudo` 부재로 FreeCAD/CalculiX 설치가 불가능해 numpy + scipy.sparse 자체 구현으로 간다(자율결정 A1). **등방 선형탄성이므로 FDM 이방성은 별도 계수로 보정해야 하며, FEA 결과 자체가 상한이라는 점을 출력에 명기할 것.**"
+   "note": "**해석기는 준비됐고 모델은 아직 없다.** 이 REQ 를 verified 로 올리려면 휠 모델을 짜고 하중분담 분포를 실제로 뽑아 `wheel.py` 의 n_eff 와 대조해야 한다. 그 전까지 접지각 가정은 열려 있다."
   }
  ]
 }

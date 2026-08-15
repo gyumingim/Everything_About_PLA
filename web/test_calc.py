@@ -158,10 +158,18 @@ bk_t = calc.euler_buckling(E=data.E_TENSILE, I=104.1666667, L=100.0, end="pinned
 chk("인장E 사용 시 과대평가 배수", bk_t["P_cr"] / bk["P_cr"],
     data.E_TENSILE / EC, 1e-9, "배", "1.743배 = 74% 과대")
 
-chk("고정-고정 k=0.5 → P_cr 4배",
-    calc.euler_buckling(EC, 104.1666667, 100, "fixfix", 50)["P_cr"] / bk["P_cr"], 4.0, 1e-9, "배", "1/k²")
-chk("고정-자유 k=2.0 → P_cr 1/4",
-    calc.euler_buckling(EC, 104.1666667, 100, "fixfree", 50)["P_cr"] / bk["P_cr"], 0.25, 1e-9, "배", "1/k²")
+# 2026-08-15: euler_buckling 의 판정이 **설계권장 K**(AISC)로 바뀌었다. 이론 K 의
+# 관계(1/k²)는 그대로 성립해야 하므로 P_cr_theory 로 계속 검사하고, 설계값 비도 같이 본다.
+_ff = calc.euler_buckling(EC, 104.1666667, 100, "fixfix", 50)
+_fr = calc.euler_buckling(EC, 104.1666667, 100, "fixfree", 50)
+chk("고정-고정 이론 k=0.5 → P_cr 4배",
+    _ff["P_cr_theory"] / bk["P_cr_theory"], 4.0, 1e-9, "배", "1/k² (이론)")
+chk("고정-자유 이론 k=2.0 → P_cr 1/4",
+    _fr["P_cr_theory"] / bk["P_cr_theory"], 0.25, 1e-9, "배", "1/k² (이론)")
+chk("고정-고정 설계 k=0.65 → P_cr 2.367배",
+    _ff["P_cr"] / bk["P_cr"], (1.0 / 0.65) ** 2, 1e-9, "배", "AISC 설계권장")
+chk("고정-자유 설계 k=2.10 → P_cr 0.2268배",
+    _fr["P_cr"] / bk["P_cr"], (1.0 / 2.10) ** 2, 1e-9, "배", "AISC 설계권장")
 # 압축 E 범위 하한(단주 각주 811.1)을 쓰면 P_cr 이 얼마나 떨어지는가
 chk("E압축 하한(811.1) 사용 시 P_cr 비",
     calc.euler_buckling(811.1, 104.1666667, 100, "pinned", 50)["P_cr"] / bk["P_cr"],
@@ -603,6 +611,29 @@ for kwargs, why in ((dict(bolt="M8", plate_t=8, load=100, edge_dist=20, width=45
     except ValueError:
         yes(f"거부함: {why}", True, "입력 방어")
 
+
+
+head("§좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1)")
+# 근거: MIT OCW 1.51 이 공개한 AISC/LRFD Table C-C2.1 스캔본 원표 확인.
+# 이론 K 를 쓰면 P_cr 을 과대평가한다 — 사람이 타는 설계에서 비보수 방향이다.
+_E, _I, _L, _A = data.E_COMPRESSIVE, 3206.25, 300.0, 171.0
+for _end, _kt, _kd, _over in (("pinned", 1.0, 1.00, 0.0),
+                              ("fixfree", 2.0, 2.10, 10.25),
+                              ("fixpin", 0.699, 0.80, 30.99),
+                              ("fixfix", 0.5, 0.65, 69.0)):
+    _b = calc.euler_buckling(_E, _I, _L, _end, _A)
+    chk(f"{_end}: 설계권장 K", _b["k"], _kd, 1e-12, "-", "AISC 표")
+    chk(f"{_end}: 이론 K", _b["k_theory"], _kt, 1e-12, "-", "AISC 표")
+    chk(f"{_end}: P_cr = pi^2EI/(k_d·L)^2", _b["P_cr"],
+        math.pi ** 2 * _E * _I / (_kd * _L) ** 2, 1e-9, "N", "손계산")
+    chk(f"{_end}: 이론 K 의 과대평가율", (_b["P_cr_theory"] / _b["P_cr"] - 1) * 100,
+        _over, 0.15, "%", "(k_d/k_t)^2 − 1")
+    yes(f"{_end}: K 가 다르면 사유를 고지한다",
+        bool(_b["note"]) == (abs(_kd - _kt) > 1e-12), "정직한 출력")
+# 휠 설계는 pinned 를 쓴다 — 이론=설계라 이 정정으로 설계값이 바뀌지 않는다.
+_p = calc.euler_buckling(_E, _I, _L, "pinned", _A)
+chk("pinned 은 이론=설계라 P_cr 불변", _p["P_cr"], _p["P_cr_theory"], 1e-12, "N",
+    "휠 설계 영향 0")
 
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

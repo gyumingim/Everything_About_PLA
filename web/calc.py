@@ -161,25 +161,60 @@ def beam_diagram(case: str, load: float, L: float, E: float, I: float, n: int = 
 # 좌굴 (Euler)
 # ══════════════════════════════════════════════════════════════════════
 
+# 유효길이계수 K. **이론값과 설계권장값을 둘 다 싣는다.**
+#
+# 근거: AISC/LRFD "Table C-C2.1, K values for columns" (현 AISC 360 Commentary
+# Table C-A-7.1 과 동일 내용). MIT OCW 1.51 이 스캔본을 공개하고 있어 원표를 직접
+# 확인했다 — https://web.mit.edu/1.51/www/pdf/3/c-c2-1.pdf
+# 표의 두 행 라벨이 "Theoretical K value" 와 "Recommended design value when ideal
+# conditions are approximated" 다.
+#
+# ⚠️ **이론값을 쓰면 P_cr 을 과대평가한다** (P_cr ∝ 1/K²):
+#     고정-핀   (0.80/0.70)² = 1.306 -> +30.6 %
+#     고정-고정 (0.65/0.50)² = 1.69  -> +69 %
+#     고정-자유 (2.10/2.00)² = 1.103 -> +10.3 %
+#     핀-핀     이론 = 설계 = 1.0    -> 차이 없음 (진짜 핀은 회전구속이 실제로 0)
+# 차이의 이유는 표 라벨 그대로다: 실제 접합은 "무한 강성 고정"도 "완전 자유 핀"도
+# 아니다. 사람이 타는 설계이므로 **판정은 설계권장값(k_design)으로 한다.**
+#
+# 이론 고정-핀은 표에 0.7 로 인쇄돼 있다. tan(x)=x 의 정확한 근은 0.6991556596…
+# (Yaw 2019, Walla Walla Univ. 기술노트에서 유도 확인). 여기서는 표기값 0.699 를
+# 이론값으로 두되 **판정에는 쓰지 않는다**.
 END_COND = {
-    "pinned": {"label": "핀 – 핀",   "k": 1.0},
-    "fixfree": {"label": "고정 – 자유", "k": 2.0},
-    "fixpin": {"label": "고정 – 핀",  "k": 0.699},
-    "fixfix": {"label": "고정 – 고정", "k": 0.5},
+    "pinned":  {"label": "핀 – 핀",     "k": 1.0,   "k_design": 1.00},
+    "fixfree": {"label": "고정 – 자유",  "k": 2.0,   "k_design": 2.10},
+    "fixpin":  {"label": "고정 – 핀",    "k": 0.699, "k_design": 0.80},
+    "fixfix":  {"label": "고정 – 고정",  "k": 0.5,   "k_design": 0.65},
 }
 
 
 def euler_buckling(E: float, I: float, L: float, end: str, A: float) -> dict:
-    """P_cr = π²EI/(kL)².  압축 부재에는 반드시 압축탄성계수를 쓸 것."""
-    k = END_COND[end]["k"]
+    """P_cr = π²EI/(kL)².  압축 부재에는 반드시 압축탄성계수를 쓸 것.
+
+    **`P_cr` 은 설계권장 K 로 계산한 값이다**(AISC 표, 위 END_COND 주석 참조).
+    이론 K 로 계산한 값은 `P_cr_theory` 로 따로 낸다 — 둘을 비교해야 "이 접합을
+    얼마나 고정으로 믿느냐"가 얼마짜리 가정인지 보인다. 2026-08-15 이전에는
+    이론값 하나만 냈고, 고정-고정을 고르면 P_cr 을 **69 % 과대평가**했다.
+    """
+    ec = END_COND[end]
+    k_th = ec["k"]
+    k = ec["k_design"]
     Le = k * L
+    Le_th = k_th * L
     P_cr = math.pi ** 2 * E * I / Le ** 2 if Le else float("inf")
+    P_cr_th = math.pi ** 2 * E * I / Le_th ** 2 if Le_th else float("inf")
     r = math.sqrt(I / A) if A else 0.0
+    note = ""
+    if abs(k - k_th) > 1e-12:
+        note = ("설계권장 K=%.2f 로 판정한다. 이론 K=%.3f 를 쓰면 P_cr 이 %.0f %% "
+                "높게 나오지만 실제 접합은 이상적 고정/핀이 아니다 (AISC 표)"
+                % (k, k_th, (P_cr_th / P_cr - 1.0) * 100.0))
     return {
         "P_cr": P_cr, "k": k, "Le": Le,
+        "P_cr_theory": P_cr_th, "k_theory": k_th,
         "slenderness": Le / r if r else float("inf"),
         "sigma_cr": P_cr / A if A else float("inf"),
-        "label": END_COND[end]["label"],
+        "label": ec["label"], "note": note,
     }
 
 

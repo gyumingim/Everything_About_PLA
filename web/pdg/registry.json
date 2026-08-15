@@ -9,15 +9,18 @@
   "arg_default_sites": "인자 기본값으로 재선언된 곳(const 노드가 아니라 사이트로만 잡힌다). 고치면 이 항목을 지운다.",
   "rule": "canonical 은 **이미 존재하는 진실원천**을 지목해야 한다. 이 파일을 위해 새 상수를 만들지 마라 — 단, '진실원천이 아예 없어서' 값이 여러 곳에 흩어진 경우는 진실원천을 만드는 것이 곧 수정이다(design_load_n 이 그 사례)."
  },
-
  "quantities": [
   {
    "name": "design_mass_kg",
    "unit": "kg",
    "desc": "휠 1개가 받는 설계질량. 프로젝트 헌법값의 **1차 입력**(사용자 확정 2026-07-27, 50 kg+ 사람 탑승). 하중·응력·처짐이 전부 여기서 유도돼야 한다.",
    "canonical": "calc.DESIGN_MASS_KG",
-   "doc_symbols": ["설계질량"],
-   "members": ["calc.DESIGN_MASS_KG"],
+   "doc_symbols": [
+    "설계질량"
+   ],
+   "members": [
+    "calc.DESIGN_MASS_KG"
+   ],
    "retired": []
   },
   {
@@ -25,8 +28,14 @@
    "unit": "N",
    "desc": "휠 1개가 받는 설계하중 = 질량 × 중력. 휠 사이징·부품 8종·API 기본값이 전부 이 하나에서 나와야 한다.",
    "canonical": "calc.DESIGN_LOAD_N",
-   "doc_symbols": ["설계하중", "휠 하중", "휠하중"],
-   "members": ["calc.DESIGN_LOAD_N"],
+   "doc_symbols": [
+    "설계하중",
+    "휠 하중",
+    "휠하중"
+   ],
+   "members": [
+    "calc.DESIGN_LOAD_N"
+   ],
    "retired": [],
    "history": "2026-08-15: 이전에는 진실원천이 **없었다**. 490.5 가 인자 기본값 4곳(wheel.wheel:158 · parts.disc_adapter:1448 · main.BeamReq:51 · main.WheelReq:194)에 각각 리터럴로 박혀 있어 하중을 바꾸려면 사람이 4곳을 찾아야 했다. PDG 최초 실행이 이것을 잡았고 calc.DESIGN_LOAD_N = DESIGN_MASS_KG * G_ACC 로 단일화했다(값 변경 0, 검증 607건 불변)."
   },
@@ -35,10 +44,20 @@
    "unit": "h",
    "desc": "크리프 컴플라이언스 모델의 외삽 상한. 이 시간을 넘기면 Kohlrausch 외삽이 논문 실측(170 h 에서 모델 2.53배 vs 실측 1.79배)과 갈라진다. 계산기와 데이터 대장이 같은 값을 써야 한다.",
    "canonical": "data.CREEP_J",
-   "doc_symbols": ["외삽", "valid_hours"],
+   "doc_symbols": [
+    "외삽",
+    "valid_hours"
+   ],
    "members": [
-    {"ref": "data.CREEP_J", "key": "valid_hours", "note": "문헌 유래 — 진실원천"},
-    {"ref": "calc.CREEP_VALID_H", "note": "주석이 'data.CREEP_J limits 참조' 라고 적혀 있다 = 유도였어야 한다. detect.comment_pointing 이 후보로 잡아냈다"}
+    {
+     "ref": "data.CREEP_J",
+     "key": "valid_hours",
+     "note": "문헌 유래 — 진실원천"
+    },
+    {
+     "ref": "calc.CREEP_VALID_H",
+     "note": "주석이 'data.CREEP_J limits 참조' 라고 적혀 있다 = 유도였어야 한다. detect.comment_pointing 이 후보로 잡아냈다"
+    }
    ],
    "retired": []
   },
@@ -47,8 +66,13 @@
    "unit": "MPa",
    "desc": "FDM PLA 인장 탄성계수. Pastor-Artigues 2020(PMC6981541) 인필 90 % · 래스터 45° · ASTM D638 · n=6. 처짐 계산의 입력.",
    "canonical": "data.E_TENSILE",
-   "doc_symbols": ["E_TENSILE", "인장 탄성계수"],
-   "members": ["data.E_TENSILE"],
+   "doc_symbols": [
+    "E_TENSILE",
+    "인장 탄성계수"
+   ],
+   "members": [
+    "data.E_TENSILE"
+   ],
    "retired": [
     {
      "value": 2515.0,
@@ -67,8 +91,13 @@
    "unit": "MPa",
    "desc": "FDM PLA 압축 탄성계수(장주 각주 L=4a). 좌굴 검토 채택값 — 시편 형상별 811.1~1521.5 중 가장 보수적인 쪽.",
    "canonical": "data.E_COMPRESSIVE",
-   "doc_symbols": ["E_COMPRESSIVE", "압축 탄성계수"],
-   "members": ["data.E_COMPRESSIVE"],
+   "doc_symbols": [
+    "E_COMPRESSIVE",
+    "압축 탄성계수"
+   ],
+   "members": [
+    "data.E_COMPRESSIVE"
+   ],
    "retired": [
     {
      "value": 1445.0,
@@ -82,8 +111,16 @@
    "unit": "MPa",
    "desc": "크리프 파단을 피하기 위한 설계응력 상한. 25 °C / 15 MPa 에서 1.18–2.25 h 만에 파단한 실측이 근거다. 프로젝트 최대 리스크 항목이며 전 부품 판정선.",
    "canonical": "data.CREEP",
-   "doc_symbols": ["설계응력", "허용응력"],
-   "members": [{"ref": "data.CREEP", "key": "limit"}],
+   "doc_symbols": [
+    "설계응력",
+    "허용응력"
+   ],
+   "members": [
+    {
+     "ref": "data.CREEP",
+     "key": "limit"
+    }
+   ],
    "retired": []
   },
   {
@@ -91,8 +128,13 @@
    "unit": "-",
    "desc": "사람 탑승 동하중 배수. ⚠️ 근거없음(문헌 부재) — 그래서 더더욱 한 곳에서만 선언돼야 한다. 부품 6종이 전부 이 값을 쓴다.",
    "canonical": "calc.DYN_FACTOR",
-   "doc_symbols": ["동하중", "동하중 배수"],
-   "members": ["calc.DYN_FACTOR"],
+   "doc_symbols": [
+    "동하중",
+    "동하중 배수"
+   ],
+   "members": [
+    "calc.DYN_FACTOR"
+   ],
    "retired": []
   },
   {
@@ -100,28 +142,73 @@
    "unit": "°C",
    "desc": "PLA 유리전이온도 판정선. TPU 트레드 발열이 밴드로 전도될 때 PLA 크리프 가속 여부를 가른다.",
    "canonical": "tpu.PLA_TG_C",
-   "doc_symbols": ["Tg"],
-   "members": ["tpu.PLA_TG_C"],
+   "doc_symbols": [
+    "Tg"
+   ],
+   "members": [
+    "tpu.PLA_TG_C"
+   ],
    "retired": [],
    "note": "코드는 60.0 인데 문헌·문서는 61–62 °C 다. 이것은 불일치가 아니라 **의도된 보수 판정선**이다(낮게 잡으면 경고가 먼저 뜬다). 문서에 그 이유가 적혀 있는지는 별도 확인 대상."
   }
  ],
-
  "facts": [
-  {"name": "tests.calc",  "source": "run:suite:test_calc.passed"},
-  {"name": "tests.wheel", "source": "run:suite:test_wheel.passed"},
-  {"name": "tests.parts", "source": "run:suite:test_parts.passed"},
-  {"name": "tests.total", "source": "sum:tests.calc+tests.wheel+tests.parts"},
-  {"name": "design.load_n", "source": "const:calc.DESIGN_LOAD_N", "fmt": "%.1f"},
-  {"name": "design.mass_kg", "source": "const:calc.DESIGN_MASS_KG", "fmt": "%.0f"},
-  {"name": "pla.E_tensile", "source": "const:data.E_TENSILE", "fmt": "%.1f"},
-  {"name": "pla.E_compressive", "source": "const:data.E_COMPRESSIVE", "fmt": "%.1f"},
-  {"name": "pla.creep_limit", "source": "const:data.CREEP#limit", "fmt": "%.0f"}
+  {
+   "name": "tests.calc",
+   "source": "run:suite:test_calc.passed"
+  },
+  {
+   "name": "tests.wheel",
+   "source": "run:suite:test_wheel.passed"
+  },
+  {
+   "name": "tests.parts",
+   "source": "run:suite:test_parts.passed"
+  },
+  {
+   "name": "tests.fea",
+   "source": "run:suite:test_fea.passed"
+  },
+  {
+   "name": "tests.total",
+   "source": "sum:tests.calc+tests.wheel+tests.parts+tests.fea"
+  },
+  {
+   "name": "design.load_n",
+   "source": "const:calc.DESIGN_LOAD_N",
+   "fmt": "%.1f"
+  },
+  {
+   "name": "design.mass_kg",
+   "source": "const:calc.DESIGN_MASS_KG",
+   "fmt": "%.0f"
+  },
+  {
+   "name": "pla.E_tensile",
+   "source": "const:data.E_TENSILE",
+   "fmt": "%.1f"
+  },
+  {
+   "name": "pla.E_compressive",
+   "source": "const:data.E_COMPRESSIVE",
+   "fmt": "%.1f"
+  },
+  {
+   "name": "pla.creep_limit",
+   "source": "const:data.CREEP#limit",
+   "fmt": "%.0f"
+  }
  ],
-
  "baseline": {
   "_note": "래칫 기준선. 위반수 <= 기준선이면 WARN, 초과하면 FAIL, --strict 면 0 을 요구한다. **올리는 방향의 수정은 금지**다(내리는 쪽으로만 갱신하라).",
   "measured_on": "2026-08-15",
-  "G1": 0, "G2": 0, "G3": 0, "G4": 0, "G5": 0, "G6": 0, "G7": 0, "G8": 0
+  "G1": 0,
+  "G2": 0,
+  "G3": 0,
+  "G4": 0,
+  "G5": 0,
+  "G6": 0,
+  "G7": 0,
+  "G8": 0
  }
 }

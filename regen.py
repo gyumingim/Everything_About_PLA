@@ -50,6 +50,7 @@ SUITES = [
     ("suite:test_calc",  "test_calc.py",  "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)"),
     ("suite:test_wheel", "test_wheel.py", "메시·판·변환·휠 생성기"),
     ("suite:test_parts", "test_parts.py", "부품 8종 · TPU 트레드"),
+    ("suite:test_fea",   "test_fea.py",   "2D 평면 프레임 해석기 — 전부 해석해 대조"),
 ]
 SUITE_TIMEOUT_S = 1800
 
