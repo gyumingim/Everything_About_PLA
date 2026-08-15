@@ -34,6 +34,26 @@ import mesh as M
 # 스포크가 허브·밴드에 파고드는 깊이 [mm]. 슬라이서 합집합용.
 OVERLAP = 0.6
 
+# 허브 외경 / 휠 외경. **여기서만 선언한다** — 2026-08-15 이전에는 이 값이
+# `wheel.py` · `wheel_fea.py` · `main.py` **세 곳**에 각각 0.55 로 적혀 있었다.
+#
+# 0.55 는 US11179969B2 를 **거꾸로 읽은** 값이었다(D-27). 특허 원문:
+#   "the inner diameter D_TI ... may be **no more than half** of the outer
+#    diameter D_T ... in some cases **no more than 40 %** ... and in some cases
+#    even a smaller fraction"           ← 0.55 는 이 상한을 **넘는다**
+#   "the free span length ... may be **at least 15 %** ... **at least 20 %** ...
+#    **at least 25 %** ... and in some cases even more"   ← 하한 사다리다
+#   "Spoke surface strains decrease with the **square** of the free span length;
+#    thus it may be advantageous ... to **maximize** the free span spoke length"
+# 저장소는 이 하한 사다리를 "15–25 % 창"으로 읽고 허브를 **키우는** 근거로 썼다.
+#
+# 실제 창은 아래위가 다 막혀 있다:
+#   위 — 특허 상한 0.50 (FIG. 2A 실시례가 정확히 D_T 33″ / D_TI 16.5″ = 0.500)
+#   아래 — M5 볼트원이 허브 살에 안 들어간다 (0.42 에서 불가)
+# 그 안에서 특허가 "자유경간을 최대화하라"고 명시하므로 **볼트원이 허용하는
+# 최소 쪽**을 택한다. 0.45 에서 자유경간은 외경의 19.9 % 다.
+HUB_RATIO = 0.45
+
 # 실효 분담 스포크 수의 **상한**. FEA 실측(⌀200, 스포크 6~64)에서 관측된 최솟값이다 —
 # 실제 분담수는 1.9~2.6 에 포화하고 스포크 수에 비례하지 않는다. D-2026-0815-25.
 N_EFF_CAP = 1.9
@@ -158,7 +178,7 @@ def derive(od: float, width: float, bore: float, spokes: int,
            tread_t: float | None = None,
            spoke_curve: float = 0.0,
            fillet: float | None = None,
-           hub_ratio: float = 0.55,
+           hub_ratio: float = HUB_RATIO,
            load: float = calc.DESIGN_LOAD_N,
            dynamic: bool = True,
            mode: str = "bottom",
@@ -205,7 +225,9 @@ def derive(od: float, width: float, bore: float, spokes: int,
              "문헌 0.41 %(docs/06 §188 실측)와 출력하한 1.2 mm 사이의 타협값 — "
              "계수 1.0 % 자체는 근거없음")
     # ── 전단밴드 — 하중을 여러 스포크로 퍼뜨리는 링 ──────────────────────
-    # 독립 4사례가 2.9–3.6 % 로 수렴한다 (2026-08-13 조사)
+    # 3.0 % 는 **하한으로만** 쓴다. 원문 확인 결과 "독립 4사례 2.9–3.6 % 수렴"은
+    # 성립하지 않는다(D-27) — 아래 note 참조. 이 크기에서는 구조 요구가 이기므로
+    # 출력에 영향이 없다.
     if band_t is None:
         lit_t = round(od * 0.030, 1)                     # 문헌 비율 (하한으로 쓴다)
         need_t = _size_band(width, r_out, tread_t, spokes, load_design)
@@ -221,20 +243,25 @@ def derive(od: float, width: float, bore: float, spokes: int,
         else:
             note("band_t", band_t,
                  "외경의 3.0 %% (구조 요구 %.1f mm 를 이미 충족)" % need_t,
-                 "실측 4사례 수렴 2.9–3.6 % (금호 17/554, 트레드밴드 12.5/431, "
-                 "스케일업 33/1016, 휠체어 22/610) — ⚠️ 서브에이전트 조사, 원문 미검증")
+                 "US6769465B2(Rhyne·Cron)는 **비율을 주지 않는다** — P_eff·R ≈ G·h "
+                 "관계를 주고 승용차 조건(R≈335, G 3–10 MPa)에서 h = 10–20 mm 를 "
+                 "권한다. 외경 대비 **1.5–3.0 %** 이므로 3.0 % 는 그 범위의 "
+                 "**상단**이지 중앙이 아니다. 직접 확인된 실사례는 금호 17/554 = "
+                 "3.07 %(Appl.Sci. 2021,11,2369, PU·FEA) 하나뿐이다 — D-27")
 
     # ── 허브 — 축 주위 살 ────────────────────────────────────────────────
-    # 실측 허브비 hub_od/od: 금호 355.6/554 = 0.642, 섬유강화 250/400 = 0.625
-    # 특허 US11179969B2: 자유경간(스포크 길이) ≥ 외경의 15–25 %
-    # 두 규칙이 서로 당긴다. 0.55 가 둘을 동시에 만족하는 값이다.
+    # 근거는 `HUB_RATIO` 선언부에 있다. 한때 근거로 쓰던 "실측 허브비 0.625–0.642"
+    # 는 **허브 최적값이 아니라 림 규격**이었다 — 355.6 mm = 정확히 14인치(승용차
+    # 공기입 타이어 림), 250 mm = 포뮬러 스튜던트 10인치 규정. 우리 보어는 ⌀20 이고
+    # 어떤 림 규격도 적용되지 않는다. D-27.
     if hub_t is None:
         r_hub_target = od * hub_ratio / 2
         hub_t = round(max(3.0, r_hub_target - r_bore), 1)
         note("hub_t", hub_t,
              f"허브 외경 = 외경의 {hub_ratio * 100:.0f} % (= ⌀{2 * (r_bore + hub_t):.0f} mm)",
-             "실측 0.625–0.642 와 특허 자유경간 15–25 % 를 동시에 만족하는 값 — "
-             "⚠️ 서브에이전트 조사, 원문 미검증. 살 최소 3 mm 는 근거없음")
+             "US11179969B2 상한(≤ 0.50)과 M5 볼트원 하한(0.42 에서 불가) 사이에서 "
+             "특허의 \"자유경간을 최대화하라\" 를 따라 작은 쪽을 택한 값. "
+             "살 최소 3 mm 는 근거없음")
 
     r_hub = r_bore + hub_t                  # 허브 바깥
     r_band = r_out - tread_t - band_t       # 밴드 안쪽 = 스포크 끝

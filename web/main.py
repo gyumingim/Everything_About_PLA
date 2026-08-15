@@ -23,6 +23,7 @@ import data
 import parts as partsmod
 import tpu
 import wheel as wheelmod
+import wheel as wheelmod
 
 BASE = Path(__file__).parent
 STATIC = BASE / "static"
@@ -191,7 +192,8 @@ class WheelIn(BaseModel):
     band_t: float | None = Field(None, gt=0, le=200)
     tread_t: float | None = Field(None, gt=0, le=200)
     spoke_curve: float = Field(0, ge=-120, le=120, description="스포크 곡률 [deg]")
-    hub_ratio: float = Field(0.55, gt=0.05, lt=0.95, description="허브 외경 / 휠 외경")
+    hub_ratio: float = Field(wheelmod.HUB_RATIO, gt=0.05, lt=0.95,
+                             description="허브 외경 / 휠 외경")
     fillet: float | None = Field(None, ge=0, le=100)
     load: float = Field(calc.DESIGN_LOAD_N, ge=0, le=1e5,
                         description="휠 1개가 받는 하중 [N]")

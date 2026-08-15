@@ -7,9 +7,9 @@
    "sha256": "85c210c7a588ff70990e87241bda3c70c2dd175ed8fe70788763fb9314804d1d"
   },
   "out/disc_adapter.stl": {
-   "bytes": 122084,
+   "bytes": 117284,
    "generator": "parts_export.py",
-   "sha256": "dc2a2d76b86d066711bc8f74022fb8aeeb32c28b2e285acfa069d888e6573d56"
+   "sha256": "60f76caee9e314e1291a58e44f65334bf5e11c7ec4b0193d91ac2a28699618c8"
   },
   "out/handlebar_hub.stl": {
    "bytes": 80884,
@@ -17,9 +17,9 @@
    "sha256": "eaa072e376159ed1915d20f0a62024be925fad814dd53f1611f2957bf7cc9733"
   },
   "out/hub_coupler.stl": {
-   "bytes": 84084,
+   "bytes": 83284,
    "generator": "parts_export.py",
-   "sha256": "52ba370045ac9548a92e36cbfa7c2cee328d9395503554ab8bcc48f52cd54574"
+   "sha256": "bf7f34fd0406fd2d64b26814414e778cf728645639b7d01f9b9de18b17cda949"
   },
   "out/motor_mount.stl": {
    "bytes": 48884,
@@ -52,9 +52,9 @@
    "sha256": "c683107d6e05d82cbaf16a85af105bf3d29bbe28ba81cd8aa5de8cbbd3ea23c6"
   },
   "out/wheel_pla.stl": {
-   "bytes": 346484,
+   "bytes": 314484,
    "generator": "parts_export.py",
-   "sha256": "0817ccbed06d8a18f101d849c407e7b9d3cc954b90a2ec2773c9e9be6954ce91"
+   "sha256": "484c8967b8d86990a230f4e85baf5018de31b321823b1b96e0e1aac3573270de"
   },
   "out/wheel_tread.stl": {
    "bytes": 40084,

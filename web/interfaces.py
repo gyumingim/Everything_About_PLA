@@ -127,6 +127,34 @@ def contracts(specs):
     else:
         skip("기어 보어 ↔ 축경", "equal", "spur_gear/hub_coupler")
 
+    # ── 1-2. 휠 허브 비율이 특허 경계 안에 있는가 (D-27) ─────────────────
+    # 이 두 줄이 없어서 0.55 가 오래 살아남았다. 값이 아니라 **경계**를 계약으로
+    # 박아 두면 누가 다시 키워도 게이트가 잡는다.
+    if wh:
+        _od = wh["dims"]["r_out"] * 2.0
+        _hub = wh["dims"]["r_hub"] * 2.0
+        _span = wh["dims"]["spoke_len"]
+        add("허브 외경 \u2264 외경의 50 %", "patent_bound", _hub <= 0.50 * _od + 1e-9,
+            "허브 \u2300%.1f / 외경 \u2300%.1f = %.1f %%" % (_hub, _od, 100 * _hub / _od),
+            ["wheel_pla"],
+            'US11179969B2: "the inner diameter D_TI ... may be **no more than '
+            'half** of the outer diameter D_T ... in some cases no more than '
+            '40 % ... and in some cases even a smaller fraction." '
+            "FIG. 2A 실시례가 정확히 D_T 33\u2033 / D_TI 16.5\u2033 = 50.0 %")
+        add("스포크 자유경간 \u2265 외경의 15 %", "patent_bound",
+            _span >= 0.15 * _od - 1e-9,
+            "자유경간 %.2f / 외경 \u2300%.1f = %.1f %%" % (_span, _od, 100 * _span / _od),
+            ["wheel_pla"],
+            'US11179969B2 청구항: "each of the spokes has a free span length of '
+            '**at least 15 %** of an outer diameter." 명세서는 20 %\u00b725 % 로 '
+            "올라가는 **하한 사다리**이고 "
+            '"maximize the free span spoke length" 라고 못박는다 \u2014 '
+            "저장소는 한때 이것을 '15\u201325 % 창'으로 읽어 허브를 **키우는** 근거로 "
+            "썼다(D-27). 스포크 표면변형률은 경간의 **제곱에 반비례**한다")
+    else:
+        skip("허브 외경 \u2264 외경의 50 %", "patent_bound", "wheel_pla")
+        skip("스포크 자유경간 \u2265 외경의 15 %", "patent_bound", "wheel_pla")
+
     # ── 2. 볼트원이 상대 부재 살 위에 오는가 ─────────────────────────────
     if hc and wh:
         r = _e_over_d_ok(hc["dims"]["bolt_circle_d"], hc["input"]["bolt"],

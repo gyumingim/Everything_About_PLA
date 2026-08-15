@@ -39,6 +39,7 @@ import math
 
 import data
 import fea
+import wheel
 
 # 밴드 원주를 스포크 피치당 몇 조각으로 자를 것인가. 원환 수렴은 `test_fea.py` §8 에서
 # n=256 에 0.01 % 였다. 스포크 12개 × 8 = 96 조각이면 그 곡선 위에 있다.
@@ -46,7 +47,7 @@ SEG_PER_PITCH = 8
 
 
 def build(od=200.0, width=40.0, bore=20.0, spokes=12, spoke_t=3.8,
-          hub_t=None, band_t=None, tread_t=None, hub_ratio=0.55,
+          hub_t=None, band_t=None, tread_t=None, hub_ratio=None,
           load=None, E=None, seg=SEG_PER_PITCH, contact_arc_deg=0.0,
           phase=0.0, tangential=0.0):
     """휠 평면 프레임 모델을 만든다. 치수 유도는 `wheel.py` 와 같은 규칙이다.
@@ -82,6 +83,7 @@ def build(od=200.0, width=40.0, bore=20.0, spokes=12, spoke_t=3.8,
     if band_t is None:
         band_t = round(od * 0.030, 1)
     if hub_t is None:
+        hub_ratio = wheel.HUB_RATIO if hub_ratio is None else hub_ratio
         hub_t = round(max(3.0, od * hub_ratio / 2.0 - r_bore), 1)
     r_hub = r_bore + hub_t
     r_band = r_out - tread_t - band_t          # 밴드 안쪽 = 스포크 끝

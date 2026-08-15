@@ -6,29 +6,29 @@
    "bed_note": "그대로",
    "file": "out/hub_coupler.stl",
    "header_count_ok": true,
-   "hours": 0.4814825902504304,
+   "hours": 0.4503572335833211,
    "key": "hub_coupler",
    "label": "휠 허브 커플러",
-   "mass_g": 33.60904315234908,
+   "mass_g": 31.274790804027884,
    "mode": "steel_flange",
    "ok": true,
    "prescription": "⚠️ 강재 플랜지 필수 — PLA D컷으로는 이 토크를 못 받는다",
    "size": [
-    98.0,
-    97.9,
-    3.7
+    88.0,
+    87.9,
+    4.3
    ],
    "spec": {
-    "bolt_circle_d": 65.0,
+    "bolt_circle_d": 55.0,
     "shaft_d": 12.0,
     "torque": 11772.0
    },
    "structural_pass": true,
-   "triangles": 1680,
-   "volume_mm3": 27104.06705834603,
+   "triangles": 1664,
+   "volume_mm3": 25221.60548711926,
    "watertight_indep": true,
    "watertight_self": true,
-   "why": "축 ⌀12 · 토크 = 트랙션 캡 11.77 N·m · 볼트원 ⌀65 (살 ⌀20.0~⌀110.0 에 M5 볼트원은 ⌀53.0~⌀77.0 (e ≥ 16.5))"
+   "why": "축 ⌀12 · 토크 = 트랙션 캡 11.77 N·m · 볼트원 ⌀55 (살 ⌀20.0~⌀90.0 에 M5 볼트원은 ⌀53.0~⌀57.0 (e ≥ 16.5))"
   },
   {
    "bed_fit": true,
@@ -196,37 +196,37 @@
    "bed_note": "그대로",
    "file": "out/disc_adapter.stl",
    "header_count_ok": true,
-   "hours": 1.0341860200526993,
+   "hours": 0.9605297171005155,
    "key": "disc_adapter",
    "label": "브레이크 디스크 어댑터",
-   "mass_g": 75.0591474110562,
+   "mass_g": 69.53527823989658,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
-    98.0,
-    97.9,
-    8.7
+    88.0,
+    87.9,
+    10.2
    ],
    "spec": {
-    "hub_bcd": 65.0
+    "hub_bcd": 55.0
    },
    "structural_pass": true,
-   "triangles": 2440,
-   "volume_mm3": 60531.57049278726,
+   "triangles": 2344,
+   "volume_mm3": 56076.83729023918,
    "watertight_indep": true,
    "watertight_self": true,
-   "why": "ISO 6볼트 BCD44 · 휠하중 = 헌법값 · 허브 볼트원 ⌀65 (휠 허브 살 계약)"
+   "why": "ISO 6볼트 BCD44 · 휠하중 = 헌법값 · 허브 볼트원 ⌀55 (휠 허브 살 계약)"
   },
   {
    "bed_fit": true,
    "bed_note": "그대로",
    "file": "out/wheel_pla.stl",
    "header_count_ok": true,
-   "hours": 14.120597810042845,
+   "hours": 12.812807399396563,
    "key": "wheel_pla",
    "label": "휠 PLA (허브+스포크+밴드)",
-   "mass_g": 1056.477216883725,
+   "mass_g": 958.3992134792252,
    "ok": true,
    "size": [
     196.0,
@@ -238,8 +238,8 @@
     "spokes": 12
    },
    "structural_pass": true,
-   "triangles": 6928,
-   "volume_mm3": 851997.7555513913,
+   "triangles": 6288,
+   "volume_mm3": 772902.5915155042,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "⌀200 · 폭 40 · 스포크 12 · 밴드 13.3(자동) · 스포크 10.00(자동)"

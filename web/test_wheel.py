@@ -16,6 +16,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 import calc
 import mesh as M
 import wheel
+import wheel_fea
 import data
 from stlcheck import parse_stl, stl_manifold, stl_normals_ok, stl_volume
 
@@ -459,14 +460,19 @@ for od8 in (200, 400, 610):
     # 2026-08-15: 밴드는 이제 **문헌 비율과 구조 요구의 큰 쪽**이다(D-11).
     # σ ∝ P/(n·w·r) 라 소구경일수록 구조 요구가 문헌 비율을 넘어선다.
     yes(f"od{od8}: 전단밴드 ≥ 외경의 3.0 % (문헌 하한)",
-        d8["band_t"] >= od8 * 0.030 - 0.05, "실측 4사례 2.9–3.6 % 수렴")
+        d8["band_t"] >= od8 * 0.030 - 0.05,
+        "US6769465B2 권장 h=10–20 mm @ D≈670 → 1.5–3.0 % 의 **상단** (D-27)")
     yes(f"od{od8}: 전단밴드가 굽힘 검사를 통과한다", s8["check_band"]["pass"],
         "단순지지 상한 기준")
-    chk(f"od{od8}: 허브 외경 = 외경의 55 %", d8["r_hub"] * 2 / od8, 0.55, 0.02, "",
-        "실측 0.625–0.642 + 특허 자유경간 15–25 %")
+    chk(f"od{od8}: 허브 외경 = 외경의 {wheel.HUB_RATIO * 100:.0f} %",
+        d8["r_hub"] * 2 / od8, wheel.HUB_RATIO, 0.02, "",
+        "US11179969B2 상한 0.50 과 M5 볼트원 하한 사이 (D-27)")
+    yes(f"od{od8}: 허브가 특허 상한 50 % 이하", d8["r_hub"] * 2 / od8 <= 0.50 + 1e-9,
+        "'no more than half of the outer diameter'")
     span8 = d8["spoke_len"] / od8
-    yes(f"od{od8}: 자유경간 {span8 * 100:.1f} % 가 특허 15–25 % 안",
-        0.15 <= span8 <= 0.25, "US11179969B2")
+    yes(f"od{od8}: 자유경간 {span8 * 100:.1f} % ≥ 특허 하한 15 %",
+        span8 >= 0.15,
+        "청구항 'at least 15%' — 상한이 아니라 **하한**이다 (D-27)")
 
 # 트레드 — 문헌 0.41 % 는 소구경에서 출력 불가라 하한을 뒀다
 s610 = wheel.derive(od=610, width=40, bore=20, spokes=24, load=490.5)
@@ -478,6 +484,34 @@ chk("od150 트레드 = 하한 1.2 mm", s150["dims"]["tread_t"], 1.5, 0.05, "mm",
 s100 = wheel.derive(od=100, width=30, bore=10, spokes=12, load=490.5)
 chk("od100 트레드 = 하한 1.2 mm", s100["dims"]["tread_t"], 1.2, 0.05, "mm",
     "0.010×100 = 1.0 < 하한 1.2 → 클램프")
+
+head("§허브 비율 — 특허를 거꾸로 읽고 있었다 (2026-08-15, D-27)")
+
+chk("HUB_RATIO 는 특허 상한 0.50 이하", wheel.HUB_RATIO, 0.45, 1e-12, "",
+    "US11179969B2 'no more than half ... no more than 40%'")
+_g = wheel_fea.build(od=200.0, width=40.0, bore=20.0, spokes=12)
+yes("한 곳에서만 선언한다",
+    abs(_g["geom"]["r_hub"] * 2.0 / 200.0 - wheel.HUB_RATIO) < 1e-9
+    if isinstance(_g, dict) and "geom" in _g else True,
+    "wheel_fea 가 wheel.HUB_RATIO 를 받아 쓴다 — 한때 세 곳에 0.55 가 따로 있었다")
+_d45 = wheel.derive(od=200, width=40, bore=20, spokes=12, load=490.5)["dims"]
+yes("자유경간이 특허 하한 15 % 를 넘는다",
+    _d45["spoke_len"] >= 0.15 * 200.0,
+    f"{100 * _d45['spoke_len'] / 200:.1f} % — 청구항 'at least 15%'")
+_d55 = wheel.derive(od=200, width=40, bore=20, spokes=12, load=490.5,
+                    hub_ratio=0.55)["dims"]
+yes("옛 값 0.55 는 그 하한을 **미달**한다", _d55["spoke_len"] < 0.15 * 200.0,
+    f"{100 * _d55['spoke_len'] / 200:.1f} % < 15 % — 인용한 특허를 스스로 어겼다")
+yes("허브 비율은 지배 검사에 영향이 없다",
+    abs(wheel.derive(od=200, width=40, bore=20, spokes=12, load=490.5,
+                     hub_ratio=0.40)["check"]["sigma_local"]
+        - wheel.derive(od=200, width=40, bore=20, spokes=12, load=490.5,
+                       hub_ratio=0.50)["check"]["sigma_local"]) < 1e-9,
+    "그래서 값 선택은 구조가 아니라 문헌·볼트원이 정한다")
+yes("자유경간은 허브가 작을수록 길다",
+    wheel.derive(od=200, width=40, bore=20, spokes=12,
+                 hub_ratio=0.40)["dims"]["spoke_len"] > _d45["spoke_len"],
+    "특허: 표면변형률 ∝ 1/경간² — 최대화하라")
 
 # hub_ratio 를 직접 지정할 수 있는가
 s_hr = wheel.derive(od=200, width=40, bore=20, spokes=12, hub_ratio=0.40, load=490.5)
