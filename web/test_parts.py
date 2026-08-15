@@ -955,6 +955,16 @@ yes("얇은 여유는 SF 오름차순이다",
     all(_thin[i]["sf"] <= _thin[i + 1]["sf"] for i in range(len(_thin) - 1)),
     "가장 아슬아슬한 것이 맨 위")
 
+# ── D-46: 결정카드가 반박된 근거를 설명으로 달지 않는가 ─────────────────
+_html46 = _OP.OUT.read_text(encoding="utf-8") if _OP.OUT.exists() else ""
+yes("결정카드가 폐기된 '1.9~2.6 포화' 서사를 안 쓴다",
+    "1.9~2.6 에 포화" not in _html46,
+    "D-25 의 측정은 위상을 잘못 읽은 것 — D-33 이 반박했다")
+yes("사이징 목표 SF 가 결정카드에 있다", "사이징 목표" in _html46,
+    "차량 1대분 +27 % 는 사용자가 알고 되돌릴 수 있어야 하는 결정이다(A5)")
+yes("그 카드가 대가를 숫자로 말한다", "+27" in _html46,
+    "안전율을 산 값 — 필라멘트와 시간")
+
 sections.dump("test_parts")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

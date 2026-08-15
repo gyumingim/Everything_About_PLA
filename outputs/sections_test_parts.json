@@ -114,7 +114,7 @@
  "suite:test_parts§여유를 숨기지 않는가 — 요약이 SF 를 말하는가 (2026-08-16, D-43)": {
   "desc": "여유를 숨기지 않는가 — 요약이 SF 를 말하는가 (2026-08-16, D-43)",
   "failed": 0,
-  "passed": 6,
+  "passed": 9,
   "result": "PASS",
   "script": "web/test_parts.py"
  },
