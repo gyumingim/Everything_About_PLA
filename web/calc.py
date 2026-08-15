@@ -1614,3 +1614,54 @@ def mass_g(volume_mm3: float, rho: float = None) -> float:
     if r <= 0:
         raise ValueError("밀도는 양수")
     return volume_mm3 / 1000.0 * r
+
+
+# ── 짧은 기둥 — 오일러가 성립하지 않는 영역 (2026-08-16 신설, D-36) ────────
+#
+# `euler_buckling` 은 세장비와 σ_cr 을 **계산은 하는데 유효성을 판정하지 않았다.**
+# 실측: 휠 스포크 λ = 10.3 인데 σ_cr = **126.5 MPa** 가 나온다 — 비례한도
+# (0 % offset 항복 6.7)의 **19배**, 0.2 % offset 항복(25.7~29)의 **4배**다.
+# 그 응력에 도달하기 전에 재료가 먼저 뭉개진다. **좌굴 SF 68.6 은 일어날 수
+# 없는 모드에 대한 값**이었고, 실제 압축 파손 모드는 그 검사가 안 봤다.
+#
+# 표준 처방은 **Johnson 포물선**이다 — 전이 세장비 λ_c 아래에서 오일러 대신 쓰고
+# λ_c 에서 오일러와 매끄럽게 만난다:
+#
+#     λ_c = π·√(2E/σ_y)
+#     λ < λ_c :  σ_cr = σ_y − (σ_y/(2π))²·λ²/E      (압괴 지배)
+#     λ ≥ λ_c :  σ_cr = π²E/λ²                       (오일러)
+#
+# σ_y 는 **압축 강도**를 쓴다. `data.TCF` 의 단주 각주 실측 26.87 MPa —
+# 네 형상 중 **가장 낮은** 값이라 보수적이다(원주는 41.86, 장주는 34.02).
+COMP_STRENGTH = 26.87        # MPa — data.TCF "압축 단주 각주 L=2a", ASTM D695
+
+
+def column_critical(E: float, I: float, L: float, end: str, A: float,
+                    sigma_y: float = None) -> dict:
+    """세장비를 보고 **오일러/Johnson 중 맞는 쪽**으로 임계응력을 낸다.
+
+    `euler_buckling` 을 감싼다 — 그쪽은 순수 오일러라 짧은 기둥에서 물리적으로
+    도달 불가능한 값을 낸다. 이 함수는 **어느 영역인지 함께 돌려준다.**"""
+    if A <= 0 or L <= 0 or I <= 0:
+        raise ValueError("A·L·I 는 양수여야 한다")
+    sy = COMP_STRENGTH if sigma_y is None else sigma_y
+    if sy <= 0 or E <= 0:
+        raise ValueError("압축강도와 탄성계수는 양수")
+    eb = euler_buckling(E, I, L, end, A)
+    lam = eb["slenderness"]
+    lam_c = math.pi * math.sqrt(2.0 * E / sy)
+    if lam >= lam_c:
+        sig = eb["sigma_cr"]
+        mode = "euler"
+        why = ("세장비 %.1f ≥ 전이 %.1f — 탄성좌굴이 지배한다" % (lam, lam_c))
+    else:
+        sig = sy - (sy / (2.0 * math.pi)) ** 2 * lam * lam / E
+        mode = "johnson"
+        why = ("세장비 %.1f < 전이 %.1f — **짧은 기둥**이라 오일러가 성립하지 "
+               "않는다. Johnson 포물선으로 판정한다(압괴 지배). 순수 오일러는 "
+               "σ_cr %.1f MPa 를 냈는데 압축강도 %.1f 의 %.1f배로 도달 불가다"
+               % (lam, lam_c, eb["sigma_cr"], sy, eb["sigma_cr"] / sy))
+    return dict(eb, sigma_cr=sig, sigma_cr_euler=eb["sigma_cr"],
+                P_cr=sig * A, P_cr_euler=eb["P_cr"],
+                slenderness_transition=lam_c, mode=mode,
+                euler_valid=(lam >= lam_c), sigma_y=sy, why=why)

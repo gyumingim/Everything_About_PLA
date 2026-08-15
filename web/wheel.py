@@ -692,7 +692,7 @@ def check_spoke(thick: float, length: float, width: float, p: float,
     mat = calc.material(infill, wall)
 
     # 좌굴 — 양단 핀(pinned)이 보수적. 실제 허브·밴드 구속은 fixfix 에 가까워 4배 유리
-    bk = calc.euler_buckling(data.E_COMPRESSIVE, I_min, length, "pinned", A)
+    bk = calc.column_critical(data.E_COMPRESSIVE, I_min, length, "pinned", A)
     sf_buckle = bk["P_cr"] / p if p > 0 else float("inf")
 
     # 편심 굽힘 — 모멘트는 길이 방향으로 **일정**하다 (편심 축하중이므로)

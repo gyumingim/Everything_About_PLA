@@ -890,6 +890,66 @@ chk("현재 미수용 반복 수", float(len([r for r in _live
                                 if r["rule"] not in _names])), 0.0, 0, "건",
     "전부 표준 선언으로 모았거나 이유가 적혀 있다")
 
+head("§짧은 기둥 — 오일러가 성립하지 않는 영역 (2026-08-16 신설, D-36)")
+# `euler_buckling` 은 세장비를 **계산은 하는데 유효성을 판정하지 않았다.**
+# 휠 스포크 λ=10.3 에서 σ_cr 126.5 MPa — 비례한도(0 % offset 6.7)의 19배,
+# 0.2 % offset 항복(25.7~29)의 4배다. 도달 전에 재료가 뭉개진다.
+
+# ① 전이점에서 두 식이 **정확히 만난다** — Johnson 포물선의 정의다.
+#    λ_c = π√(2E/σ_y) 를 넣으면 양쪽 다 σ_y/2 가 나온다(손계산).
+_E, _sy = 1370.2, calc.COMP_STRENGTH
+_lam_c = math.pi * math.sqrt(2.0 * _E / _sy)
+chk("전이 세장비 λ_c = π√(2E/σ_y)", _lam_c,
+    math.pi * math.sqrt(2 * 1370.2 / calc.COMP_STRENGTH), 1e-12, "", "정의")
+chk("λ_c 에서 오일러 = σ_y/2", math.pi ** 2 * _E / _lam_c ** 2, _sy / 2.0,
+    1e-9, "MPa", "손계산")
+chk("λ_c 에서 Johnson = σ_y/2",
+    _sy - (_sy / (2 * math.pi)) ** 2 * _lam_c ** 2 / _E, _sy / 2.0,
+    1e-9, "MPa", "손계산 — 두 곡선이 매끄럽게 만난다")
+
+# ② 짧은 기둥은 Johnson, 긴 기둥은 오일러
+_short = calc.column_critical(_E, 40.0 * 13.3 ** 3 / 12, 39.7, "pinned",
+                              40.0 * 13.3)
+yes("짧은 기둥은 Johnson 영역", _short["mode"] == "johnson",
+    f"λ {_short['slenderness']:.1f} < 전이 {_short['slenderness_transition']:.1f}")
+yes("오일러가 도달 불가능한 값을 냈다", _short["sigma_cr_euler"] > 4 * _sy,
+    f"{_short['sigma_cr_euler']:.1f} MPa = 압축강도의 "
+    f"{_short['sigma_cr_euler'] / _sy:.1f}배")
+yes("Johnson 이 압축강도 아래를 낸다", _short["sigma_cr"] < _sy,
+    f"{_short['sigma_cr']:.2f} < {_sy}")
+yes("보정 폭이 5배 근처다",
+    4.0 < _short["sigma_cr_euler"] / _short["sigma_cr"] < 6.0,
+    f"{_short['sigma_cr_euler'] / _short['sigma_cr']:.1f}배 과대였다")
+
+_long = calc.column_critical(_E, 5.0 * 2.0 ** 3 / 12, 300.0, "pinned", 10.0)
+yes("긴 기둥은 오일러 영역", _long["mode"] == "euler",
+    f"λ {_long['slenderness']:.1f} ≥ 전이 {_long['slenderness_transition']:.1f}")
+chk("오일러 영역에서는 순수 오일러와 같다", _long["sigma_cr"],
+    _long["sigma_cr_euler"], 1e-12, "MPa", "감싸기만 한다")
+
+# ③ 단조성 — 세장할수록 임계응력이 낮다
+_prev = None
+for _L in (20.0, 60.0, 120.0, 300.0, 600.0):
+    _c = calc.column_critical(_E, 40.0 * 5.0 ** 3 / 12, _L, "pinned", 200.0)
+    if _prev is not None:
+        yes(f"L={_L:.0f} 에서 임계응력이 더 낮다", _c["sigma_cr"] < _prev,
+            f"{_c['sigma_cr']:.2f} MPa ({_c['mode']})")
+    _prev = _c["sigma_cr"]
+
+yes("압축강도는 네 형상 중 최솟값을 쓴다",
+    all(calc.COMP_STRENGTH <= r["strength"] for r in data.TCF
+        if "압축" in r["test"]),
+    f"{calc.COMP_STRENGTH} — 원주 41.86 · 장주 34.02 보다 보수적")
+for _bad, _why in (((0.0, 100.0, 50.0, "pinned", 10.0), "E = 0"),
+                   ((_E, 0.0, 50.0, "pinned", 10.0), "I = 0"),
+                   ((_E, 100.0, 0.0, "pinned", 10.0), "L = 0"),
+                   ((_E, 100.0, 50.0, "pinned", 0.0), "A = 0")):
+    try:
+        calc.column_critical(*_bad)
+        yes(f"거부함: {_why}", False, "입력 방어")
+    except ValueError:
+        yes(f"거부함: {_why}", True, "입력 방어")
+
 sections.dump("test_calc")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

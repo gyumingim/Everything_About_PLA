@@ -9,7 +9,7 @@
 
 | 노드 | 수 | 엣지 | 수 |
 |---|---|---|---|
-| const (모듈수준 UPPER 대입) | 126 | defines (module→const) | 126 |
+| const (모듈수준 UPPER 대입) | 127 | defines (module→const) | 127 |
 | module (web/*.py, 테스트 제외) | 12 | member_of (const→quantity) | 15 |
 | req (requirements.json) | 36 | retires (quantity→폐기값) | 4 |
 | check (checks + result_probe) | 73 | verifies (req→check) | 49 |
@@ -17,11 +17,11 @@
 | doc (스캔한 .md) | 20 | ran (check→validation_runs) | 72 |
 | fact (문서 앵커 유도값) | 12 | artifact (매니페스트 / 실재) | 12 / 7 |
 
-정적평가 커버리지 **96.0%** (121/126) — `ast.literal_eval` 단독 91.3% 대비 +4.8%p. 그중 수치 스칼라 66개.
+정적평가 커버리지 **96.1%** (122/127) — `ast.literal_eval` 단독 91.3% 대비 +4.7%p. 그중 수치 스칼라 67개.
 
-실행 4.563s (파싱 0.615s + 평가 0.001s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 6.760s (파싱 0.913s + 평가 0.003s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `7636e32471b8374bceea2e39bfb05e4aa34c83d4aecc4e0ae0d924077959c731`
+`content_sha256` = `4080a6b78a7a20e4ecdb6d32cc66c93c1bf628c474dc390a17d43585effd89d3`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라
@@ -58,11 +58,11 @@
 | pla.E_compressive | 1370.2 | `const:data.E_COMPRESSIVE` |
 | pla.E_tensile | 2388.8 | `const:data.E_TENSILE` |
 | pla.creep_limit | 10 | `const:data.CREEP#limit` |
-| tests.calc | 301 | `run:suite:test_calc.passed` |
+| tests.calc | 319 | `run:suite:test_calc.passed` |
 | tests.fea | 75 | `run:suite:test_fea.passed` |
 | tests.parts | 228 | `run:suite:test_parts.passed` |
-| tests.total | 934 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
-| tests.wheel | 330 | `run:suite:test_wheel.passed` |
+| tests.total | 955 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
+| tests.wheel | 333 | `run:suite:test_wheel.passed` |
 
 ## 위반 상세 (파일::라인)
 
@@ -92,10 +92,11 @@
 
 ## 레지스트리 후보 (사람이 채울 큐 — 자동 등재하지 않는다)
 
-`detect.comment_pointing()`: 수치 리터럴 상수인데 주석이 **다른 모듈**을 지목하는 곳 **5건 / 2모듈**. 전부가 중복은 아니다(`0.6 × 640` 같은 유도 근거도 여기 걸린다) — 물리를 아는 사람이 골라 `registry.json` 으로 옮겨라.
+`detect.comment_pointing()`: 수치 리터럴 상수인데 주석이 **다른 모듈**을 지목하는 곳 **6건 / 2모듈**. 전부가 중복은 아니다(`0.6 × 640` 같은 유도 근거도 여기 걸린다) — 물리를 아는 사람이 골라 `registry.json` 으로 옮겨라.
 
 | 위치 | 심볼 | 값 | 지목 모듈 | 주석 |
 |---|---|---|---|---|
+| `web/calc.py:1636` | `COMP_STRENGTH` | 26.87 | data | σ_y 는 **압축 강도**를 쓴다. `data.TCF` 의 단주 각주 실측 26.87 MPa — / 네 형상 중 **가장 낮은** 값이 |
 | `web/calc.py:1001` | `CREEP_SIGMA_TEST` | 4.8 | data | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 2026-08-15 이전 |
 | `web/calc.py:1000` | `CREEP_VALID_H` | 24 | data | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 2026-08-15 이전 |
 | `web/calc.py:1433` | `KT_FIT_MARGIN` | 1.06 | fea | ② CST 메시 수렴 부족   ≈ −1.6 %  (nr 16→20→28 에서 Kt_br 1.1610→1.1683→1.1739, / 차분비 |

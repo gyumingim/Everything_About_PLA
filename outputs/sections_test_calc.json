@@ -153,6 +153,13 @@
   "result": "PASS",
   "script": "web/test_calc.py"
  },
+ "suite:test_calc§짧은 기둥 — 오일러가 성립하지 않는 영역 (2026-08-16 신설, D-36)": {
+  "desc": "짧은 기둥 — 오일러가 성립하지 않는 영역 (2026-08-16 신설, D-36)",
+  "failed": 0,
+  "passed": 18,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
  "suite:test_calc§층간전단 — FDM 고유의 약면 (2026-08-15 신설, D-21)": {
   "desc": "층간전단 — FDM 고유의 약면 (2026-08-15 신설, D-21)",
   "failed": 0,

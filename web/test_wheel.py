@@ -198,16 +198,26 @@ many = wheel.derive(od=200, width=40, bore=20, spokes=36, load=490.5)
 chk("스포크 36개여도 두께가 같다", many["dims"]["spoke_t"], t_auto, 1e-9, "mm",
     "N_EFF_CAP = 1.0 — 하나가 전부 받는다고 본다")
 
-# 좌굴 손계산 대조: P_cr = π²EI/(kL)², 압축 E 사용
+# 좌굴 — **순수 오일러가 아니다.** 스포크는 짧은 기둥이라 Johnson 이 지배한다(D-36).
 sec = calc.section_props("rect", [t_auto, 40])
-pcr = math.pi ** 2 * 1370.2 * sec["I_min"] / d["spoke_len"] ** 2
-chk("좌굴 하중 손계산 대조", s["check"]["buckling"]["P_cr"], pcr, pcr * 1e-9, "N",
-    "π²EI/L², 압축 E 1370.2")
-# 압축 E 를 쓰는지: 인장 E 로 계산하면 값이 74 % 커진다. 그 값이 아님을 보인다
+_bk = s["check"]["buckling"]
+pcr_euler = math.pi ** 2 * 1370.2 * sec["I_min"] / d["spoke_len"] ** 2
+yes("스포크는 Johnson 영역이다 (짧은 기둥)", _bk["mode"] == "johnson",
+    f"λ {_bk['slenderness']:.1f} < 전이 {_bk['slenderness_transition']:.1f}")
+chk("순수 오일러 값은 따로 낸다", _bk["P_cr_euler"], pcr_euler,
+    pcr_euler * 1e-9, "N", "π²EI/L², 압축 E 1370.2 — 손계산")
+yes("판정값은 오일러보다 낮다", _bk["P_cr"] < _bk["P_cr_euler"],
+    f"{_bk['P_cr']:.0f} < {_bk['P_cr_euler']:.0f} N — 오일러는 압축강도의 "
+    f"{_bk['sigma_cr_euler'] / calc.COMP_STRENGTH:.1f}배를 요구해 도달 불가다")
+chk("Johnson 손계산 대조", _bk["sigma_cr"],
+    calc.COMP_STRENGTH - (calc.COMP_STRENGTH / (2 * math.pi)) ** 2
+    * _bk["slenderness"] ** 2 / 1370.2, 1e-9, "MPa",
+    "σ_y − (σ_y/2π)²λ²/E")
+# 압축 E 를 쓰는지 — 인장 E 면 전이 세장비가 달라져 다른 값이 나온다
 pcr_tensile = math.pi ** 2 * 2388.8 * sec["I_min"] / d["spoke_len"] ** 2
-yes(f"좌굴에 압축 E 1370.2 사용 (인장 2388.8 이면 {pcr_tensile:.0f} N 이 나왔을 것)",
-    abs(s["check"]["buckling"]["P_cr"] - pcr) < 1e-6
-    and abs(s["check"]["buckling"]["P_cr"] - pcr_tensile) > 1.0, "docs/07 §7")
+yes(f"좌굴에 압축 E 1370.2 사용 (인장 2388.8 이면 오일러가 {pcr_tensile:.0f} N)",
+    abs(_bk["P_cr_euler"] - pcr_euler) < 1e-6
+    and abs(_bk["P_cr_euler"] - pcr_tensile) > 1.0, "docs/07 §7")
 
 # 기하 성립 검사
 # 허브비 0.55 적용 후에는 자동 치수로는 잘 안 겹친다. 두께를 강제로 키워 확인한다

@@ -1481,7 +1481,11 @@ def check_steering_arm(F, length, width, thickness, bolt, edge=None) -> dict:
     sig_net = F / net if net > 0 else float("inf")
     sig_bear = F / (b["d"] * thickness) if thickness else float("inf")
     I_weak = width * thickness ** 3 / 12.0
-    P_cr = math.pi ** 2 * data.E_COMPRESSIVE * I_weak / length ** 2
+    # 순수 오일러가 아니라 **세장비를 보고 고른다.** 짧은 기둥에서 오일러는
+    # 도달 불가능한 임계응력을 낸다 — 휠 스포크에서 5배 과대였다(D-36).
+    _col = calc.column_critical(data.E_COMPRESSIVE, I_weak, length, "pinned",
+                                width * thickness)
+    P_cr = _col["P_cr"]
     sf_buck = P_cr / F if F else float("inf")
 
     def item(key, value, lim, desc, higher=False):

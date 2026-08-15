@@ -65,7 +65,7 @@
  "suite:test_wheel§4. 치수 유도": {
   "desc": "4. 치수 유도",
   "failed": 0,
-  "passed": 22,
+  "passed": 25,
   "result": "PASS",
   "script": "web/test_wheel.py"
  },
