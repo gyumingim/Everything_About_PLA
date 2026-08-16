@@ -6,3 +6,4 @@ outputs/pdg_report.json
 __pycache__/
 *.pyc
 .autopilot.lock
+.autopilot.log
