@@ -7,12 +7,12 @@ const f = (x, n = 2) => (x === null || x === undefined || !isFinite(x)) ? "—" 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 const NUM = ["od", "width", "bore", "spokes", "spoke_curve", "hub_ratio", "load",
-  "contact_deg", "infill", "wall", "hours", "aging",
+  "infill", "wall", "hours", "aging",
   "nozzle", "line_w", "layer", "build_x", "build_y", "build_z", "speed_ms"];
 const OPT = ["spoke_t", "fillet", "hub_t", "band_t", "tread_t"];   // 비면 null → 자동
 
 function payload() {
-  const o = { mode: $("i-mode").value, size_for_worst: $("i-size_for_worst").checked };
+  const o = { mode: $("i-mode").value };
   for (const k of NUM) o[k] = Number($("i-" + k).value);
   for (const k of OPT) {
     const v = $("i-" + k).value.trim();
@@ -141,13 +141,14 @@ function render(j) {
       `<strong>${f(t.value)} ${esc(t.unit)}</strong> ${hb ? "≥" : "≤"} 한계 <strong>${f(t.limit)} ${esc(t.unit)}</strong>. ${esc(t.desc)}` +
       `</div></div><span class="pill">${pass ? "통과" : "초과"}</span></div>`;
   }
-  // 최악판 — 접지각 가정이 틀렸을 때
+  // 최악판 = 기본 사이징이다(D-33). 이 카드는 그 사실의 확인이다 —
+  // 둘이 갈리면 그 자체가 결함이다.
   const wc = j.check_worst;
   h += `<div class="chk ${wc.pass ? "ok" : "bad"}-s"><div class="stripe"></div><div class="body">` +
     `<div class="t">최악판 — 스포크 1개가 ${f(wc.load, 0)} N 전량 부담</div><div class="d">` +
     `국부응력 <strong>${f(wc.sigma_local)} MPa</strong> · 좌굴 SF <strong>${f(wc.sf_buckle)}</strong> · ` +
     `처짐 <strong>${f(wc.delta_t)} mm</strong>. ${esc(wc.why)}` +
-    (wc.pass ? "" : " <strong>왼쪽 '최악판으로 사이징'을 켜면 이 경우까지 버팁니다.</strong>") +
+    (wc.pass ? "" : " <strong>기본 사이징이 곧 최악판인데 불합격 — 제원을 키우십시오.</strong>") +
     `</div></div><span class="pill">${wc.pass ? "버팀" : "무너짐"}</span></div>`;
   for (const w of j.geometry_warn) h += box("warn", "형상 경고", w);
   for (const w of (ck.creep.warn || [])) h += box("warn", "크리프 외삽 경고", w);
@@ -309,7 +310,8 @@ async function runSweep() {
   drawChart($("ch-sw-s"), {
     series: [
       { x: s.x, y: s.sigma, color: C("--cool"), label: "통상 MPa" },
-      { x: s.x, y: s.sigma_worst, color: C("--crit"), label: "최악판 MPa", dash: [5, 3] },
+      // 최악판 곡선 제거 — D-33 이후 통상과 동일해 따로 그리면 구분이
+      // 있는 척한다.
     ],
     xLabel: xl, yLabel: "국부응력 MPa", vlines: cur, yZero: true,
     hlines: [{ y: s.sigma_limit, label: `크리프 한계 ${s.sigma_limit}`, color: C("--crit") }],

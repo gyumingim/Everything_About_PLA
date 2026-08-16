@@ -60,10 +60,12 @@
         문헌(arXiv 2103.03637, <span class="mono">docs/05</span> §37)은 Tweel류 스포크 휠을
         <strong>top-loader</strong>로 봅니다 — 압축측은 좌굴하고 <strong>인장측이 전단밴드로 하중을 전달</strong>.
         다만 승용차급 PU 스포크 기준이고 FEA만입니다. 기본값은 보수적인 bottom 입니다.</p>
-      <div class="fld"><label for="i-contact_deg">접지각 <span class="u">deg</span></label><input type="number" id="i-contact_deg" value="40" min="1" max="180" step="5"></div>
-      <div class="fld full"><label for="i-size_for_worst" style="display:flex;gap:8px;align-items:center;cursor:pointer">
-        <input type="checkbox" id="i-size_for_worst" style="width:auto;margin:0">
-        <span>최악판으로 사이징 — 스포크 1개가 전량 부담한다고 가정</span></label></div>
+      <!-- 접지각 입력과 '최악판' 체크박스는 D-33 으로 제거됐다. 분담을 인정하지
+           않으므로(스포크 1개 전량 부담이 **기본**) 두 컨트롤 다 효과가 없었는데
+           남겨 두면 효과가 있는 척한다 — 죽은 컨트롤은 거짓말이다(배치 54). -->
+      <div class="fld full"><span class="u" style="line-height:1.5">접지각·최악판
+        옵션 없음 — 스포크 1개 전량 부담이 <b>기본 사이징</b>입니다(D-33).
+        접지각은 FEA 대조 모델에만 남아 있습니다.</span></div>
       <p class="note" style="grid-column:1/-1;margin:2px 0 0;font-size:11.5px">
         <strong>접지각은 실측 0건의 임의값입니다.</strong> 스포크당 하중 전체가 이 값에 비례하므로
         이 도구에서 가장 취약한 가정입니다. 켜면 훨씬 두꺼워지지만 가정이 틀려도 안전합니다.</p>
