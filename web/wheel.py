@@ -93,7 +93,66 @@ INTERLOCK_CLEAR = 0.25       # mm — 리브-홈 틈새 (반경·접선 공통)
 INTERLOCK_PITCH_MIN = 9.6    # mm — 잇 피치 하한 (홈·리브 각 4.8 ≫ 노즐)
 
 
-def check_interlock(r_tread: float, width: float, F_tan: float) -> dict:
+def verify_spline_mate(spec: dict, n_samples: int = 720) -> dict:
+    """**리브가 실제로 홈에 들어가는가** — 전 각도 간극 샘플링(D-56).
+
+    D-50 은 물림을 상수로만 검사하고 기하로는 한 번도 확인하지 않았다 —
+    위상이 반 피치 어긋나 리브가 크레스트 위에 앉는 채(간섭 0.95 mm) 출하됐고,
+    2차 감사의 각도 샘플링이 잡았다. **상수 검사는 기하 검사를 대신하지 못한다.**
+
+    간극 = 트레드 안쪽 경계 반경 − 밴드 바깥 경계 반경 (같은 각도).
+    하한 = −(압입 0.3 + 현 새그 2×) — 크레스트 압입은 의도된 간섭이다."""
+    d = spec["dims"]
+    k = interlock_lobes(d["r_tread"])
+    ca = INTERLOCK_CLEAR / d["r_tread"]
+    rf = 0.5 - ca * k / (2.0 * math.pi)
+    band = spline_poly(d["r_tread"], d["r_tread"] - INTERLOCK_GROOVE, k)
+    tread = spline_poly(d["r_tread"] - OVERLAP * 0.5,
+                        d["r_tread"] - INTERLOCK_GROOVE + INTERLOCK_CLEAR,
+                        k, arc_hi_frac=1.0 - rf, phase=-ca / 2.0)
+
+    def r_at(poly, th):
+        best = None
+        n = len(poly)
+        st, ct = math.sin(th), math.cos(th)
+        for j in range(n):
+            x1, y1 = poly[j]
+            x2, y2 = poly[(j + 1) % n]
+            dx, dy = x2 - x1, y2 - y1
+            den = dx * st - dy * ct
+            if abs(den) < 1e-12:
+                continue
+            t = (y1 * ct - x1 * st) / den
+            if -1e-9 <= t <= 1 + 1e-9:
+                xi, yi = x1 + t * dx, y1 + t * dy
+                if xi * ct + yi * st > 0:
+                    r = math.hypot(xi, yi)
+                    best = r if best is None else min(best, r)
+        return best
+
+    # 현 새그: 반 피치 호를 선분 하나로 근사한 몫
+    arc = math.pi * d["r_tread"] / k
+    sag = arc * arc / (8.0 * d["r_tread"])
+    floor = -(OVERLAP * 0.5 + 2.0 * sag)
+    worst, n_bad = 1e9, 0
+    for i2 in range(n_samples):
+        th = 2.0 * math.pi * i2 / n_samples
+        rb, rt = r_at(band, th), r_at(tread, th)
+        if rb is None or rt is None:
+            continue
+        gap = rt - rb
+        worst = min(worst, gap)
+        if gap < floor - 1e-9:
+            n_bad += 1
+    return {"min_gap": worst, "floor": floor, "n_bad": n_bad,
+            "sag": sag, "k_lobes": k, "ok": n_bad == 0,
+            "why": ("최소 간극 %.3f ≥ 하한 %.3f (압입 0.3 + 새그 2×%.3f)"
+                    % (worst, floor, sag) if n_bad == 0 else
+                    "%d각에서 하한 미달 — 위상/치수 물림 붕괴" % n_bad)}
+
+
+def check_interlock(r_tread: float, width: float, F_tan: float,
+                    tread_infill: float = 100.0) -> dict:
     """스플라인 계면의 **역학 기반** 용량 — 빌린 상수가 아니라 형상에서.
 
     접착 계면 검사(`tpu.interface_check`)는 정직한 면적에서 SF 0.9 로
@@ -117,7 +176,14 @@ def check_interlock(r_tread: float, width: float, F_tan: float) -> dict:
     sigma_bear = F_tan / a_bear if a_bear else float("inf")
     tau_root = F_tan / a_shear if a_shear else float("inf")
     import tpu as _tpu
-    cap_bear = _tpu.sigma_tpu(0.10)              # 10 % 변형 응력 — 지압 허용
+    # **리브는 트레드로 인쇄된다** — 인필이 100 % 미만이면 리브 내부가 격자라
+    # 지압 용량이 솔리드 σ(10 %)가 아니라 **저인필 플래토**(GRID 20 % 에서
+    # 0.24 MPa, 22배 낮다)로 떨어진다. 2차 감사 전까지 이 함수가 인필을
+    # 몰랐다 — API 로 20 % 를 넣으면 SF 7.6 을 그대로 돌려줬다(D-56).
+    if tread_infill >= 100.0:
+        cap_bear = _tpu.sigma_tpu(0.10)          # 솔리드 — 10 % 변형 응력
+    else:
+        cap_bear = _tpu.PLATEAU_20PCT.get("95A", 0.24)
     cap_shear = cap_bear / math.sqrt(3.0)
     sf = min(cap_bear / sigma_bear if sigma_bear else float("inf"),
              cap_shear / tau_root if tau_root else float("inf"))
@@ -125,6 +191,7 @@ def check_interlock(r_tread: float, width: float, F_tan: float) -> dict:
             "sigma_bearing": sigma_bear, "tau_root": tau_root,
             "cap_bearing": cap_bear, "cap_shear": cap_shear,
             "sf": sf, "pass": sf >= 3.0,
+            "tread_infill": tread_infill,
             "why": ("원주력 %.0f N · 계합 %d/%d 리브 · 지압 %.3f/%.2f · "
                     "뿌리전단 %.3f/%.2f MPa → SF %.1f"
                     % (F_tan, engaged, k, sigma_bear, cap_bear,
@@ -282,7 +349,8 @@ def derive(od: float, width: float, bore: float, spokes: int,
            contact_deg: float = 40.0,
            size_for_worst: bool = False,
            hours: float = 3.0, aging: float = 20.0,
-           infill: float = 100.0, wall: float = 3.0) -> dict:
+           infill: float = 100.0, wall: float = 3.0,
+           tread_infill: float = 100.0) -> dict:
     """입력 몇 개 → 전체 치수 + 구조 검사.
 
     비워 두면 아래 규칙으로 자동 유도한다. 규칙의 근거는 반환값의
@@ -557,7 +625,8 @@ def derive(od: float, width: float, bore: float, spokes: int,
         "check_cases": gov,
         "check_interlock": check_interlock(
             r_band + band_t + INTERLOCK_GROOVE, width,
-            max(c["F_tangential"] for c in _lc["cases"].values())),
+            max(c["F_tangential"] for c in _lc["cases"].values()),
+            tread_infill=tread_infill),
         "check_interlaminar": dict(ilss, load_out_of_plane=_fy / n_eff,
                                    worst=ilss_worst,
                                    why="선회 횡력만이 면외다 — 수직·제동은 휠 평면 안이라 "
@@ -949,10 +1018,16 @@ def build(spec: dict) -> dict:
     # 틈새 각도만큼 좁힌다 — 조립은 축방향 슬라이드다.
     _clr_ang = INTERLOCK_CLEAR / d["r_tread"]
     _rib_frac = 0.5 - _clr_ang * _k_lobe / (2.0 * math.pi)
+    # **위상은 반 피치가 아니다**(D-56). 초판은 phase=π/k 로 놓았는데, 그러면
+    # 리브가 밴드 **크레스트 위**에 앉는다 — 720각 샘플링에서 47 % 구간이
+    # 0.95 mm(=홈깊이−틈새) 간섭이었다. 물림 조건: 리브 중심 = 홈 중심.
+    #   밴드 홈 중심 = 1.5π/k.  리브 중심 = p + (2π/k)(1 − rib_frac/2)
+    #   ⇒ p = −clr_ang/2  (틈새 각의 절반만큼 음의 위상)
+    # 아래 검사(전 각도 간극 샘플링)가 매 스위트 실행에서 이것을 지킨다.
     _tread_in = spline_poly(d["r_tread"] - OVERLAP * 0.5,
                             d["r_tread"] - INTERLOCK_GROOVE + INTERLOCK_CLEAR,
                             _k_lobe, arc_hi_frac=1.0 - _rib_frac,
-                            phase=math.pi / _k_lobe)
+                            phase=-_clr_ang / 2.0)
     M.plate(tread, M.circle_poly(0, 0, d["r_out"]), [_tread_in], 0, w)
 
     # 스포크 — 겹침만큼 양쪽으로 파고들게.

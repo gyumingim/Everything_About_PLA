@@ -41,6 +41,7 @@
   "result": "PASS",
   "script": "web/interfaces.py",
   "span_domain_ok": true,
+  "spline_mate_ok": true,
   "superposition_envelops": true
  },
  "gate:parts_export": {
@@ -57,26 +58,26 @@
   "exit": 0,
   "result": "PASS",
   "script": "web/pdg/gate.py",
-  "wall_ms": 11450
+  "wall_ms": 10673
  },
  "gate:regen": {
   "anchors_unknown": 0,
-  "anchors_updated": 0,
+  "anchors_updated": 7,
   "artifacts_listed": 12,
   "artifacts_present": 12,
   "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
   "result": "PASS",
   "script": "regen.py",
-  "wall_ms": 123035
+  "wall_ms": 117604
  },
  "suite:test_calc": {
   "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
   "exit": 0,
   "failed": 0,
-  "passed": 362,
+  "passed": 371,
   "result": "PASS",
   "script": "web/test_calc.py",
-  "wall_ms": 2118
+  "wall_ms": 2257
  },
  "suite:test_calc§1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84": {
   "desc": "1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84",
@@ -181,6 +182,15 @@
   "desc": "2. 단면 특성",
   "failed": 0,
   "passed": 14,
+  "result": "PASS",
+  "script": "web/test_calc.py",
+  "section_of": "suite:test_calc",
+  "wall_ms": null
+ },
+ "suite:test_calc§2차 감사 잔여 — 인필·전복·리프트·부품 STL 게이트 (2026-08-16, D-56)": {
+  "desc": "2차 감사 잔여 — 인필·전복·리프트·부품 STL 게이트 (2026-08-16, D-56)",
+  "failed": 0,
+  "passed": 9,
   "result": "PASS",
   "script": "web/test_calc.py",
   "section_of": "suite:test_calc",
@@ -346,7 +356,7 @@
   "passed": 75,
   "result": "PASS",
   "script": "web/test_fea.py",
-  "wall_ms": 60818
+  "wall_ms": 57806
  },
  "suite:test_fea§1  축력 — δ = P·L/(A·E)": {
   "desc": "1  축력 — δ = P·L/(A·E)",
@@ -454,7 +464,7 @@
   "passed": 278,
   "result": "PASS",
   "script": "web/test_parts.py",
-  "wall_ms": 2443
+  "wall_ms": 2362
  },
  "suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산": {
   "desc": "1. 휠 허브 커플러 — D컷 지압 손계산",
@@ -676,10 +686,10 @@
   "desc": "메시·판·변환·휠 생성기",
   "exit": 0,
   "failed": 0,
-  "passed": 348,
+  "passed": 352,
   "result": "PASS",
   "script": "web/test_wheel.py",
-  "wall_ms": 18879
+  "wall_ms": 19340
  },
  "suite:test_wheel§1. 메시 프리미티브 — 해석해 대조": {
   "desc": "1. 메시 프리미티브 — 해석해 대조",
@@ -846,7 +856,7 @@
  "suite:test_wheel§트레드 인터로킹 — 접착이 못 하는 것을 형상이 한다 (2026-08-16, D-50)": {
   "desc": "트레드 인터로킹 — 접착이 못 하는 것을 형상이 한다 (2026-08-16, D-50)",
   "failed": 0,
-  "passed": 14,
+  "passed": 18,
   "result": "PASS",
   "script": "web/test_wheel.py",
   "section_of": "suite:test_wheel",

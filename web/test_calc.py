@@ -1156,6 +1156,45 @@ yes("G2 가 미평가 멤버를 세는 코드가 산다",
         "pdg", "gate.py"), encoding="utf-8").read(),
     "X = canonical × 미지함수() 는 G1 별칭 + G2 침묵의 사각이었다")
 
+head("§2차 감사 잔여 — 인필·전복·리프트·부품 STL 게이트 (2026-08-16, D-56)")
+# ① 인터로킹 용량이 트레드 인필을 안다
+_i56 = _mn.wheel_calc(_mn.WheelIn(od=200, width=40, bore=20, spokes=12,
+                                  load=490.5, tread_infill=20))
+yes("인필 20 % 휠은 ok = False", _i56["ok"] is False,
+    "리브가 격자로 인쇄되면 지압 용량이 플래토(0.24)로 떨어진다 — "
+    "σ(10 %) 5.4 를 그대로 쓰던 것을 잡았다")
+yes("인터로킹 용량이 플래토다", abs(_i56["check_interlock"]["cap_bearing"] - 0.24) < 1e-9,
+    f"SF {_i56['check_interlock']['sf']:.2f}")
+yes("트레드 처짐 판정이 ok 에 들어간다", "tread_deflection" in _i56["verdicts"],
+    "D-49 가 wheel.derive 판정만 고친 잔재")
+
+# ② 조합 횡가속은 전복 한계를 못 넘는다
+_lc56 = calc.load_cases(cg_height=900.0)
+_c56 = _lc56["cases"]["combined"]
+yes("높은 CG 에서 가로가 SSF 로 잘린다",
+    abs(_c56["Fy"] / _c56["N"] - _lc56["vehicle"]["ssf"]) < 1e-9,
+    f"{_c56['Fy'] / _c56['N']:.3f} = SSF {_lc56['vehicle']['ssf']:.3f} — "
+    f"μ/√2 0.403 을 가정하면 물리적으로 불가능한 상태였다")
+yes("기본 제원에서는 안 잘린다",
+    "잘렸다" not in calc.load_cases()["cases"]["combined"]["why"],
+    "SSF 0.75 > 0.403")
+
+# ③ 축 리프트는 조용히 숨지 않는다
+_lf56 = calc.load_cases(front_fraction=0.85)["cases"]["braking_dry"]
+yes("가벼운 축이 뜨면 axle_lift = True", _lf56["axle_lift"] is True,
+    "max() 가 음수 축을 조용히 가리고 있었다")
+yes("경고가 why 에 실린다", "들린다" in _lf56["why"], "전방 전복 임계 안내")
+
+# ④ 부품 STL 도 구조 게이트를 거친다 (D-49 잔재)
+try:
+    _mn.part_stl("steering_knuckle", {"thickness": 5.0})
+    yes("불합격 부품 STL 거부", False, "휠만 막고 부품은 그대로였다")
+except Exception as _e56:
+    yes("불합격 부품 STL 거부", "불합격" in str(_e56), str(_e56)[:60])
+import json as _js56b
+_pc56 = _mn.part_calc("steering_knuckle", {})
+yes("부품 응답에 종합 ok", "ok" in _pc56 and _pc56["ok"] is True, "정상 부품")
+
 sections.dump("test_calc")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

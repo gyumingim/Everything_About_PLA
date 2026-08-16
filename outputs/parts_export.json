@@ -453,7 +453,7 @@
    "bed_note": "그대로",
    "file": "out/wheel_tread.stl",
    "header_count_ok": true,
-   "hours": 1.0971346831271682,
+   "hours": 1.0971532606938608,
    "key": "wheel_tread",
    "label": "휠 TPU 트레드",
    "manifold_detail": {
@@ -462,7 +462,7 @@
     "pinched_vertices": 0,
     "winding": 0
    },
-   "mass_g": 77.84983381899268,
+   "mass_g": 77.85119334018528,
    "ok": true,
    "size": [
     200.0,
@@ -474,8 +474,8 @@
     "spokes": 12
    },
    "structural_pass": true,
-   "triangles": 4640,
-   "volume_mm3": 64338.70563553114,
+   "triangles": 5936,
+   "volume_mm3": 64339.8292067647,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "⌀200 · 폭 40 · 스포크 12 · 밴드 13.3(자동) · 스포크 13.50(자동)"

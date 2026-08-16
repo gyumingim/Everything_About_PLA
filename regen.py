@@ -271,6 +271,7 @@ def main(argv=None):
 
     # 폐형식이 FEA 를 감싸는가 — **핫 패스가 아니라 여기서** 돈다(FEA 1회 ~0.15 s).
     import wheel as _wh                            # noqa: E402
+    import calc as _ca                             # noqa: E402
     import wheel_fea as _wf                        # noqa: E402
     _env = []
     for _n in (12, 24, 48):
@@ -298,6 +299,13 @@ def main(argv=None):
            _kt["worst_at"][1], _kt["mesh"]["deficit"],
            _kt["mesh"]["order"] or 0.0,
            "" if _kt["envelops"] else "  **미달 %d점**" % _kt["n_bad"]))
+    _sm = _wh.verify_spline_mate(_wh.derive(od=200.0, width=40.0, bore=20.0,
+                                            spokes=12, load=_ca.DESIGN_LOAD_N))
+    say("  스플라인 물림: " + _sm["why"])
+    runs["gate:interfaces"]["spline_mate_ok"] = _sm["ok"]
+    if not _sm["ok"]:
+        runs["gate:interfaces"]["result"] = "FAIL"
+
     _sp = _fe.verify_superposition()
     say("  중첩 첨두: " + " · ".join(
         "%s 폐형식/실제 %.3f배(접촉각 %.0f°)"
@@ -309,7 +317,6 @@ def main(argv=None):
         runs["gate:interfaces"]["result"] = "FAIL"
         say("  ⚠️ " + (_kt["why"] or "") + " " + (_sp["why"] or ""))
     # 볼트원 부품을 개별 해석 없이 닫는 전역 상한
-    import calc as _ca                            # noqa: E402
     _bd = _ca.hole_peak_bound(ed_min=3.0)
     say("  구멍첨두 전역상한(e/D≥3): %.2f MPa / 파단 %.1f · SF %.2f"
         % (_bd["peak_bound"], _bd["limit"], _bd["sf"]))

@@ -1326,8 +1326,18 @@ yes("SF ≥ 3 (피로 미실측 대비 문턱)", _il50["sf"] >= 3.0, f"{_il50['s
 
 # 형상 계약 — 리브가 홈에 실제로 들어가는가
 _g50 = wheel.INTERLOCK_GROOVE
-yes("리브 끝이 홈 골에 틈새를 두고 닿는다", wheel.INTERLOCK_CLEAR > 0,
-    f"골 반경 + {wheel.INTERLOCK_CLEAR} mm")
+# **상수 검사는 기하 검사를 대신하지 못한다**(D-56) — D-50 은 이 자리에서
+# 상수만 확인했고, 위상이 반 피치 어긋나 리브가 크레스트 위에 앉은 채
+# (간섭 0.95 mm, 각도의 47 %) 출하됐다. 전 각도 간극 샘플링으로 교체.
+_vm56 = wheel.verify_spline_mate(_sp50)
+yes("리브가 실제로 홈에 들어간다 (720각 샘플)", _vm56["ok"], _vm56["why"])
+yes("최소 간극 = 의도된 크레스트 압입", abs(_vm56["min_gap"] + 0.30) < 0.02,
+    f"{_vm56['min_gap']:.3f} ≈ −0.300 (OVERLAP/2) — 압입이 축방향 고정을 맡는다")
+for _od56 in (150.0, 300.0, 610.0):
+    _v56 = wheel.verify_spline_mate(
+        wheel.derive(od=_od56, width=40.0, bore=20.0, spokes=12, load=490.5),
+        n_samples=360)
+    yes(f"⌀{_od56:.0f} 에서도 물림", _v56["ok"], _v56["why"])
 yes("홈 깊이가 노즐 3배", _g50 >= 3 * 0.4 - 1e-9, f"{_g50} mm — 출력 가능")
 _k50 = wheel.interlock_lobes(98.0)
 import math as _m50

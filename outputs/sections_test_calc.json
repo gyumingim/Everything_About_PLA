@@ -83,6 +83,13 @@
   "result": "PASS",
   "script": "web/test_calc.py"
  },
+ "suite:test_calc§2차 감사 잔여 — 인필·전복·리프트·부품 STL 게이트 (2026-08-16, D-56)": {
+  "desc": "2차 감사 잔여 — 인필·전복·리프트·부품 STL 게이트 (2026-08-16, D-56)",
+  "failed": 0,
+  "passed": 9,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
  "suite:test_calc§3. 보 — 표준 재료역학 계수": {
   "desc": "3. 보 — 표준 재료역학 계수",
   "failed": 0,

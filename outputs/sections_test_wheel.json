@@ -128,7 +128,7 @@
  "suite:test_wheel§트레드 인터로킹 — 접착이 못 하는 것을 형상이 한다 (2026-08-16, D-50)": {
   "desc": "트레드 인터로킹 — 접착이 못 하는 것을 형상이 한다 (2026-08-16, D-50)",
   "failed": 0,
-  "passed": 14,
+  "passed": 18,
   "result": "PASS",
   "script": "web/test_wheel.py"
  },

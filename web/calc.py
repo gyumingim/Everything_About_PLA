@@ -111,12 +111,20 @@ def load_cases(mass_kg: float = None, wheelbase: float = VEH_WHEELBASE,
         dW = W * mu * cg_height / wheelbase          # 후→전 이동량(총)
         n_f = (W * front_fraction + dW) / 2.0
         n_r = (W * (1.0 - front_fraction) - dW) / 2.0
+        # **음수 = 그 축이 뜬다.** 2차 감사 전까지 max() 가 조용히 숨겼다(D-56)
+        # — 가벼운 축이 들리면 제동은 앞구르기(전복) 직전이고, 숫자 하나가
+        # 아니라 **차량 기하가 틀렸다는 신호**다. 값은 0 으로 물리를 지키되
+        # 경고를 케이스에 싣는다.
+        lift = min(n_f, n_r) < 0.0
         n_w = max(n_f, n_r)
         add("braking_%s" % tag, "제동(%s)" % ("건조" if tag == "dry" else "습윤"),
             n_w, mu * n_w, 0.0,
             "a_x = %.3f g · 하중이동 %.0f N → 전륜 %.0f / 후륜 %.0f N — "
-            "%s축이 지배" % (mu, dW, n_f, max(n_r, 0.0),
-                            "전" if n_f >= n_r else "후"))
+            "%s축이 지배%s" % (mu, dW, n_f, max(n_r, 0.0),
+                              "전" if n_f >= n_r else "후",
+                              " ⚠️ **가벼운 축이 들린다(전방 전복 임계)** — "
+                              "CG 를 낮추거나 축거를 늘려라" if lift else ""))
+        cases["braking_%s" % tag]["axle_lift"] = lift
 
     # ── cornering ─────────────────────────────────────────────────────
     ay = min(mu_dry, ssf)
@@ -133,14 +141,21 @@ def load_cases(mass_kg: float = None, wheelbase: float = VEH_WHEELBASE,
 
     # ── combined (마찰 타원) ──────────────────────────────────────────
     a_c = mu_dry / math.sqrt(2.0)
+    # 횡 성분은 **전복 한계를 못 넘는다** — 선회 케이스는 min(μ, SSF) 를 쓰면서
+    # 조합은 μ/√2 를 그대로 썼다. SSF < μ/√2 인 차(높은 CG)에서 물리적으로
+    # 불가능한 횡가속을 가정하고 있었다(D-56). 세로 성분은 마찰 타원 안에서
+    # 그대로 둔다(횡을 줄이면 타원 안쪽이라 성립).
+    a_cy = min(a_c, ssf)
     dW_x = W * a_c * cg_height / wheelbase
-    dW_yc = W * a_c * cg_height / track
+    dW_yc = W * a_cy * cg_height / track
     n_cf = (W * front_fraction + dW_x) / 2.0 + dW_yc / 2.0
     n_cr = (W * (1.0 - front_fraction) - dW_x) / 2.0 + dW_yc / 2.0
     n_c = max(n_cf, n_cr)
-    add("combined", "제동+선회 동시", n_c, a_c * n_c, a_c * n_c,
-        "마찰 타원에서 각 성분 μ/√2 = %.3f g · 세로 %.0f + 가로 %.0f N 이동"
-        % (a_c, dW_x, dW_yc))
+    add("combined", "제동+선회 동시", n_c, a_c * n_c, a_cy * n_c,
+        "마찰 타원 세로 μ/√2 = %.3f g · 가로 min(μ/√2, SSF) = %.3f g · "
+        "세로 %.0f + 가로 %.0f N 이동%s"
+        % (a_c, a_cy, dW_x, dW_yc,
+           " ⚠️ 가로가 전복 한계로 잘렸다" if a_cy < a_c else ""))
 
     # ── bump ──────────────────────────────────────────────────────────
     add("bump", "연석·요철", max(n_front, n_rear) * dyn, 0.0, 0.0,

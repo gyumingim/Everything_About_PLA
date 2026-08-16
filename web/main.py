@@ -235,6 +235,7 @@ def _spec(inp: WheelIn) -> dict:
             hub_ratio=inp.hub_ratio,
             load=inp.load, mode=inp.mode, contact_deg=inp.contact_deg,
             hours=inp.hours, aging=inp.aging, infill=inp.infill, wall=inp.wall,
+            tread_infill=inp.tread_infill,
             size_for_worst=inp.size_for_worst)
     except ValueError as e:
         raise HTTPException(422, str(e))
@@ -263,6 +264,9 @@ def wheel_calc(inp: WheelIn) -> dict:
     # (허용 10)여도 API 는 all-pass 를 돌려줬다(D-49, 감사 확정·안전).
     # `ok` 는 **전 판정의 논리곱**이다 — 클라이언트가 무엇을 봐야 하는지
     # 고르게 하지 않는다.
+    _tread_defl = tpu.tread_deflection(
+        inp.load, inp.od, inp.width, spec["dims"]["tread_t"],
+        derate=tpu.MULLINS_DERATE, infill=inp.tread_infill)
     _verdicts = {
         "check": spec["check"]["pass"],
         "check_worst": spec["check_worst"]["pass"],
@@ -270,6 +274,9 @@ def wheel_calc(inp: WheelIn) -> dict:
         "check_cases": spec["check_cases"]["pass"],
         "check_interlaminar": spec["check_interlaminar"]["pass"],
         "check_interlock": spec["check_interlock"]["pass"],
+        # 트레드 판정도 버리지 않는다(D-56) — 인필 20 % 면 처짐이 불합격인데
+        # ok=True 로 나가고 있었다. D-49 가 wheel.derive 판정만 고친 잔재다.
+        "tread_deflection": bool(_tread_defl["pass"]),
         "watertight": all(r.get("watertight", False)
                           for r in built["report"].values()),
     }
@@ -286,9 +293,7 @@ def wheel_calc(inp: WheelIn) -> dict:
         "verdicts": _verdicts,
         "stiffness": spec["stiffness"],
         "tread": {
-            "deflection": tpu.tread_deflection(
-                inp.load, inp.od, inp.width, spec["dims"]["tread_t"],
-                derate=tpu.MULLINS_DERATE, infill=inp.tread_infill),
+            "deflection": _tread_defl,
             "heat": tpu.tread_heat(inp.load, inp.od, inp.width,
                                    spec["dims"]["tread_t"], inp.speed_ms),
             # 접착 단독 기준 — 정직한 면적에서 **불합격**이다. 지배 판정은
@@ -392,7 +397,10 @@ def part_calc(name: str, body: dict) -> dict:
     except (ValueError, TypeError) as e:
         raise HTTPException(422, str(e))
     spec_out = {k: v for k, v in spec.items()}
-    return {"label": label, "spec": spec_out,
+    # 종합 ok — 클라이언트가 어느 판정을 봐야 하는지 고르게 하지 않는다(D-49/56).
+    _ok = bool(spec.get("check", {}).get("pass", True)) \
+        and bool(built["report"].get("watertight", True))
+    return {"label": label, "spec": spec_out, "ok": _ok,
             "mesh": built["report"], "bbox": built["bbox"]}
 
 
@@ -403,6 +411,21 @@ def part_stl(name: str, body: dict) -> Response:
     derive, _, stl_fn, _ = PARTS[name]
     try:
         spec = derive(**(body or {}))
+    except (ValueError, TypeError) as e:
+        raise HTTPException(422, str(e))
+    # **불합격 부품은 인쇄 파일을 내주지 않는다**(D-56). 휠 STL 은 D-49 가
+    # 막았는데 부품 STL 은 그대로였다 — 같은 결함의 잔재. 강재 처방 모드
+    # (steel_flange)의 의도된 D컷 불합격은 예외다(그게 처방이다, D-18).
+    _chk = spec.get("check", {})
+    if (spec.get("mode") or {}).get("kind") == "steel_flange":
+        _fails = [t["name"] for t in _chk.get("tests", [])
+                  if not t.get("pass", True) and "D컷" not in t.get("name", "")]
+    else:
+        _fails = [] if _chk.get("pass", True) else             [t["name"] for t in _chk.get("tests", []) if not t.get("pass", True)]
+    if _fails:
+        raise HTTPException(422, "구조 검사 불합격이라 내보내지 않습니다: "
+                                 + ", ".join(_fails[:4]))
+    try:
         blob = stl_fn(spec)
     except (ValueError, TypeError) as e:
         raise HTTPException(422, str(e))
