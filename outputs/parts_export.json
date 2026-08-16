@@ -398,7 +398,7 @@
    "bed_note": "그대로",
    "file": "out/wheel_pla.stl",
    "header_count_ok": true,
-   "hours": 14.089367590756467,
+   "hours": 14.140950907398715,
    "key": "wheel_pla",
    "label": "휠 PLA (허브+스포크+밴드)",
    "manifold_detail": {
@@ -406,7 +406,7 @@
     "nonmanifold": 0,
     "winding": 0
    },
-   "mass_g": 1054.1351003422994,
+   "mass_g": 1058.0036014905481,
    "ok": true,
    "size": [
     196.0,
@@ -418,8 +418,8 @@
     "spokes": 12
    },
    "structural_pass": true,
-   "triangles": 7056,
-   "volume_mm3": 850108.9518889511,
+   "triangles": 9208,
+   "volume_mm3": 853228.7108794743,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "⌀200 · 폭 40 · 스포크 12 · 밴드 13.3(자동) · 스포크 13.50(자동)"
@@ -444,7 +444,7 @@
    "bed_note": "그대로",
    "file": "out/wheel_tread.stl",
    "header_count_ok": true,
-   "hours": 0.9774957942832876,
+   "hours": 1.0971346831271682,
    "key": "wheel_tread",
    "label": "휠 TPU 트레드",
    "manifold_detail": {
@@ -452,7 +452,7 @@
     "nonmanifold": 0,
     "winding": 0
    },
-   "mass_g": 69.09456422228641,
+   "mass_g": 77.84983381899268,
    "ok": true,
    "size": [
     200.0,
@@ -464,8 +464,8 @@
     "spokes": 12
    },
    "structural_pass": true,
-   "triangles": 800,
-   "volume_mm3": 57102.94563825324,
+   "triangles": 4640,
+   "volume_mm3": 64338.70563553114,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "⌀200 · 폭 40 · 스포크 12 · 밴드 13.3(자동) · 스포크 13.50(자동)"

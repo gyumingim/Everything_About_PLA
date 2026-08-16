@@ -436,11 +436,20 @@ yes("4 m/s 는 PLA Tg 판정에서 불합격 (58–70 °C)", not h8["pass"],
 yes("  HDT 미검증 경고가 있다", any("HDT" in w for w in h8["warn"]), "정직성")
 yes("보행 1.4 m/s 도 Tg 판정 경계", h8b["T"][1] > 45, f"{h8b['T'][1]:.0f} °C")
 
-# F-21: 계면
+# F-21: 계면 — D-50 정직화. 옛 기대값(τ 0.0116 · SF 31.9)은 **전체 둘레**로
+# 나눈 것이었다. 전달은 접지패치+전단랙에 집중된다 — τ 가 25배 오르고 접착
+# 단독은 불합격이 된다(그래서 스플라인 인터로킹이 생겼다).
 i8 = tpu.interface_check(490.5, 200, 40, 4)
-chk("계면 전단응력", i8["tau"], 0.01159, 0.0002, "MPa", "μ0.57·W ÷ π·192·40")
-chk("계면 SF (정적)", i8["sf"], 31.9, 0.5, "", "최약 실측 0.37 대비")
+import math as _m8
+_lam8 = 4.0 * _m8.sqrt(2 * 1.49)
+_a8 = tpu.contact_half_width(490.5, 200, 40, 4)["a"]
+chk("계면 전단응력 = F ÷ (패치+전단랙)", i8["tau"],
+    0.57 * 490.5 / ((2 * _a8 + 2 * _lam8) * 40), 1e-6, "MPa", "손계산 (D-50)")
+yes("접착 단독은 불합격 (정직한 면적)", not i8["pass"],
+    f"SF {i8['sf']:.2f} — 옛 모델은 τ 를 {i8['A_full_circ']/i8['A_interface']:.0f}배 과소평가했다")
 yes("피로 미검증 경고", any("피로" in w for w in i8["warn"]), "SF 는 정적 한정")
+yes("전단랙이 해석 근사임을 밝힌다", any("전단랙" in w for w in i8["warn"]),
+    "접착층 FEA 실측 아님")
 # F-22
 chk("경도 치환 상수 82A", tpu.HARDNESS_STRAIN_RATIO_82A, 2.2, 1e-9, "배", "León-Calero")
 

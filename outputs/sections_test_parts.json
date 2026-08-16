@@ -72,7 +72,7 @@
  "suite:test_parts§8. TPU 트레드 — σ-ε 앵커 · 접지 · 발열 · 계면 (조사 스펙 F 절)": {
   "desc": "8. TPU 트레드 — σ-ε 앵커 · 접지 · 발열 · 계면 (조사 스펙 F 절)",
   "failed": 0,
-  "passed": 42,
+  "passed": 43,
   "result": "PASS",
   "script": "web/test_parts.py"
  },

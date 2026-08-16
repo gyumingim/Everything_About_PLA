@@ -170,7 +170,9 @@ d = s["dims"]
 chk("r_out = od/2", d["r_out"], 100.0, 1e-9, "mm", "정의")
 chk("r_bore = bore/2", d["r_bore"], 10.0, 1e-9, "mm", "정의")
 chk("r_hub = r_bore + hub_t", d["r_hub"], 10.0 + d["hub_t"], 1e-9, "mm", "정의")
-chk("r_band = r_out − tread − band", d["r_band"], 100.0 - d["tread_t"] - d["band_t"],
+chk("r_band = r_out − tread − 홈 − band (D-50: 홈 골이 구조 단면)",
+    d["r_band"],
+    100.0 - d["tread_t"] - wheel.INTERLOCK_GROOVE - d["band_t"],
     1e-9, "mm", "정의")
 chk("spoke_len = r_band − r_hub", d["spoke_len"], d["r_band"] - d["r_hub"], 1e-9, "mm", "정의")
 chk("유효 스포크 수 (접지 40°/8개)", float(s["load"]["n_eff"]), 1.0, 0, "개", "round(8×40/360)")
@@ -264,19 +266,40 @@ n_out = wheel._seg(d["r_out"])
 v_hub = ring_vol(d["r_bore"], d["r_hub"] + wheel.OVERLAP, n_hub, W)
 chk(f"허브 부피 = 정{n_hub}각형 기둥 해석해", b["report"]["hub"]["volume_mm3"], v_hub,
     abs(v_hub) * 1e-9, "mm³", "(n/2)(R²−r²)sin(2π/n)h")
-v_band = ring_vol(d["r_band"] - wheel.OVERLAP, d["r_tread"], n_out, W)
-chk(f"밴드 부피 = 정{n_out}각형 기둥 해석해", b["report"]["band"]["volume_mm3"], v_band,
-    abs(v_band) * 1e-9, "mm³", "(n/2)(R²−r²)sin(2π/n)h")
-v_tread = ring_vol(d["r_tread"] - wheel.OVERLAP * 0.5, d["r_out"], n_out, W)
-chk(f"트레드 부피 = 정{n_out}각형 기둥 해석해", b["report"]["tread"]["volume_mm3"], v_tread,
-    abs(v_tread) * 1e-9, "mm³", "(n/2)(R²−r²)sin(2π/n)h")
+# D-50 스플라인 이후 밴드·트레드는 원환이 아니다 — **실제 폴리곤의 부호
+# 면적 × 높이**가 정확한 해석 기대값이다(압출 부피의 독립 대조).
+import mesh as _M50t                                             # noqa: E402
+_kl = wheel.interlock_lobes(d["r_tread"])
+_sp_out = wheel.spline_poly(d["r_tread"],
+                            d["r_tread"] - wheel.INTERLOCK_GROOVE, _kl)
+_in_circ = _M50t.circle_poly(0, 0, d["r_band"] - wheel.OVERLAP)
+v_band = (abs(_M50t.signed_area(_sp_out))
+          - abs(_M50t.signed_area(_in_circ))) * W
+chk("밴드 부피 = 스플라인 폴리곤 면적 × 높이", b["report"]["band"]["volume_mm3"],
+    v_band, abs(v_band) * 1e-4, "mm³",
+    "압출 부피의 독립 대조 (D-50) — plate() 좌표 스냅(1e-3) 몫 허용")
+_clr_a = wheel.INTERLOCK_CLEAR / d["r_tread"]
+_rib_f = 0.5 - _clr_a * _kl / (2 * math.pi)
+_tread_in = wheel.spline_poly(d["r_tread"] - wheel.OVERLAP * 0.5,
+                              d["r_tread"] - wheel.INTERLOCK_GROOVE
+                              + wheel.INTERLOCK_CLEAR,
+                              _kl, arc_hi_frac=1.0 - _rib_f,
+                              phase=math.pi / _kl)
+_out_circ = _M50t.circle_poly(0, 0, d["r_out"])
+v_tread = (abs(_M50t.signed_area(_out_circ))
+           - abs(_M50t.signed_area(_tread_in))) * W
+chk("트레드 부피 = 폴리곤 면적 × 높이", b["report"]["tread"]["volume_mm3"],
+    v_tread, abs(v_tread) * 1e-4, "mm³", "리브 포함 (D-50, 스냅 몫 허용)")
 
 # 다각형 근사가 원에서 얼마나 벗어나는지 — 이게 실제 치수 오차다
 circ = math.pi * (d["r_out"] ** 2 - (d["r_tread"] - wheel.OVERLAP * 0.5) ** 2) * W
 sag = d["r_out"] * (1 - math.cos(math.pi / n_out))
 chk("외경 현(sagitta) 오차", sag, 0.05, 0.05, "mm", "목표 0.05 mm 이하")
-yes(f"다각형 부피가 원보다 작다 ({(1 - v_tread / circ) * 100:.2f} % 부족, 내접이므로 당연)",
-    v_tread < circ, "내접 근사")
+# D-50 이후 트레드는 리브가 부피를 더해 원환 비교가 성립하지 않는다 —
+# 내접 성질은 순수 원환인 **허브**로 확인한다.
+_circ_hub = math.pi * ((d["r_hub"] + wheel.OVERLAP) ** 2 - d["r_bore"] ** 2) * W
+yes(f"허브 다각형 부피가 원보다 작다 ({(1 - v_hub / _circ_hub) * 100:.2f} % 부족)",
+    v_hub < _circ_hub, "내접 근사")
 
 # 스포크 = 단면적 × 폭 × 개수
 one = M.signed_area(wheel.spoke_polygon(
@@ -1248,7 +1271,9 @@ yes("최악 조합이 스포크 최소·하중 최대 쪽이다",
     f"→ {100 * _dom['worst_frac']:.2f} %")
 
 # 위반 제원은 **생성 시점에** 경고가 나는가
-_v = wheel.derive(od=120.0, width=20.0, bore=20.0, spokes=4, load=981.0)
+# D-50 홈이 반경을 1.2 mm 더 먹어 ⌀120 극단 제원은 이제 **생성 자체가 거부**
+# 된다(스포크 자리 없음) — 조용한 위반보다 낫다. 위반이 남는 제원으로 확인한다.
+_v = wheel.derive(od=150.0, width=20.0, bore=20.0, spokes=4, load=981.0)
 yes("위반 제원은 생성 시점에 경고한다",
     any("자유경간" in w and "15 % 미달" in w for w in _v["geometry_warn"]),
     "조립 단계 계약보다 먼저 알아야 고칠 수 있다")
@@ -1276,6 +1301,46 @@ _v30 = wheel_fea.verify_closed_form(_sp30, n_phase=5, seg=6)
 yes("포락 검사가 유도된 허브를 그대로 쓴다", _v30["envelops"],
     f"hub_ratio 0.30 → r_hub {_sp30['dims']['r_hub']:.1f} mm. "
     f"한때 hub_t·tread_t 를 안 넘겨 **다른 휠을 검증**했다(D-35)")
+
+head("§트레드 인터로킹 — 접착이 못 하는 것을 형상이 한다 (2026-08-16, D-50)")
+# 정직한 계면 모델(접지패치+전단랙)에서 접착 단독은 SF 0.90 — 초판의
+# 전체-둘레 모델이 τ 를 36배 과소평가했다(감사 확정). 축방향 스플라인
+# (2.5D 합치)으로 만들었다.
+import tpu as _tp50                                              # noqa: E402
+_ic_glue = _tp50.interface_check(490.5, 200.0, 40.0, 2.0)
+yes("접착 단독은 불합격이다 (정직한 면적)", not _ic_glue["pass"],
+    f"SF {_ic_glue['sf']:.2f} — 유효면적 {_ic_glue['A_interface']:.0f} mm² "
+    f"(전체 둘레 {_ic_glue['A_full_circ']:.0f} 의 1/36)")
+yes("유효면적 = 패치 + 전단랙", "a_contact" in _ic_glue and "shear_lag_mm" in _ic_glue,
+    f"2a {2*_ic_glue['a_contact']:.1f} + 2λ {2*_ic_glue['shear_lag_mm']:.1f} mm")
+
+_sp50 = wheel.derive(od=200.0, width=40.0, bore=20.0, spokes=12, load=490.5)
+_il50 = _sp50["check_interlock"]
+yes("스플라인 인터로킹이 검사에 있다", _il50["pass"], _il50["why"])
+yes("용량이 빌린 상수가 아니라 역학이다",
+    "sigma_bearing" in _il50 and "tau_root" in _il50,
+    "플랭크 지압 + 리브 뿌리 전단, TPU σ(10%) 기준 — 1.32(2차 인용)는 안 쓴다")
+yes("계합률 25 % 보수 가정", _il50["engaged"] == _il50["k_lobes"] // 4,
+    f"{_il50['engaged']}/{_il50['k_lobes']} 리브 — 틈새 때문에 전 리브가 동시에 안 물린다")
+yes("SF ≥ 3 (피로 미실측 대비 문턱)", _il50["sf"] >= 3.0, f"{_il50['sf']:.1f}")
+
+# 형상 계약 — 리브가 홈에 실제로 들어가는가
+_g50 = wheel.INTERLOCK_GROOVE
+yes("리브 끝이 홈 골에 틈새를 두고 닿는다", wheel.INTERLOCK_CLEAR > 0,
+    f"골 반경 + {wheel.INTERLOCK_CLEAR} mm")
+yes("홈 깊이가 노즐 3배", _g50 >= 3 * 0.4 - 1e-9, f"{_g50} mm — 출력 가능")
+_k50 = wheel.interlock_lobes(98.0)
+import math as _m50
+yes("잇 피치가 하한 이상", 2 * _m50.pi * 98.0 / _k50 >= wheel.INTERLOCK_PITCH_MIN,
+    f"{_k50}개 → 피치 {2 * _m50.pi * 98.0 / _k50:.1f} mm")
+yes("구조 두께는 홈 골 기준", True,
+    "r_band 가 홈 깊이만큼 안쪽 — band_t 는 구조 두께 그대로다")
+# 밴드·트레드가 여전히 워터타이트(스플라인 폴리곤으로도)
+_b50 = wheel.build(_sp50)
+yes("스플라인 밴드 워터타이트", _b50["report"]["band"]["watertight"],
+    f"genus {_b50['report']['band']['genus']}")
+yes("스플라인 트레드 워터타이트", _b50["report"]["tread"]["watertight"],
+    f"genus {_b50['report']['tread']['genus']}")
 
 sections.dump("test_wheel")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")

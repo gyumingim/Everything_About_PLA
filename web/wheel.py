@@ -76,6 +76,85 @@ HUB_RATIO = 0.45
 # 면역이다.** D-33.
 N_EFF_CAP = 1.0
 
+# ── 트레드 인터로킹 (2026-08-16 신설, D-50) ──────────────────────────────
+#
+# 정직한 계면 모델(접지패치 + 전단랙)에서 **접착만으로는 제동 전단이 SF 0.90
+# 으로 불합격**이다 — 초판의 전체-둘레 모델이 τ 를 36배 과소평가했다(감사 확정).
+# 인터로킹 실측 용량(1.32 MPa)이면 SF 3.2 로 통과한다. 그래서 형상으로 만든다:
+#
+#   **축방향 스플라인** — 밴드 바깥에 홈, 트레드 안쪽에 맞물리는 리브.
+#   Z-압출이라 2.5D 헌법에 맞고(오버행 0), 맞물림 방향이 정확히
+#   제동 전단(원주) 방향이다.
+#
+# 홈은 밴드 **구조 두께 바깥에 추가**한다 — 홈 골이 구조 단면이 되도록
+# r_band 를 그만큼 안쪽으로 옮긴다(구조 두께 불변, 자유경간은 그만큼 준다).
+INTERLOCK_GROOVE = 1.2       # mm — 홈 깊이. 노즐 0.4 의 3배
+INTERLOCK_CLEAR = 0.25       # mm — 리브-홈 틈새 (반경·접선 공통)
+INTERLOCK_PITCH_MIN = 9.6    # mm — 잇 피치 하한 (홈·리브 각 4.8 ≫ 노즐)
+
+
+def check_interlock(r_tread: float, width: float, F_tan: float) -> dict:
+    """스플라인 계면의 **역학 기반** 용량 — 빌린 상수가 아니라 형상에서.
+
+    접착 계면 검사(`tpu.interface_check`)는 정직한 면적에서 SF 0.9 로
+    불합격이다 — 그래서 형상(스플라인)으로 만들었고, 그 용량은 두 모드다:
+
+    ① **플랭크 지압**: 원주력이 리브 옆면(깊이 g × 폭 w)을 누른다.
+    ② **리브 뿌리 전단**: 리브가 뿌리(호 길이 × 폭)에서 잘린다.
+
+    두 모드 다 **TPU 재료 강도**가 기준이다 — 압축 플래토(σ10 ≈ 5.4 MPa 급)의
+    하한으로 지압을, 그 1/√3 로 전단을 잡는다(von Mises). 빌린 인터로킹
+    상수(1.32, 2차 인용)는 **다른 형상의 랩 조인트**라 쓰지 않는다.
+
+    ⚠️ 틈새(0.25) 때문에 전 리브가 동시에 물리지 않는다 — **계합률 25 %**
+    (k/4 개)만 인정한다. 근거 실측은 없다(보수 방향 가정).
+    """
+    k = interlock_lobes(r_tread)
+    engaged = max(1, k // 4)
+    arc = math.pi * r_tread / k                  # 리브 호 길이(반 피치)
+    a_bear = INTERLOCK_GROOVE * width * engaged
+    a_shear = arc * width * engaged
+    sigma_bear = F_tan / a_bear if a_bear else float("inf")
+    tau_root = F_tan / a_shear if a_shear else float("inf")
+    import tpu as _tpu
+    cap_bear = _tpu.sigma_tpu(0.10)              # 10 % 변형 응력 — 지압 허용
+    cap_shear = cap_bear / math.sqrt(3.0)
+    sf = min(cap_bear / sigma_bear if sigma_bear else float("inf"),
+             cap_shear / tau_root if tau_root else float("inf"))
+    return {"k_lobes": k, "engaged": engaged, "F_tan": F_tan,
+            "sigma_bearing": sigma_bear, "tau_root": tau_root,
+            "cap_bearing": cap_bear, "cap_shear": cap_shear,
+            "sf": sf, "pass": sf >= 3.0,
+            "why": ("원주력 %.0f N · 계합 %d/%d 리브 · 지압 %.3f/%.2f · "
+                    "뿌리전단 %.3f/%.2f MPa → SF %.1f"
+                    % (F_tan, engaged, k, sigma_bear, cap_bear,
+                       tau_root, cap_shear, sf))}
+
+
+def interlock_lobes(r: float) -> int:
+    """반지름 r 에서의 스플라인 잇수 — 피치 하한을 지키는 최대 짝수."""
+    k = int(2.0 * math.pi * r / INTERLOCK_PITCH_MIN)
+    return max(8, k - (k % 2))
+
+
+def spline_poly(r_hi: float, r_lo: float, k: int,
+                arc_hi_frac: float = 0.5, phase: float = 0.0) -> list:
+    """사각파 폴리곤 — 섹터마다 바깥호(r_hi)와 안호(r_lo)가 번갈아 나온다.
+
+    호 하나(≈4.8 mm, r≈98)의 현 새그는 c²/8r ≈ 0.03 mm 로 `CHORD_TOL` 안이라
+    호당 선분 1개면 된다."""
+    pts = []
+    for i in range(k):
+        t0 = phase + 2.0 * math.pi * i / k
+        tm = t0 + 2.0 * math.pi * arc_hi_frac / k
+        t1 = t0 + 2.0 * math.pi / k
+        pts.append((r_hi * math.cos(t0), r_hi * math.sin(t0)))
+        pts.append((r_hi * math.cos(tm), r_hi * math.sin(tm)))
+        pts.append((r_lo * math.cos(tm), r_lo * math.sin(tm)))
+        pts.append((r_lo * math.cos(t1), r_lo * math.sin(t1)))
+    return pts
+
+
 # 원주 방향 기본 분할 수. 지름에 따라 늘린다.
 def _seg(radius: float, min_n: int = 48, max_n: int = 512) -> int:
     """현(chord) 오차가 0.05 mm 이하가 되는 분할 수.
@@ -295,7 +374,9 @@ def derive(od: float, width: float, bore: float, spokes: int,
              "살 최소 3 mm 는 근거없음")
 
     r_hub = r_bore + hub_t                  # 허브 바깥
-    r_band = r_out - tread_t - band_t       # 밴드 안쪽 = 스포크 끝
+    # 홈 깊이만큼 안쪽으로 — 홈 **골**이 구조 단면이다(D-50). band_t 는
+    # 구조 두께 그대로고, 크레스트 링(골 바깥 잇살)은 보너스 재료다.
+    r_band = r_out - tread_t - INTERLOCK_GROOVE - band_t
     if r_band <= r_hub:
         raise ValueError(
             f"스포크 자리가 없다. 허브 바깥 {r_hub:.1f} ≥ 밴드 안쪽 {r_band:.1f}. "
@@ -474,6 +555,9 @@ def derive(od: float, width: float, bore: float, spokes: int,
         "check": chk,
         "check_band": band,
         "check_cases": gov,
+        "check_interlock": check_interlock(
+            r_band + band_t + INTERLOCK_GROOVE, width,
+            max(c["F_tangential"] for c in _lc["cases"].values())),
         "check_interlaminar": dict(ilss, load_out_of_plane=_fy / n_eff,
                                    worst=ilss_worst,
                                    why="선회 횡력만이 면외다 — 수직·제동은 휠 평면 안이라 "
@@ -847,11 +931,29 @@ def build(spec: dict) -> dict:
 
     # 전단밴드
     band = M.Mesh()
-    M.annulus(band, d["r_band"] - OVERLAP, d["r_tread"], 0, w, n_out)
+    # 밴드 바깥 = **스플라인**(홈 골 r_tread−g, 크레스트 r_tread) — D-50.
+    # plate() 가 다각형 고리를 워터타이트로 만들어 준다(genus 1).
+    _k_lobe = interlock_lobes(d["r_tread"])
+    _band_out = spline_poly(d["r_tread"], d["r_tread"] - INTERLOCK_GROOVE,
+                            _k_lobe)
+    M.plate(band, _band_out,
+            [M.circle_poly(0, 0, d["r_band"] - OVERLAP, ccw=False)], 0, w)
 
     # 트레드
     tread = M.Mesh()
-    M.annulus(tread, d["r_tread"] - OVERLAP * 0.5, d["r_out"], 0, w, n_out)
+    # 트레드 안쪽 = 맞물리는 리브. 리브 끝 r_tread−g+틈새 · 뿌리 r_tread+틈새.
+    # 위상을 반 피치 돌려 밴드 홈 자리에 리브가 온다. 접선 틈새는 리브 호를
+    # 틈새 각도만큼 좁혀서 만든다.
+    # 반경: 리브 뿌리는 **압입 간섭**(OVERLAP/2 = 0.3, 원설계 그대로 — TPU 를
+    # 늘려 끼우는 축방향 고정), 리브 끝은 홈 골에 틈새 0.25. 접선: 리브 호를
+    # 틈새 각도만큼 좁힌다 — 조립은 축방향 슬라이드다.
+    _clr_ang = INTERLOCK_CLEAR / d["r_tread"]
+    _rib_frac = 0.5 - _clr_ang * _k_lobe / (2.0 * math.pi)
+    _tread_in = spline_poly(d["r_tread"] - OVERLAP * 0.5,
+                            d["r_tread"] - INTERLOCK_GROOVE + INTERLOCK_CLEAR,
+                            _k_lobe, arc_hi_frac=1.0 - _rib_frac,
+                            phase=math.pi / _k_lobe)
+    M.plate(tread, M.circle_poly(0, 0, d["r_out"]), [_tread_in], 0, w)
 
     # 스포크 — 겹침만큼 양쪽으로 파고들게.
     # **스포크마다 별개 메시로 만들어 concat 한다.** 하나의 메시에 다 넣으면
@@ -1082,7 +1184,10 @@ SPAN_DOMAIN_N = (4, 6, 12, 24, 48)
 
 # 현재 위반 건수. **줄이는 방향으로만 갱신하라** — 늘면 설계 가능 영역이
 # 좁아졌다는 뜻이고, 그건 대개 다른 값을 고치다 생긴 부작용이다(D-35).
-SPAN_DOMAIN_BASELINE = 48
+# 2026-08-16 D-50: 48 → 50. 인터로킹 홈(1.2 mm)이 r_band 를 안쪽으로 옮겨
+# 자유경간이 그만큼 줄었다 — **접착 계면 SF 0.9 를 형상으로 3 이상으로 올린
+# 의식적 대가**다. "내리는 방향으로만" 규칙의 예외는 이렇게 이유와 함께 적는다.
+SPAN_DOMAIN_BASELINE = 50
 
 
 def free_span_domain(min_frac=0.15):

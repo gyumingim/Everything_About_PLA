@@ -312,15 +312,31 @@ def interface_check(load: float, od: float, width: float, tread_t: float,
     성립한다 — Flat 대비 계면인성 +389 % (npj, 확인됨). 배향 변경 불필요.
     """
     F_shear = mu * load
-    A_int = math.pi * (od - 2 * tread_t) * width
-    tau = F_shear / A_int
+    # **전달 면적은 전체 둘레가 아니다**(D-50, 감사 확정). 제동력은 접지에서
+    # 생기고, 연질 트레드(E ≈ 10 MPa)는 강성 밴드(2400) 위에서 힘을 멀리
+    # 퍼뜨리지 못한다 — 전달은 **접지패치 + 전단랙 감쇠구간**에 집중된다.
+    #
+    #   감쇠 길이 λ = t·√(E/G) = t·√(2(1+ν))  (연질층 전단랙, ν=0.49 → 1.73t)
+    #   A_eff = (2a + 2λ)·width
+    #
+    # 초판은 π·d·w(전체 둘레)로 나눠 τ 를 **36배 과소**평가했다(SF 33 → 0.9).
+    # 굴러가면 패치가 이동하지만 **어느 순간에도 전체 제동력이 현재 패치를
+    # 지난다** — 재료점의 첨두 τ 는 패치 통과 시점 값이다.
+    ct = contact_half_width(load, od, width, tread_t)
+    lam = tread_t * math.sqrt(2.0 * (1.0 + 0.49))
+    A_eff = (2.0 * ct["a"] + 2.0 * lam) * width
+    A_full = math.pi * (od - 2 * tread_t) * width
+    tau = F_shear / A_eff
     cap = INTERFACE_INTERLOCK if interlocked else INTERFACE_SHEAR_MIN
     sf = cap / tau if tau else float("inf")
-    return {"F_shear": F_shear, "A_interface": A_int, "tau": tau,
+    return {"F_shear": F_shear, "A_interface": A_eff, "A_full_circ": A_full,
+            "a_contact": ct["a"], "shear_lag_mm": lam, "tau": tau,
             "capacity": cap, "sf": sf, "pass": sf >= 3.0,
             "interlocked": interlocked,
             "warn": ["반복하중 계면 피로 실측 0건 — SF 는 정적 한정. "
                      "인터로킹은 피로 보험으로 권장",
-                     "μ 수요 0.57 은 40A 캐스팅 PU 실측 이식"],
-            "note": f"전단 수요 {F_shear:.0f} N ÷ 계면적 {A_int:.0f} mm² = "
-                    f"{tau:.4f} MPa vs 실측 최약 {cap} MPa → SF {sf:.0f}"}
+                     "μ 수요 0.57 은 40A 캐스팅 PU 실측 이식",
+                     "전단랙 λ 는 해석 근사 — 접착층 FEA 실측 아님"],
+            "note": f"전단 수요 {F_shear:.0f} N ÷ 유효 계면적 {A_eff:.0f} mm² "
+                    f"(패치 2a {2*ct['a']:.1f} + 전단랙 2λ {2*lam:.1f} mm) = "
+                    f"{tau:.3f} MPa vs {cap} MPa → SF {sf:.2f}"}

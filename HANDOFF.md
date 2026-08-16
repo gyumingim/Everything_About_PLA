@@ -1,7 +1,7 @@
 # HANDOFF — PLA/TPU 비공기압 휠 프로젝트
 
 **갱신**: 2026-08-15 (자율 세션 15배치) ·
-**검증 <!-- pdg:fact tests.total -->1036<!-- /pdg -->건 통과 · 전 게이트 strict exit 0**
+**검증 <!-- pdg:fact tests.total -->1049<!-- /pdg -->건 통과 · 전 게이트 strict exit 0**
 **이 문서 하나만 읽고 바로 다음 일을 할 수 있게** 쓴 자족 문서다.
 사전 정보 없이 들어와도 된다. 원본은 `docs/00~09`, `STATUS.md`, `HARNESS.md`.
 
@@ -101,8 +101,8 @@
 
 | | 값 |
 |---|---|
-| 필라멘트 | **<!-- pdg:fact bom.total_g -->8229<!-- /pdg --> g** |
-| 인쇄 시간 | **<!-- pdg:fact bom.total_h -->110.8<!-- /pdg --> h** (≈ 3.6 일 연속) |
+| 필라멘트 | **<!-- pdg:fact bom.total_g -->8279<!-- /pdg --> g** |
+| 인쇄 시간 | **<!-- pdg:fact bom.total_h -->111.4<!-- /pdg --> h** (≈ 3.6 일 연속) |
 | 체결류 | 8종 222개 |
 | 강재 강제 | 허브커플러 · 핸들허브 (PLA D컷 토크 상한 초과) |
 
@@ -452,7 +452,7 @@ PLA 는 1370 MPa 로 13배 이상이다. **PLA 스포크는 부드럽게 좌굴�
 | **무결성 하네스** | `web/pdg/`(그래프 게이트 G1~G8) · `regen.py`(9단계) · `validation.py`(REQ) |
 | **제조 패키지** | `parts_export.py` · `bom.py` → `PRINT_PLAN` · `BOM` · `ASSEMBLY` |
 | **인터페이스 계약** | `web/interfaces.py` — 부품 간 치수 정합 |
-| 검증 | **<!-- pdg:fact tests.total -->1036<!-- /pdg -->건** (calc <!-- pdg:fact tests.calc -->357<!-- /pdg --> · wheel <!-- pdg:fact tests.wheel -->334<!-- /pdg --> · parts <!-- pdg:fact tests.parts -->270<!-- /pdg --> · fea <!-- pdg:fact tests.fea -->75<!-- /pdg -->) |
+| 검증 | **<!-- pdg:fact tests.total -->1049<!-- /pdg -->건** (calc <!-- pdg:fact tests.calc -->357<!-- /pdg --> · wheel <!-- pdg:fact tests.wheel -->346<!-- /pdg --> · parts <!-- pdg:fact tests.parts -->271<!-- /pdg --> · fea <!-- pdg:fact tests.fea -->75<!-- /pdg -->) |
 
 > 다음에 할 일은 **§13-5** 에 있다. 이 절과 중복되지 않게 한 곳에만 둔다.
 

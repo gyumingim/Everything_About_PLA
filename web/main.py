@@ -269,6 +269,7 @@ def wheel_calc(inp: WheelIn) -> dict:
         "check_band": spec["check_band"]["pass"],
         "check_cases": spec["check_cases"]["pass"],
         "check_interlaminar": spec["check_interlaminar"]["pass"],
+        "check_interlock": spec["check_interlock"]["pass"],
         "watertight": all(r.get("watertight", False)
                           for r in built["report"].values()),
     }
@@ -280,6 +281,7 @@ def wheel_calc(inp: WheelIn) -> dict:
         "check_band": spec["check_band"],
         "check_cases": spec["check_cases"],
         "check_interlaminar": spec["check_interlaminar"],
+        "check_interlock": spec["check_interlock"],
         "ok": all(_verdicts.values()),
         "verdicts": _verdicts,
         "stiffness": spec["stiffness"],
@@ -289,8 +291,11 @@ def wheel_calc(inp: WheelIn) -> dict:
                 derate=tpu.MULLINS_DERATE, infill=inp.tread_infill),
             "heat": tpu.tread_heat(inp.load, inp.od, inp.width,
                                    spec["dims"]["tread_t"], inp.speed_ms),
-            "interface": tpu.interface_check(inp.load, inp.od, inp.width,
-                                             spec["dims"]["tread_t"]),
+            # 접착 단독 기준 — 정직한 면적에서 **불합격**이다. 지배 판정은
+            # 형상 기반 `check_interlock`(스플라인, D-50)이다.
+            "interface": dict(tpu.interface_check(inp.load, inp.od, inp.width,
+                                                  spec["dims"]["tread_t"]),
+                              superseded_by="check_interlock"),
         },
         "basis": spec["basis"],
         "geometry_warn": spec["geometry_warn"],
@@ -333,7 +338,7 @@ def wheel_stl(inp: WheelIn, part: str = "all") -> Response:
     # 보던 초판은 밴드가 350 MPa 로 깨지는 휠도 STL 을 내줬다 — 사람이 타는
     # 부품이다. 그래도 받고 싶으면 검사를 통과하는 제원으로 고쳐라.
     _fail = [k for k in ("check", "check_worst", "check_band",
-                         "check_cases", "check_interlaminar")
+                         "check_cases", "check_interlaminar", "check_interlock")
              if not spec[k]["pass"]]
     if _fail:
         raise HTTPException(422, "구조 검사 불합격이라 내보내지 않습니다: "
