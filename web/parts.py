@@ -603,19 +603,28 @@ def build_bearing_housing(spec: dict) -> dict:
                 out.append(M.circle_poly(side * span2, y, hole_r, ccw=False))
         return out
 
-    seat = M.Mesh()
-    M.plate(seat, outer,
-            mount_holes() + [M.circle_poly(0, 0, d["seat_bore"] / 2, ccw=False)],
-            0, d["seat_t"])
-
-    lip = M.Mesh()
-    M.plate(lip, outer,
-            mount_holes() + [M.circle_poly(0, 0, d["lip_bore"] / 2, ccw=False)],
-            0, d["lip_t"])
+    # **진짜 합집합** — 옛 코드는 같은 외곽의 판 2장을 concat 해 접촉면이
+    # 양쪽에 다 남았다(에지 234개가 4배수, 전부 z=lip_t 평면). 각 판이 자체로는
+    # 닫혀 있어 watertight_self 는 통과했고, 독립 게이트는 bool(dict) 결함으로
+    # 죽어 있어 아무도 못 봤다(D-47). 이제:
+    #   립 층: 아래 뚜껑 + 벽만 (위 뚜껑 억제)
+    #   시트 층: 위 뚜껑 + 벽만 (아래 뚜껑 억제)
+    #   접촉면에서 노출되는 것은 선반 고리(립보어→시트보어)뿐 — face() 로 낸다
+    # 세 호출이 **같은 슬랩 경계**(extra_xs)를 쓰지 않으면 접촉 링이 서로 다른
+    # x 에서 잘려 T-접합이 난다 — plate() 독스트링의 전쟁사 그대로다.
+    seat_hole = M.circle_poly(0, 0, d["seat_bore"] / 2, ccw=False)
+    lip_hole = M.circle_poly(0, 0, d["lip_bore"] / 2, ccw=False)
+    shared_xs = tuple(pt[0] for poly in ([outer, seat_hole, lip_hole]
+                                         + mount_holes()) for pt in poly)
 
     whole = M.Mesh()
-    whole.concat(seat.moved(0, 0, d["lip_t"]))     # 립이 바닥(베드), 시트가 위
-    whole.concat(lip)
+    M.plate(whole, outer, mount_holes() + [lip_hole],       # 립 층 (바닥)
+            0, d["lip_t"], cap_top=False, extra_xs=shared_xs)
+    M.plate(whole, outer, mount_holes() + [seat_hole],      # 시트 층 (위)
+            d["lip_t"], d["lip_t"] + d["seat_t"],
+            cap_bottom=False, extra_xs=shared_xs)
+    M.face(whole, M.circle_poly(0, 0, d["seat_bore"] / 2), [lip_hole],
+           d["lip_t"], up=True, extra_xs=shared_xs)         # 선반 고리
 
     c = whole.check()
     rho = data.RHO_PLA
@@ -623,7 +632,7 @@ def build_bearing_housing(spec: dict) -> dict:
            "volume_mm3": c["volume"], "mass_g": calc.mass_g(c["volume"], rho),
            "watertight": c["watertight"], "problems": c["problems"],
            "genus": c["genus"]}
-    return {"mesh": whole, "seat": seat, "lip": lip, "report": rep,
+    return {"mesh": whole, "report": rep,
             "bbox": {"x": d["total_w"], "y": d["total_h"],
                      "z": d["seat_t"] + d["lip_t"]}}
 

@@ -24,6 +24,11 @@
    "hours": 0.5376412648612022,
    "key": "hub_coupler",
    "label": "휠 허브 커플러",
+   "manifold_detail": {
+    "boundary": 0,
+    "nonmanifold": 0,
+    "winding": 0
+   },
    "mass_g": 37.820674186518836,
    "mode": "steel_flange",
    "ok": true,
@@ -65,10 +70,15 @@
    "bed_note": "그대로",
    "file": "out/bearing_housing.stl",
    "header_count_ok": true,
-   "hours": 3.6071716576943365,
+   "hours": 3.607171367054386,
    "key": "bearing_housing",
    "label": "베어링 하우징",
-   "mass_g": 268.02071990311833,
+   "manifold_detail": {
+    "boundary": 0,
+    "nonmanifold": 0,
+    "winding": 0
+   },
+   "mass_g": 268.0206981065171,
    "mode": null,
    "ok": true,
    "prescription": null,
@@ -84,8 +94,8 @@
     "n_bolts": 4
    },
    "structural_pass": true,
-   "triangles": 1520,
-   "volume_mm3": 216145.74185735348,
+   "triangles": 1608,
+   "volume_mm3": 216145.7242794493,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "6001 · 하중 = 최악 케이스 981.0 N · M5×4 (기본 2본은 마운트 볼트 지압 17.2 MPa 로 초과했다)"
@@ -113,6 +123,11 @@
    "hours": 1.185112444667062,
    "key": "motor_mount",
    "label": "모터 마운트",
+   "manifold_detail": {
+    "boundary": 0,
+    "nonmanifold": 0,
+    "winding": 0
+   },
    "mass_g": 86.37790481029526,
    "mode": null,
    "ok": true,
@@ -155,6 +170,11 @@
    "hours": 4.4365928023364285,
    "key": "spur_gear",
    "label": "평기어 m6 z20",
+   "manifold_detail": {
+    "boundary": 0,
+    "nonmanifold": 0,
+    "winding": 0
+   },
    "mass_g": 330.223324529781,
    "mode": null,
    "ok": true,
@@ -199,6 +219,11 @@
    "hours": 3.0773479275603397,
    "key": "steering_knuckle",
    "label": "조향 너클",
+   "manifold_detail": {
+    "boundary": 0,
+    "nonmanifold": 0,
+    "winding": 0
+   },
    "mass_g": 228.2864832969732,
    "mode": null,
    "ok": true,
@@ -239,6 +264,11 @@
    "hours": 0.6758446661964936,
    "key": "steering_arm",
    "label": "스티어링 암",
+   "manifold_detail": {
+    "boundary": 0,
+    "nonmanifold": 0,
+    "winding": 0
+   },
    "mass_g": 48.185265910339275,
    "mode": null,
    "ok": true,
@@ -279,6 +309,11 @@
    "hours": 0.8406492230713063,
    "key": "handlebar_hub",
    "label": "핸들 허브",
+   "manifold_detail": {
+    "boundary": 0,
+    "nonmanifold": 0,
+    "winding": 0
+   },
    "mass_g": 60.544816614077234,
    "mode": "steel_flange",
    "ok": true,
@@ -319,6 +354,11 @@
    "hours": 1.1514231284748808,
    "key": "disc_adapter",
    "label": "브레이크 디스크 어댑터",
+   "manifold_detail": {
+    "boundary": 0,
+    "nonmanifold": 0,
+    "winding": 0
+   },
    "mass_g": 83.85136780459939,
    "mode": null,
    "ok": true,
@@ -361,6 +401,11 @@
    "hours": 14.089367590756467,
    "key": "wheel_pla",
    "label": "휠 PLA (허브+스포크+밴드)",
+   "manifold_detail": {
+    "boundary": 0,
+    "nonmanifold": 0,
+    "winding": 0
+   },
    "mass_g": 1054.1351003422994,
    "ok": true,
    "size": [
@@ -402,6 +447,11 @@
    "hours": 0.9774957942832876,
    "key": "wheel_tread",
    "label": "휠 TPU 트레드",
+   "manifold_detail": {
+    "boundary": 0,
+    "nonmanifold": 0,
+    "winding": 0
+   },
    "mass_g": 69.09456422228641,
    "ok": true,
    "size": [

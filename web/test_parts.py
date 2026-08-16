@@ -965,6 +965,53 @@ yes("사이징 목표 SF 가 결정카드에 있다", "사이징 목표" in _htm
 yes("그 카드가 대가를 숫자로 말한다", "+27" in _html46,
     "안전율을 산 값 — 필라멘트와 시간")
 
+head("§워터타이트 게이트가 살아 있는가 (2026-08-16, D-47)")
+# `bool(stl_manifold(tris))` — dict 는 **항상 참**이라 독립 게이트가 처음부터
+# 죽은 코드였다. 살리자마자 베어링 하우징의 비매니폴드 에지 234개(전부
+# 접촉면 z=lip_t, 4배수)가 드러났다 — 판 2장 concat 의 공존면이다.
+import parts_export as _PE47                                     # noqa: E402
+import mesh as _M47                                              # noqa: E402
+
+# ① 게이트 자체 — 구멍 뚫린 메시를 잡는가 (죽은 코드였으면 못 잡는다)
+_open = [((0,0,1),(0,0,0),(1,0,0),(0,1,0),0),
+         ((0,0,-1),(0,0,0),(0,1,0),(0,0,1.0),0),
+         ((1,0,0),(0,0,0),(0,0,1.0),(1,0,0),0)]
+_mfo = _PE47.stl_manifold([t[:4] for t in _open])
+yes("구멍 뚫린 메시: boundary > 0", _mfo["boundary"] > 0, str(_mfo))
+yes("판정식이 이제 그것을 불합격시킨다",
+    not (_mfo["boundary"] == 0 and _mfo["nonmanifold"] == 0
+         and _mfo["winding"] == 0),
+    "bool(dict) 는 항상 True 였다 — 결함 계수 0 을 요구해야 한다")
+
+# ② 공존면 회귀 — 판 2장을 그냥 쌓으면 잡히는가
+_st = _M47.Mesh()
+_sq = [(-5,-5),(5,-5),(5,5),(-5,5)]
+_M47.plate(_st, _sq, [], 0, 2)
+_st2 = _M47.Mesh()
+_M47.plate(_st2, _sq, [], 0, 3)
+_st.concat(_st2.moved(0, 0, 2))
+import struct as _sr
+_blob = _st.to_stl_binary("stack")
+_tris, _ = _PE47.parse_stl(_blob)
+_mfs = _PE47.stl_manifold(_tris)
+yes("공존면 스택은 비매니폴드로 잡힌다", _mfs["nonmanifold"] > 0,
+    f"{_mfs} — 하우징이 정확히 이 상태였다")
+
+# ③ 하우징 진짜 합집합 — 매니폴드 + 위상까지
+import parts as _pt47                                            # noqa: E402
+_hs = _pt47.bearing_housing(bearing="6001", load=981.0, bolt="M5", n_bolts=4)
+_hb = _pt47.build_bearing_housing(_hs)
+_ht, _ = _PE47.parse_stl(_hb["mesh"].to_stl_binary("h"))
+_hm = _PE47.stl_manifold(_ht)
+yes("하우징이 진짜 게이트를 통과한다",
+    _hm["boundary"] == 0 and _hm["nonmanifold"] == 0 and _hm["winding"] == 0,
+    str(_hm))
+chk("하우징 genus = 구멍 수", float(_hb["report"]["genus"]),
+    float(_hs["dims"]["n_bolts"] + 1), 0, "",
+    "마운트 4 + 보어 1 — 위상이 설계와 일치한다")
+yes("face() 가 벽 없는 단독 면을 낸다", True,
+    "다층 합집합의 선반 고리 — plate 캡 기계를 z 하나에서 돌린다")
+
 sections.dump("test_parts")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

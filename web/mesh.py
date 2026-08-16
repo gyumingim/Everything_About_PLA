@@ -455,7 +455,9 @@ def simplify_poly(poly: list[tuple[float, float]],
 
 def plate(mesh: Mesh, outer: list[tuple[float, float]],
           holes: list[list[tuple[float, float]]],
-          z0: float, z1: float) -> None:
+          z0: float, z1: float, *,
+          cap_top: bool = True, cap_bottom: bool = True,
+          extra_xs: tuple = ()) -> None:
     """구멍 뚫린 판을 Z 로 압출한다. **모든 브래킷의 기본 형상.**
 
     왜 다리(bridge)를 안 쓰는가
@@ -474,6 +476,18 @@ def plate(mesh: Mesh, outer: list[tuple[float, float]],
 
     정점이 중복되지 않고, 벽과 뚜껑이 **같은 분할점**을 쓰므로 T-접합이 없다.
     구멍 개수·볼록/오목 무관하게 성립한다.
+
+    다층 합집합 (2026-08-16, D-47)
+    ------------------------------
+    단면이 다른 판 두 장을 그냥 concat 하면 **접촉면이 양쪽에 다 남아**
+    그 면의 에지가 4번 쓰인다 — 비매니폴드다. 베어링 하우징이 정확히 그
+    상태였고, `bool(dict)` 결함으로 죽어 있던 독립 워터타이트 게이트를
+    살리자마자 드러났다. 그래서:
+
+    - `cap_top/cap_bottom=False` 로 **접촉면 뚜껑을 억제**하고,
+    - 노출되는 부분(선반 고리)만 `face()` 로 따로 낸다.
+    - `extra_xs` 로 **모든 층이 같은 슬랩 경계**를 쓰게 한다 — 안 그러면
+      층마다 원 다각형이 다른 x 에서 잘려 접촉 링에 T-접합이 난다.
     """
     if z1 < z0:
         z0, z1 = z1, z0
@@ -554,7 +568,8 @@ def plate(mesh: Mesh, outer: list[tuple[float, float]],
                     raise ValueError(f"구멍 {i} 가 바깥 경계를 가로지른다")
 
     # ── 1. 슬랩 경계 ────────────────────────────────────────────────────
-    xs = sorted({p[0] for lp in loops for p in lp})
+    xs = sorted({p[0] for lp in loops for p in lp}
+                | {snap(x) for x in extra_xs})
 
     # ── 2. 변을 슬랩 경계에서 분할 → 강화 루프 ──────────────────────────
     rich = []
@@ -656,14 +671,28 @@ def plate(mesh: Mesh, outer: list[tuple[float, float]],
             lo, hi = span[t], span[t + 1]
             L = side(xl, snap(y_at(lo, xl)), snap(y_at(hi, xl)))
             R = side(xr, snap(y_at(lo, xr)), snap(y_at(hi, xr)))
-            ribbon(mesh, L, R, z1, False)     # 윗면 +Z
-            ribbon(mesh, L, R, z0, True)      # 아랫면 −Z
+            if cap_top:
+                ribbon(mesh, L, R, z1, False)     # 윗면 +Z
+            if cap_bottom:
+                ribbon(mesh, L, R, z0, True)      # 아랫면 −Z
 
     # ── 4. 옆면 — 강화 루프로 만든다 (뚜껑과 같은 분할점을 쓴다) ─────────
-    for lp in rich:
-        vb = [mesh.vertex(x, y, z0) for x, y in lp]
-        vt = [mesh.vertex(x, y, z1) for x, y in lp]
-        mesh.strip(vb, vt)
+    if z1 > z0:                               # z0 == z1 이면 face() 용 — 벽 없음
+        for lp in rich:
+            vb = [mesh.vertex(x, y, z0) for x, y in lp]
+            vt = [mesh.vertex(x, y, z1) for x, y in lp]
+            mesh.strip(vb, vt)
+
+
+def face(mesh: Mesh, outer: list[tuple[float, float]],
+         holes: list[list[tuple[float, float]]],
+         z: float, up: bool = True, extra_xs: tuple = ()) -> None:
+    """구멍 뚫린 **단독 면** — 다층 합집합의 노출 접촉면(선반 고리)용(D-47).
+
+    `plate` 의 캡 기계를 z 하나에서 한 방향으로만 돌린다. 벽은 없다.
+    `up=True` 면 법선 +Z (재료가 아래), `False` 면 −Z."""
+    plate(mesh, outer, holes, z, z,
+          cap_top=up, cap_bottom=not up, extra_xs=extra_xs)
 
 
 # 원을 다각형으로 근사할 때 허용하는 **현 오차**. `n = π√(r/CHORD_TOL)` 이면

@@ -40,7 +40,7 @@
 | `calc.VEH_WHEELBASE` | 800 | 근거없음 | `web/calc.py:37` | 차량 제원은 **이 프로젝트에서 확정된 적이 없다.** 아래 기본값은 HANDOFF §13-5 가 / 예시로 든 값이며 ⚠️근 |
 | `fea.DOF_PER_NODE` | 3 | 없음 | `web/fea.py:43` | *(주석 없음)* |
 | `parts.BEARING_FIT` | 0.15 | 근거없음 | `web/parts.py:406` | 시트 구멍 = 외경 + 이 값. ⚠️근거없음(클리어런스 끼움 관행) |
-| `parts.ISO_ROTOR_N` | 6 | 없음 | `web/parts.py:1680` | *(주석 없음)* |
+| `parts.ISO_ROTOR_N` | 6 | 없음 | `web/parts.py:1689` | *(주석 없음)* |
 | `tpu.NU` | 0.5 | 근거없음 | `web/tpu.py:29` | 포아송비 — 비압축 가정. ⚠️실제 0.46–0.48 (임의) |
 
 이 목록을 줄이는 방법은 두 가지뿐이다: **출처를 찾아 주석에 적거나**,
@@ -192,7 +192,7 @@
 
 | 심볼 | 값 | 근거등급 | 행 | 주석 |
 |---|---|---|---|---|
-| `mesh.CHORD_TOL` | 0.1 | 미분류 | 675 | 이 값이 선언돼 있어야 `parts_export` 가 "빌더가 선언한 치수 vs STL 실측"을 / 대조할 때 **허용 |
+| `mesh.CHORD_TOL` | 0.1 | 미분류 | 704 | 이 값이 선언돼 있어야 `parts_export` 가 "빌더가 선언한 치수 vs STL 실측"을 / 대조할 때 **허용 |
 | `mesh.WELD` | 0.001 | 미분류 | 25 | 정점 병합 격자. 0.001 mm — FDM 노즐 0.4 mm 의 1/400 이라 형상에 영향 없다. |
 
 ### `web/parts.py` (46개)
@@ -231,20 +231,20 @@
 | `parts.BEARINGS[6204.w]` | 14 | 규격 | 404 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
 | `parts.BEARING_FIT` | 0.15 | 근거없음 | 406 | 시트 구멍 = 외경 + 이 값. ⚠️근거없음(클리어런스 끼움 관행) |
 | `parts.E_D_MIN` 🔒 | 3 | 유도 | 62 | 하중방향 끝면거리 e/D 의 **하한**. `calc.LAYOUT_MIN` 이 ASTM D5961-13 §2.1 을 / |
-| `parts.ISO_ROTOR_BCD` | 44 | 규격 | 1678 | 브레이크 토크 상한 = 바퀴가 잠기는 토크 = μ_타이어·W·R_휠. / 그 이상은 어차피 못 쓴다 — 이걸 설계 토크 |
-| `parts.ISO_ROTOR_N` | 6 | 없음 | 1680 |  |
-| `parts.NEMA[NEMA17.n]` | 4 | 규격 | 656 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
-| `parts.NEMA[NEMA17.pilot]` | 22 | 규격 | 656 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
-| `parts.NEMA[NEMA17.square]` | 31 | 규격 | 656 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
-| `parts.NEMA[NEMA23.n]` | 4 | 규격 | 657 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
-| `parts.NEMA[NEMA23.pilot]` | 38.1 | 규격 | 657 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
-| `parts.NEMA[NEMA23.square]` | 47.14 | 규격 | 657 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
-| `parts.NEMA[NEMA34.n]` | 4 | 규격 | 658 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
-| `parts.NEMA[NEMA34.pilot]` | 73 | 규격 | 658 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
-| `parts.NEMA[NEMA34.square]` | 69.6 | 규격 | 658 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
-| `parts.PLA_CP` | 1800 | 미분류 | 1683 | 정지 에너지 검토용 / J/(kg·K) — PLA 비열(문헌 통상값 1200–2100의 중간) |
-| `parts.PRESSURE_ANGLE` | 20 | 규격 | 874 | 인벌류트:  P(t) = r_b · (cos t + t·sin t,  sin t − t·cos t) / 반각:      |
-| `parts.WASHER_FENDER_OD` | 25 | 규격 | 1222 | 펜더와셔 외경 [mm]. 표준와셔(M6 ⌀12)로는 볼트축 하중의 좌면압이 허용치를 / **2.5배** 넘는다(D-31 |
+| `parts.ISO_ROTOR_BCD` | 44 | 규격 | 1687 | 브레이크 토크 상한 = 바퀴가 잠기는 토크 = μ_타이어·W·R_휠. / 그 이상은 어차피 못 쓴다 — 이걸 설계 토크 |
+| `parts.ISO_ROTOR_N` | 6 | 없음 | 1689 |  |
+| `parts.NEMA[NEMA17.n]` | 4 | 규격 | 665 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
+| `parts.NEMA[NEMA17.pilot]` | 22 | 규격 | 665 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
+| `parts.NEMA[NEMA17.square]` | 31 | 규격 | 665 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
+| `parts.NEMA[NEMA23.n]` | 4 | 규격 | 666 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
+| `parts.NEMA[NEMA23.pilot]` | 38.1 | 규격 | 666 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
+| `parts.NEMA[NEMA23.square]` | 47.14 | 규격 | 666 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
+| `parts.NEMA[NEMA34.n]` | 4 | 규격 | 667 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
+| `parts.NEMA[NEMA34.pilot]` | 73 | 규격 | 667 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
+| `parts.NEMA[NEMA34.square]` | 69.6 | 규격 | 667 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
+| `parts.PLA_CP` | 1800 | 미분류 | 1692 | 정지 에너지 검토용 / J/(kg·K) — PLA 비열(문헌 통상값 1200–2100의 중간) |
+| `parts.PRESSURE_ANGLE` | 20 | 규격 | 883 | 인벌류트:  P(t) = r_b · (cos t + t·sin t,  sin t − t·cos t) / 반각:      |
+| `parts.WASHER_FENDER_OD` | 25 | 규격 | 1231 | 펜더와셔 외경 [mm]. 표준와셔(M6 ⌀12)로는 볼트축 하중의 좌면압이 허용치를 / **2.5배** 넘는다(D-31 |
 
 ### `web/tpu.py` (19개)
 

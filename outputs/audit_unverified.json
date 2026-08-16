@@ -1,0 +1,44 @@
+[
+ {
+  "claim": "The manufacturing export pipeline's watertight gate is dead code: parts_export.py lines 217 and 262 evaluate bool(stl_manifold(tris)) — but stl_manifold returns a non-empty dict ({'boundary':…,'nonmanifold':…,'winding':…}), which is ALWAYS truthy — and export_wheel additionally hardcodes watertight_self=True (line 261) while ignoring the build report, so a wheel STL with an actual hole exports as ok=True, is printed as '워터타이트 OK' in PRINT_PLAN.md, and `parts_export.py --check` (the CI mode) exits 0.",
+  "repro": "Monkeypatch wheel.to_stl to drop one triangle (3 open edges), then run PE.export_wheel(write=False): stl_manifold reports {'boundary': 3, 'nonmanifold': 0, 'winding': 0} on the blob, yet the record comes back ok=True, watertight_indep=True, watertight_self=True. Directly: bool(stl_manifold(parse_stl(holed_blob)[0])) == True for a mesh with boundary=3. PRINT_PLAN.md even documents '워터타이트는 두 번 검사한다' — both checks are bypassed for the wheel, one for every other part.",
+  "severity": "safety",
+  "why_it_matters": "This is the last gate between analysis and the physical object. Any future geometry regression producing a non-watertight wheel (the single part carrying 490.5 N under a rider) would ship marked OK; slicers fill holed meshes unpredictably (missing walls, phantom voids), so the printed wheel could be structurally hollow where the analysis assumes solid material. Existing tests (which correctly read the ['boundary'] field) only cover today's default geometry — the pipeline gate is what protects every future export, and it protects nothing.",
+  "lens": "STL solid-modeling kernel (web/mesh.py) and the independent "
+ },
+ {
+  "claim": "mesh.Mesh.to_stl_binary emits a corrupt 81-byte header field (shifting the triangle count and every facet record by 1 byte) whenever the header is 79+ bytes and starts with 'solid' case-insensitively — the anti-'solid' guard prepends b'# ' AFTER truncating to 79 bytes, and ljust(80) cannot re-truncate.",
+  "repro": "m.to_stl_binary('SOLIDWORKS export ' + 'y'*61) on a 12-triangle cube: header field becomes 81 bytes, declared triangle count parses as 3193 instead of 12, and stlcheck.parse_stl raises '길이 불일치: 685 != 84 + 50×3193'. Same for 'solid ' + 'x'*73. A short 'solid part' header is handled correctly.",
+  "severity": "correctness",
+  "why_it_matters": "In the current repo pipeline this fails loudly (parse_stl runs before any file is written, so the part is flagged, not shipped) — but to_stl_binary is the public writer, and any caller that writes the blob straight to disk with a long descriptive 'solid…' label hands the slicer a garbage binary STL whose facet data is misaligned by one byte; some slicers would misread rather than reject it.",
+  "lens": "STL solid-modeling kernel (web/mesh.py) and the independent "
+ },
+ {
+  "claim": "stlcheck.stl_manifold — the ONLY check applied to exported wheel STLs (see finding 1) — is edge-based and completely blind to vertex-non-manifold solids: two positive-volume solids sharing a single point pass with boundary=0, nonmanifold=0, winding=0, even though the geometry is non-manifold and printable only as a zero-strength point contact; mesh.check() catches this case only indirectly via odd Euler characteristic (chi=3), and that check is bypassed in the wheel export path.",
+  "repro": "Build two tetrahedra sharing one apex vertex via Mesh.concat, export, parse: stl_manifold(tris) == {'boundary': 0, 'nonmanifold': 0, 'winding': 0} (full pass). mesh.check() on the same mesh flags it (odd chi / volume anomaly), but export_wheel never calls it.",
+  "severity": "cosmetic",
+  "why_it_matters": "Not reachable from current builders (wheel parts overlap by a positive OVERLAP, never point-touch), so no printed part is affected today; recorded as a documented blind spot of the independent checker because it is the sole gate on the safety-critical wheel export once finding 1 is fixed.",
+  "lens": "STL solid-modeling kernel (web/mesh.py) and the independent "
+ },
+ {
+  "claim": "tpu.interface_check spreads the braking shear demand mu*W over the entire circumferential PLA-TPU interface area instead of the contact patch where a 2 mm compliant TPU layer actually transfers traction (shear-lag length ~4 mm vs 616 mm circumference), overstating the bond safety factor ~50x.",
+  "repro": "cd /home/karma/Everything_About_PLA/web && python3 -c \"import sys; sys.path.insert(0,'.'); import tpu; print(tpu.interface_check(490.5,200,40,2.0)); d=tpu.tread_deflection(490.5,200,40,2.0,derate=0.70); print('tau_local=',0.57*d['p_mean'],'peak=',0.57*d['p_max'])\" -> code reports tau=0.0114 MPa, SF=32.6, pass=True; local shear = mu*p_mean = 0.57*1.048 = 0.597 MPa (peak 0.57*1.965 = 1.12 MPa) vs measured minimum bond strength 0.37 MPa -> SF 0.62 (peak 0.33), and even at mu=0.24 SF=1.47 < the module's own required 3.0.",
+  "severity": "safety",
+  "why_it_matters": "Under hard braking the tread can shear off the PLA band at the contact patch — the rider loses the only compliant, high-friction element of the wheel mid-stop — while the calculator displays SF 33 PASS. Expected per the module's own acceptance rule (SF>=3 vs 0.37 MPa): FAIL at every mu the repo itself adopts (0.13/0.24/0.57).",
+  "lens": "Adversarial literature-vs-code audit of web/tpu.py (contact "
+ },
+ {
+  "claim": "calc.load_cases computes braking/cornering/combined structural demand with the friction lower bound MU_BRAKE_DRY=0.24, contradicting the repo's own doctrine that demand must use the upper bound tpu.MU_DEMAND=0.57 (parts.py knuckle/steering/rotor all do), so wheel.governing_case understates tangential demand 3.3x and passes spoke designs that exceed the creep limit.",
+  "repro": "cd /home/karma/Everything_About_PLA/web && python3 - <<'EOF'\nimport sys; sys.path.insert(0,'.')\nimport wheel, calc, tpu\nfor t in (7.5, 10.0):\n    d = wheel.derive(od=200, width=40, bore=20, spokes=8, spoke_t=t)\n    cc = d['check_cases']; dims = d['dims']\n    lc = calc.load_cases(mass_kg=490.5/calc.G_ACC*4.0, mu_dry=tpu.MU_DEMAND)\n    g2 = wheel.governing_case(dims['spoke_t'], dims['spoke_len'], dims['width'], dims['r_band']+dims['band_t']/2.0, dims['r_out'], 8, 1.0, lc['cases'])\n    print(t, cc['worst_key'], cc['per_case'][cc['worst_key']]['sigma_total'], cc['pass'], '|', g2['worst_key'], g2['worst']['sigma_total'], g2['pass'])\nEOF\n-> spoke_t=7.5: code says worst=bump 9.81 MPa PASS (allow 10); at mu=0.57 worst=combined 16.92 MPa FAIL. spoke_t=10: 7.36 PASS vs 11.30 FAIL. At the auto-sized default (spoke_t 13.5) the governing case is mislabeled bump 5.45 when combined is 7.57 MPa (+39%), and per-wheel tangential design force is 164 N vs 543 N (3.3x).",
+  "severity": "correctness",
+  "why_it_matters": "Any user-entered spoke thickness between ~7.5 and 10 mm on the flagship 200x40/490.5 N wheel is reported safe but exceeds the 10 MPa creep limit by up to 69% during a hard brake-plus-corner event at the friction level the repo itself says braking can reach — spoke creep rupture under a rider. The reported design margins and governing-case attribution are wrong even where the verdict does not flip.",
+  "lens": "Adversarial literature-vs-code audit of web/tpu.py (contact "
+ },
+ {
+  "claim": "tread_deflection's linearity guard ('접지압 ≤ σ(10 %) — 선형 구간 성립 조건') tests p_mean while the model's own thin-layer peak pressure is 1.875*p_mean, so for loads ~1600-1900 N the whole block passes while its own p_max (5.1-5.8 MPa) exceeds the 5.4 MPa linear anchor the test claims to guard.",
+  "repro": "cd /home/karma/Everything_About_PLA/web && python3 -c \"import sys; sys.path.insert(0,'.'); import tpu; d=tpu.tread_deflection(1750,200,40,2.0,derate=0.70); print(d['p_mean'], d['p_max'], d['pass'], [t['state'] for t in d['tests']])\" -> p_mean 2.90 (test ok, limit 5.4), p_max 5.44 > 5.4 anchor, block pass=True.",
+  "severity": "cosmetic",
+  "why_it_matters": "Cosmetic at the vehicle design point: 490.5 N static and 981 N bump give p_max 1.96/3.4 MPa, well inside the anchor, and above ~2000 N the separate 10% strain test fails the block anyway. Only a narrow off-design load window (reachable API inputs, not the ridden vehicle) gets an internally inconsistent 'linear regime ok' report.",
+  "lens": "Adversarial literature-vs-code audit of web/tpu.py (contact "
+ }
+]

@@ -214,7 +214,15 @@ def export_one(key, label, gen, build, kw, why, write=True):
         tris, declared = parse_stl(blob)   # (삼각형, 헤더 선언 개수)
         rec["triangles"] = len(tris)
         rec["header_count_ok"] = (declared == len(tris))
-        rec["watertight_indep"] = bool(stl_manifold(tris))
+        # ⚠️ `bool(dict)` 는 **항상 참**이다 — stl_manifold 가 결함 개수를 담은
+        # dict 를 돌려주는데, 초판은 그 dict 의 진리값을 판정으로 썼다. 구멍
+        # 뚫린 메시(boundary=3)도 통과했다. "독립 2중검사"가 처음부터 죽은
+        # 코드였던 것이다(D-47). 세 결함 계수가 전부 0 이어야 워터타이트다.
+        _mf = stl_manifold(tris)
+        rec["watertight_indep"] = (_mf["boundary"] == 0
+                                   and _mf["nonmanifold"] == 0
+                                   and _mf["winding"] == 0)
+        rec["manifold_detail"] = _mf
         v = abs(stl_volume(tris))
         rec["volume_mm3"] = v
         lo, hi, size = _bbox(tris)
@@ -259,7 +267,12 @@ def export_wheel(write=True):
             rec["triangles"] = len(tris)
             rec["header_count_ok"] = (declared == len(tris))
             rec["watertight_self"] = True
-            rec["watertight_indep"] = bool(stl_manifold(tris))
+            # bool(dict) 항상 참 결함의 두 번째 자리 — 위와 같다(D-47).
+            _mf = stl_manifold(tris)
+            rec["watertight_indep"] = (_mf["boundary"] == 0
+                                       and _mf["nonmanifold"] == 0
+                                       and _mf["winding"] == 0)
+            rec["manifold_detail"] = _mf
             rec["structural_pass"] = bool(spec["check"]["pass"]
                                           and spec["check_band"]["pass"])
             v = abs(stl_volume(tris))
