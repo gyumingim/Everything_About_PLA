@@ -280,7 +280,9 @@ def main(argv=None):
         _env.append((_n, _v))
     _bad_env = [(n, v) for n, v in _env if not v["envelops"]]
     say("  폐형식 vs FEA 포락(성분별): " + " · ".join(
-        "n=%d 스포크%.2f/밴드%.2f배" % (n, v["ratio_spoke"], v["ratio_band"])
+        "n=%d 스포크%.2f/밴드%.2f/조합%.2f배" % (
+            n, v["ratio_spoke"], v["ratio_band"],
+            (v.get("combined_envelope") or {}).get("ratio", float("nan")))
         for n, v in _env)
         + (" **미달 %d건**" % len(_bad_env) if _bad_env else " (전부 감쌈)"))
     runs["gate:interfaces"]["closed_form_envelops"] = not _bad_env

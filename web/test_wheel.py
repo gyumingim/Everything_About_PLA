@@ -1363,6 +1363,21 @@ yes("지배값은 sigma_gov 로만", "sigma_gov" in _ls53
     f"gov {_ls53['sigma_gov']:.2f} = max(스포크 {_ls53['sigma_spoke']:.2f}, "
     f"밴드 {_ls53['sigma_band']:.2f})")
 
+# D-57: **지배 케이스(조합)의 FEA 포락** — D-48 이후 조합이 전 구성 지배인데
+# 접선 경로 폐형식(σ_v + σ_torque)은 손공식뿐, FEA 대조가 없었다(감사 F1b 잔재).
+_v57 = wheel_fea.verify_closed_form(
+    wheel.derive(od=200.0, width=40.0, bore=20.0, spokes=24, load=490.5),
+    n_phase=7, seg=8)
+_ce57 = _v57["combined_envelope"]
+yes("조합 케이스에 FEA 포락이 있다", _ce57 is not None,
+    "지배 케이스야말로 포락이 필요하다")
+yes("조합 폐형식이 FEA 스포크를 감싼다", _ce57["ok"],
+    f"폐형식 {_ce57['closed_form']:.3f} ≥ FEA {_ce57['fea_spoke']:.3f} "
+    f"({_ce57['ratio']:.2f}배)")
+yes("전체 포락 판정에 조합이 들어간다",
+    _v57["envelops"] == (_v57["envelops_spoke"] and _v57["envelops_band"]),
+    "envelops_spoke 가 조합 미달 시 False 가 된다")
+
 sections.dump("test_wheel")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

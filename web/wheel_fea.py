@@ -424,9 +424,37 @@ def verify_closed_form(spec, n_phase=13, seg=8):
     if not ok_band:
         bad.append("밴드: 폐형식 %.3f < FEA %.3f (위상 %.2f)"
                    % (band_cf, fea_band, ph_band))
+    # ── 지배 케이스(조합 = 수직 + 접선) FEA 포락 (D-57) ────────────────
+    # D-48 이후 **조합이 전 구성 지배**인데, 접선 경로의 폐형식(σ_v + σ_torque)
+    # 은 손공식으로만 검증되고 FEA 대조가 없었다 — 감사 F1b 가 지적한 잔재.
+    # 지배 케이스야말로 포락이 필요하다. governing_case 와 **같은 하중 쌍**
+    # (조합 N·Ft, dyn 미적용 — governing 도 케이스 원값을 쓴다)으로 위상을
+    # 쓸고, 폐형식 조합 σ_total 이 FEA 스포크 최대를 감싸는지 본다.
+    gov = spec.get("check_cases", {})
+    comb = (gov.get("per_case") or {}).get("combined")
+    comb_env = None
+    if comb:
+        sw_t = worst_phase(n_phase=n_phase, seg=seg, spokes=d["spokes"],
+                           spoke_t=d["spoke_t"], band_t=d["band_t"],
+                           hub_t=d["hub_t"], tread_t=d["tread_t"],
+                           od=d["r_out"] * 2, width=d["width"],
+                           bore=d["r_bore"] * 2, load=comb["N"],
+                           tangential=comb["Ft"])
+        fea_comb_spoke = max(x["sigma_spoke"] for x in sw_t["sweep"])
+        comb_env = {"closed_form": comb["sigma_total"],
+                    "fea_spoke": fea_comb_spoke,
+                    "ratio": comb["sigma_total"] / fea_comb_spoke
+                             if fea_comb_spoke else float("inf"),
+                    "ok": comb["sigma_total"] >= fea_comb_spoke}
+        ok_spoke = ok_spoke and comb_env["ok"]
+        if not comb_env["ok"]:
+            bad.append("조합(지배): 폐형식 %.3f < FEA 스포크 %.3f"
+                       % (comb["sigma_total"], fea_comb_spoke))
+
     return {
         "closed_form_spoke": cf_sig, "closed_form_band": band_cf,
         "fea_spoke": fea_spoke, "fea_band": fea_band,
+        "combined_envelope": comb_env,
         "phase_spoke": ph_spoke, "phase_band": ph_band,
         "ratio_spoke": cf_sig / fea_spoke if fea_spoke else float("inf"),
         "ratio_band": band_cf / fea_band if fea_band else float("inf"),
