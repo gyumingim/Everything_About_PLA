@@ -1,0 +1,212 @@
+{
+ "findings": [
+  {
+   "file": "/home/karma/Everything_About_PLA/HANDOFF.md",
+   "line": 389,
+   "stale_claim": "§9-2 '참고 후보 (현재 물리로 계산)': od200 n12 두께 5.0 / n16 3.8 / n24 2.9 mm, 좌굴SF 11.2/6.5/4.4 … '전부 최악판(A1)에서는 무너진다. 체크박스를 켜면 6.7 mm 로 올라간다'",
+   "current_truth": "Ran wheel.derive(od=200,width=60,bore=8) today: auto-sized spoke_t = 9.0 mm for n=12, 16 AND 24 (σ_local 9.94-9.95 MPa, per_spoke = 981 N = 490.5×DYN2.0, n_eff = 1.0). The candidates PASS as sized; there is no separate '최악판' failure mode because worst-case IS the default, and no 6.7 mm checkbox outcome. Every number in the table (thickness, σ, buckling SF, deflection, mass) is from dead physics despite the '현재 물리' label.",
+   "flipped_by": "D-33 (N_EFF_CAP=1.0, no load-sharing credit) + D-48 (combined case everywhere, DYN applied once)"
+  },
+  {
+   "file": "/home/karma/Everything_About_PLA/HANDOFF.md",
+   "line": 309,
+   "stale_claim": "§7 A1: '통상 판정 (n_eff 1.78개 분담) σ 9.8 통과 / 최악판 (1개 전량) σ 17.5 무너짐' + '생성기에 최악판으로 사이징 체크박스가 있다. 켜면 두께 3.8→6.7 mm … 싼 보험이므로 켜는 것을 권한다'",
+   "current_truth": "wheel.py line 77: N_EFF_CAP = 1.0. Measured load block: n_eff=1.0, per_spoke = per_spoke_worst = 981 N — the 1.78-spoke 'normal' judgment no longer exists; the generator ALWAYS sizes for one spoke carrying full load (t=9.0 mm default, passes). Telling the reader the worst case is an optional checkbox understates what the default already does and cites a dead 1.78 figure.",
+   "flipped_by": "D-33 (D-25's N_EFF_CAP=1.9 read at wrong phase; capped to 1.0)"
+  },
+  {
+   "file": "/home/karma/Everything_About_PLA/HANDOFF.md",
+   "line": 335,
+   "stale_claim": "§9-0 ① (decision item): 'D-16 을 고치자 너클이 두께 22.1 → 51.5 mm · 질량 87 → 203 g 이 됐다. 4륜이면 800 g'",
+   "current_truth": "parts.steering_knuckle() today: thickness = 58.7 mm; build_knuckle mass = 223.7 g (so ~895 g for 4). Loads driving it: W_eff = 1903.6 N (worst_sustained 951.8 N × DYN 2.0), F_brake = 1085 N. The 51.5 mm / 203 g figures presented as the current basis for the 'PLA vs steel' decision are one sizing generation old.",
+   "flipped_by": "D-44/45 (SIZING_SF_TARGET = 1.2) + D-48 load-case basis (worst_sustained = combined, both axles)"
+  },
+  {
+   "file": "/home/karma/Everything_About_PLA/HANDOFF.md",
+   "line": 546,
+   "stale_claim": "§13-6 한 줄 요약: '휠 + 부품 8종 + TPU 트레드 생성기가 전부 동작하고 검증 607건을 통과했다'",
+   "current_truth": "Ran all suites: calc 362 + wheel 348 + parts 278 + fea 75 = 1063 passing, matching the pdg:fact anchor on line 4 of this same document. The one-line summary — the single most quotable sentence in the doc — still carries the '607' that line 10 itself calls out as the historic staleness incident.",
+   "flipped_by": "Test growth over batches 16-46; the summary sentence was never re-anchored"
+  },
+  {
+   "file": "/home/karma/Everything_About_PLA/HANDOFF.md",
+   "line": 95,
+   "stale_claim": "§2-2 D-15 row impact: '스포크 28개 이상이면 지배 케이스가 바뀐다'",
+   "current_truth": "Ran governing_case via derive for n=4, 8, 16, 48: worst_key = 'combined' at EVERY spoke count (σ_total 9.92 / 8.86 / 7.21 / 5.97 MPa). There is no n≥28 threshold — 제동+선회 동시 governs everywhere. A reader planning a low-spoke-count wheel would wrongly think tangential loads don't govern for them.",
+   "flipped_by": "D-25 (bump everywhere) then D-48 (combined everywhere; friction-ellipse demand μ 0.403g per axis)"
+  },
+  {
+   "file": "/home/karma/Everything_About_PLA/HANDOFF.md",
+   "line": 537,
+   "stale_claim": "§13-5 priority 2: '부품 8종에 접선력 반영 — 휠은 D-15 로 닫았지만 부품은 아직 수직하중만 본다'",
+   "current_truth": "Parts already consume tangential/brake loads: steering_knuckle() loads = {W_eff 1903.6 N from calc.load_cases()['worst_sustained'] (combined case incl. F_tangential 542.5 N), F_brake 1085.0 N}; calc.load_cases evaluates both axles and parts apply DYN once on worst_sustained. A next agent following this priority list would redo finished work.",
+   "flipped_by": "D-48 (parts basis = worst_sustained, both axles, DYN once)"
+  },
+  {
+   "file": "/home/karma/Everything_About_PLA/HANDOFF.md",
+   "line": 272,
+   "stale_claim": "§6: '휠 수직강성 추정 10,007 N/mm (od 200 · 스포크 16개) … 66배 단단 … 490.5 N 에서 눌리는 양 0.049 mm' and '생성기 축스프링 계산: 0.049 mm'",
+   "current_truth": "wheel.derive(od=200, n=16) stiffness block today: k_wheel = 17,492 N/mm, ratio to literature 151 N/mm = 115.6x, delta_wheel = 0.056 mm. (n=12: 18,135 N/mm, 119.9x.) The conclusion (spokes are rigid; TPU does 100% of cushioning) still holds and is stronger, but every number is ~1.7x stale because spokes are now sized 9.0 mm instead of 3.8 mm.",
+   "flipped_by": "Spoke resizing under D-33/D-48 (thicker spokes → stiffer wheel); the 43x/0.053 mm docs/05 cross-check quoted alongside no longer matches either path"
+  },
+  {
+   "file": "/home/karma/Everything_About_PLA/HANDOFF.md",
+   "line": 165,
+   "stale_claim": "검증 section (and repo map lines 144-146): 'python test_calc.py # 208건 / test_wheel.py # 240건 / test_parts.py # 159건' — test_fea.py absent from both lists",
+   "current_truth": "Measured today: test_calc 362, test_wheel 348, test_parts 278, test_fea 75 (all passing). The commands a returning user is told to run are annotated with counts ~60-75% low, and the fea suite that §13-1 does include is missing from the §3 map and the '검증 (작업 후 반드시)' checklist.",
+   "flipped_by": "Suite growth batches 16-46; only the pdg:fact anchors (lines 4, 455) were auto-synced, the inline comments were not"
+  },
+  {
+   "file": "/home/karma/Everything_About_PLA/STATUS.md",
+   "line": 195,
+   "stale_claim": "5 조향 너클: ... 수직하중이 약축을 때린다 — 두께 22 mm(245 N)",
+   "current_truth": "parts.steering_knuckle() now sizes thickness = 58.7 mm (measured), and the parts load basis is worst_sustained = 951.8 N (combined braking+cornering, both axles, front_fraction honored) — not 245 N. A reader printing the '22 mm' knuckle gets a part 2.7x too thin for the current sizing model.",
+   "flipped_by": "D-48 (combined-everywhere load basis, worst_sustained for parts) + D-44/45 (SIZING_SF_TARGET=1.2)"
+  },
+  {
+   "file": "/home/karma/Everything_About_PLA/STATUS.md",
+   "line": 249,
+   "stale_claim": "TPU 트레드 압축·발열·계면 | 해결(2026-08-14) | web/tpu.py",
+   "current_truth": "The 계면 (interface) part of that 2026-08-14 'solved' verdict was overturned: tpu.interface_check() with the honest contact-patch shear model gives adhesive-only SF = 0.67 at worst_sustained 951.8 N (1.08 even at static 490.5 N), pass=False. Adhesive-only tread attachment FAILS; the wheel now relies on the axial spline interlock (check_interlock SF 7.6, INTERLOCK_GROOVE=1.2, r_band shifted inward). The row presents the interface as resolved when the resolution's conclusion has flipped.",
+   "flipped_by": "D-50 (contact-patch shear model + spline interlock)"
+  },
+  {
+   "file": "/home/karma/Everything_About_PLA/STATUS.md",
+   "line": 244,
+   "stale_claim": "접지각 40°는 실측 0건 ... 스포크당 하중 전체가 여기 비례. 최악판(1개 전량 부담)은 현재 설계로 무너진다. 생성기에 size_for_worst 로 대응",
+   "current_truth": "N_EFF_CAP = 1.0 (measured: n_eff=1.0 for 6–48 spokes, per_spoke = per_spoke_worst = 981 N). One-spoke-takes-all is now the DEFAULT, not an opt-in: per-spoke load no longer scales with contact angle at all, the auto-sized default (spoke_t 13.5 mm) passes all checks, and size_for_worst is a no-op distinction. The 'design collapses under worst-plate' framing and the size_for_worst remedy are both obsolete.",
+   "flipped_by": "D-33 (N_EFF_CAP=1.0, no load-sharing credit)"
+  },
+  {
+   "file": "/home/karma/Everything_About_PLA/STATUS.md",
+   "line": 255,
+   "stale_claim": "파라미터 변경 이력: (없음 — 아직 코드/설계 파라미터 미확정)",
+   "current_truth": "Design parameters are confirmed in code and have changed repeatedly: HUB_RATIO=0.45 (D-27), N_EFF_CAP=1.0 (D-33), SIZING_SF_TARGET=1.2 (D-44/45), vehicle mu_dry=0.57 with DYN applied once (D-48), INTERLOCK_GROOVE=1.2 (D-50). The section tells a reader the parameter set is still unfixed and change-free, hiding the entire flip history.",
+   "flipped_by": "D-27 / D-33 / D-44/45 / D-48 / D-50 collectively"
+  },
+  {
+   "file": "/home/karma/Everything_About_PLA/STATUS.md",
+   "line": 205,
+   "stale_claim": "하고 있는 일: TPU 트레드 물성 조사 (백그라운드 워크플로) — ... 물성이 없다",
+   "current_truth": "web/tpu.py is implemented with the property set (SIGMA_ANCHORS 4-point curve, E_SECANT, MU_BRAKE_DRY=0.24, tread_deflection/tread_heat/interface_check all runnable). Listing this as an in-progress task with '물성이 없다' contradicts both the code and the '해결(2026-08-14)' row later in the same file.",
+   "flipped_by": "tpu.py landing (2026-08-14) — stale in-progress entry never cleared"
+  },
+  {
+   "file": "web/README.md",
+   "line": 125,
+   "stale_claim": "접지각 40°는 실측 0건의 임의값입니다. 스포크당 하중 전체가 여기 비례하므로 가장 취약한 가정입니다. size_for_worst 로 스포크 1개가 전량 부담하는 경우까지 잡을 수 있습니다.",
+   "current_truth": "N_EFF_CAP = 1.0 (wheel.py:77)이라 n_eff는 항상 정확히 1.0이다. 측정: derive(200,40,15,12)에서 per_spoke = 981.0 N이고 contact_deg를 40°→120°로 바꿔도 981.0 N으로 동일 — 스포크당 하중은 더 이상 접지각에 비례하지 않는다. '스포크 1개 전량 부담'이 기본값이므로 size_for_worst는 하중에 관해 아무것도 추가로 잡지 않는다.",
+   "flipped_by": "D-33 (하중분담 크레딧 폐지, N_EFF_CAP 1.9→1.0)"
+  },
+  {
+   "file": "web/README.md",
+   "line": 119,
+   "stale_claim": "휠 생성기의 하중 분배는 가정입니다. … 접지각 안의 스포크만 균등 분담한다고 봤고",
+   "current_truth": "현행 코드는 분담을 인정하지 않는다: n_eff = max(1.0, min(N_EFF_CAP=1.0, …)) = 1.0 고정 (wheel.py:402). 균등 분담 모델은 죽은 경로이고 스포크 1개가 설계하중 전량(측정 981.0 N, DYN 2.0 1회 적용)을 받는다.",
+   "flipped_by": "D-33"
+  },
+  {
+   "file": "web/README.md",
+   "line": 74,
+   "stale_claim": "조임 토크 | T = K·d·F, K = 0.20",
+   "current_truth": "처방 토크는 K 하한 0.186을 쓴다 — calc.py:1173 K_TORQUE_LOW = 0.186, torque_limit()의 기본 K가 K_TORQUE_LOW다. 0.20은 역산(가한 토크→축력) 방향에만 남아 있다. K=0.20으로 처방하면 실제 K가 낮을 때 축력이 좌면 허용을 초과한다.",
+   "flipped_by": "D-51 (토크 처방 K 하한 채택)"
+  },
+  {
+   "file": "web/README.md",
+   "line": 137,
+   "stale_claim": "조임 토크가 0.18–0.95 N·m 로 일반 토크렌치 하한(1–2 N·m)보다 작습니다",
+   "current_truth": "calc.torque_limit 실행 결과 처방 토크는 M3 0.164 ~ M6 0.880 N·m (K=0.186). 0.18–0.95는 옛 K=0.20 기준값이다. 결론(토크렌치 하한 미달)은 유지되지만 수치가 다르다.",
+   "flipped_by": "D-51"
+  },
+  {
+   "file": "web/README.md",
+   "line": 21,
+   "stale_claim": "python test_calc.py # 계산 엔진 208건 · test_wheel.py 240건 · test_parts.py 159건 (구조 절 41–42행에도 동일 수치 반복)",
+   "current_truth": "실측 통과 건수: test_calc.py 362건, test_wheel.py 348건, test_parts.py 278건 (2026-08-16 전량 실행, 실패 0).",
+   "flipped_by": "D-25~D-51 배치들이 회귀 테스트를 누적 추가 (특히 D-33/34/47/50/51)"
+  },
+  {
+   "file": "web/README.md",
+   "line": 33,
+   "stale_claim": "구조 트리: 'calc.py — 계산 엔진 (순수 함수). 모든 수식이 여기 있다' — fea.py·wheel_fea.py·interfaces.py·sections.py·test_fea.py·pdg/ 가 목록에 없음",
+   "current_truth": "web/에는 2D 프레임 FEA 해석기(fea.py), 휠 하중분담 FEA(wheel_fea.py, 접지각 가정 대체), 부품 간 치수 계약 레지스트리(interfaces.py), 절별 판정 기록기(sections.py), test_fea.py, pdg/ 게이트 패키지가 실재하며 수식·검사가 calc.py 밖에도 있다.",
+   "flipped_by": "D-33/D-34 (자체 FEA 도입), D-50 (계면/계약), G5 대응 sections.py — README 구조 절 미갱신"
+  },
+  {
+   "file": "docs/05-wheel-design.md",
+   "line": 218,
+   "stale_claim": "생성기 휠 강성이 od 200 · 스포크 16개에서 10,007 N/mm, 490.5 N 에서 0.049 mm, 문헌 실측의 66배",
+   "current_truth": "wheel.derive(od=200, width=50, bore=20, spokes=16) 현재 결과: k_wheel = 17,872 N/mm, 처짐 0.055 mm (설계하중 981 N, DYN 1회 적용), 문헌 대비 118배. 폭 30–70 mm 어느 값으로도 17,175–19,325 N/mm / 114–128배라 옛 수치(10,007 / 66배)는 재현 불가. 결론 방향(완충 불가, TPU 트레드 전담)은 유지되지만 세 숫자 모두 실효.",
+   "flipped_by": "D-33 (N_EFF_CAP=1.0) + D-44/45 (SF 1.2 사이징으로 spoke_t 10.8 mm로 증가) + D-48 (DYN 1회, 스포크당 981 N) + D-50 (r_band 홈 1.2 mm 내측 이동)"
+  },
+  {
+   "file": "docs/05-wheel-design.md",
+   "line": 27,
+   "stale_claim": "PLA는 E ≈ 2000 MPa로 약 60배 강하다 (§1-2 결론부)",
+   "current_truth": "2000 MPa는 폐기된 근사값. 현재 data.E_TENSILE = 2388.8 MPa (PU 32 MPa 대비 약 75배), data.E_COMPRESSIVE = 1370.2 MPa (약 43배 — 본문 §4-4 검증 2가 실제로 쓰는 값). 결론부(§1)에 현재 진실처럼 남아 있음.",
+   "flipped_by": "2026-08-10 07-dataset 실측 E 채택 (본문 §4 헤더의 정정: 2000 → 1445 → 1370.2 압축 / 2388.8 인장)"
+  },
+  {
+   "file": "docs/05-wheel-design.md",
+   "line": 124,
+   "stale_claim": "δ = 490.5 × 100 / (50 × 2000) = 0.49 mm (인장 스포크 신장, §4-4 line 210에서 검증값으로 재사용)",
+   "current_truth": "§4-0 입력표 자체가 처짐용 E는 인장 2388.8 MPa라고 명시 — 그 값으로는 0.41 mm. 식 안의 2000은 폐기값. §4가 '계산 과정 참조용'으로 표기돼 있어 경미하지만, §4-4가 0.49를 살아있는 교차검증값으로 재사용함.",
+   "flipped_by": "2026-08-10 E 정정 (07-dataset §7 실측 채택) — 본문이 §4-2 좌굴만 정정하고 §4-1 인장 처짐은 놓침"
+  },
+  {
+   "file": "docs/08-design-guide.md",
+   "line": 1035,
+   "stale_claim": "볼트 체결부의 좌면 정량 설계값 — 와셔 최소 외경, 좌면 최소 면적, PLA 허용 면압[MPa], 권장 체결 토크[N·m] — 을 어느 출처에서도 찾지 못했다",
+   "current_truth": "calc.py now has a full bolt section: bearing allowable = data.CREEP['limit'] = 10.0 MPa, torque prescription torque_limit() with K_TORQUE_LOW = 0.186 (prescription uses the K low bound so the implied preload is conservative), VDI 2230 seat compression, and ASTM D5961 bearing papers (Khosravani 2023, Hertel 2024) at calc.py:1147-1290. The document's own §10 (lines 1245-1259) marks the identical claim '낡았습니다' and strikes it through, but this §7 bullet was never updated, so a reader of the gap list alone still concludes no bearing/torque design values exist anywhere.",
+   "flipped_by": "2026-08-14 bolt research (documented in §10 correction) + D-51 torque prescription with K low bound"
+  },
+  {
+   "file": "docs/04-tpu.md",
+   "line": 487,
+   "stale_claim": "PLA-TPU 계면: 전단 수요 0.012 MPa vs 최약 실측 0.37 MPa → SF 32 (정적)",
+   "current_truth": "tpu.interface_check now uses the contact-patch + shear-lag model (A_eff = (2a+2λ)·w = 956 mm², not the full circumference 24127 mm²) with μ demand 0.57: measured τ = 0.292 MPa, SF = 1.27, pass = False (threshold SF ≥ 3.0). Adhesive-only tread attachment FAILS. test_parts.py F-21 explicitly retires the old expectation (τ 0.0116, SF 31.9 — exactly this doc's numbers) as a ~25x underestimate of τ. A reader trusting SF 32 would glue the tread on with no interlock.",
+   "flipped_by": "D-50 (contact-patch shear model; braking force passes through the current patch, soft tread cannot spread it around the circumference)"
+  },
+  {
+   "file": "docs/04-tpu.md",
+   "line": 488,
+   "stale_claim": "피로 실측 0건이라 인터로킹(+371 %, 2차 인용)은 보험으로 권장",
+   "current_truth": "Interlock is no longer optional insurance — adhesive-only fails the honest model (SF 1.27 < 3.0 measured), so wheel.py implements a required axial spline interlock (groove 1.2 mm, r_band shifted inward, check_interlock computes capacity from geometry) and explicitly REJECTS the borrowed +371 %/1.32 MPa lap-joint constant this doc cites ('빌린 인터로킹 상수(1.32, 2차 인용)는 다른 형상의 랩 조인트라 쓰지 않는다'). Interlocked SF via tpu.interface_check = 4.51 pass.",
+   "flipped_by": "D-50 (interface honest-area flip forced the spline interlock design)"
+  },
+  {
+   "file": "docs/04-tpu.md",
+   "line": 489,
+   "stale_claim": "접지압이 GRID 20 % 플래토(0.24 MPa)의 4배라 저인필은 즉시 밀도화 구간",
+   "current_truth": "Current code computes p_mean = 1.215 MPa → 1.215/0.24 = 5.1x (the infill guard message in tread_deflection prints '5배'). Same conclusion (100 % infill required), only the ratio is understated — minor.",
+   "flipped_by": "Not a defect flip — arithmetic slip at writing time (p_mean 1.2 MPa is unchanged); listed for completeness"
+  }
+ ],
+ "clean": [
+  {
+   "doc": "HANDOFF.md audit (2026-08-16). Method: read all 549 lines; ran current code in web/ (wheel.derive, calc.load_cases, parts.steering_knuckle, build_knuckle, all 4 test suites, tpu constants, DEFECTS_LOG count, BOM.md). pdg:fact anchors all match measured values (tests 1063 = 362+348+278+75; bom 8279 g) — the staleness is entirely in un-anchored PROSE. Eight findings ranked below; the worst cluster is everything downstream of D-33 (N_EFF_CAP=1.0) + D-48 (combined governs everywhere, DYN once): the doc still describes a world where the default check shares load over 1.78 spokes and a checkbox is needed for the worst case, and its candidate-spec table (labeled '현재 물리로 계산') shows 3.8-5.0 mm spokes that the current sizer makes 9.0 mm. Minor items not in the 8: line 86 'DEFECTS_LOG 22건' (actual 52 D-entries); line 104-107 '체결류 8종 222개' (BOM.md now lists 10 rows / 218 pcs incl. D-31 fender washers); line 3 '15배치' header; line 252 '스포크 많을수록 최악판 응력이 오른다 (4→48개: 9.9→28.8 MPa)' — measured today 4개 9.92 → 48개 5.97 MPa (decreasing), the old trend died with D-33 since per-spoke load no longer shrinks with n; line 44 '검증 334건'. Historical defect-table rows (D-13 5.0→10.0, D-16 22.1→51.5 at line 92) read as past-tense history and were not flagged, except where §9-0 re-presents the old numbers as the current decision basis.",
+   "ok": 8
+  },
+  {
+   "doc": "STATUS.md",
+   "ok": 9
+  },
+  {
+   "doc": "web/README.md",
+   "ok": 17
+  },
+  {
+   "doc": "docs/05-wheel-design.md",
+   "ok": 8
+  },
+  {
+   "doc": "docs/08-design-guide.md",
+   "ok": 8
+  },
+  {
+   "doc": "docs/09-gap-closure-2026-08.md and docs/04-tpu.md",
+   "ok": 8
+  }
+ ]
+}
