@@ -229,7 +229,15 @@ function renderResult(R) {
     `<div class="t">좌굴</div><div class="d">P_cr <strong>${fx(R.buckling.P_cr)} N</strong>` +
     (noLoad ? " · 하중이 0이라 안전율을 계산하지 않았습니다."
             : ` vs 하중 <strong>${f(num("i-load"))} N</strong> → 안전율 <strong>${f(sf)}</strong>.`) +
-    ` 세장비 ${f(R.buckling.slenderness, 1)}, ${esc(R.buckling.label)} (k=${R.buckling.k}). 약축 I_min 기준.</div>` +
+    ` 세장비 ${f(R.buckling.slenderness, 1)}, ${esc(R.buckling.label)} (k=${R.buckling.k}). 약축 I_min 기준.` +
+    // D-49 가 API 에 Johnson/오일러 모드를 실었는데 UI 가 안 보여줬다(배치 56).
+    // 짧은 기둥에서 "오일러 SF" 로 읽으면 6배 낙관이던 그 맥락이 화면에서 사라진다.
+    (R.buckling.mode ? ` <strong>${R.buckling.mode === "johnson"
+      ? "Johnson 영역(짧은 기둥 — 압괴 지배)" : "오일러 영역(탄성좌굴)"}</strong>` +
+      (R.buckling.mode === "johnson"
+        ? ` — 순수 오일러는 σ_cr 을 ${f(R.buckling.sigma_cr_euler / R.buckling.sigma_cr, 1)}배 부풀립니다.`
+        : "") : "") +
+    `</div>` +
     `</div><span class="pill">${noLoad ? "하중 0" : sf >= 2 ? "여유" : sf >= 1 ? "경계" : "좌굴"}</span></div>`;
 
   const z = R.nozzle_layer.zone;
