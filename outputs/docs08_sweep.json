@@ -1,0 +1,164 @@
+{
+  "summary": "docs/08 설계 가이드 1,277줄 전수 — D-54 잔존 스테일 사냥",
+  "agentCount": 4,
+  "logs": [
+    "스테일 6건"
+  ],
+  "result": {
+    "findings": [
+      {
+        "line": 976,
+        "stale_claim": "확인된 정량값은 Oakland University(대학)의 일괄 +0.2 mm 뿐이고 … 정량화한 1차 출처 없음",
+        "current_truth": "코드는 이후 Zhu et al. 2017(논문, 1차 출처)의 레이어높이 회귀 Δ = 0.1067 + 1.2000·h (R² 0.9908)를 채택했다: calc.hole_size() 실행 결과 레이어 0.2 mm에서 Δ = 0.3467 mm — '일괄 +0.2 mm'보다 73% 크다. 이 문장대로 +0.2 mm를 쓰면 구멍이 계통적으로 작게 나온다 (지름 의존성 미검증 경고는 코드에도 유지)",
+        "flipped_by": "web/calc.py hole_size()·HOLE_A/HOLE_B (Zhu 2017 ⌀10 3점 회귀 채택)",
+        "section": "docs/08-design-guide.md lines 807-1188 (§6 후처리·표면, §6-X 사출 주의, §6-C 출처 충돌, §7 확보 실패·공백, §8 출처 목록)"
+      },
+      {
+        "line": 1001,
+        "stale_claim": "필렛/챔퍼가 FDM 파트 강도에 미치는 영향을 정량화한(응력집중계수 Kt…) FDM 전용 실험 데이터를 찾지 못했다. 확인된 Kt 논의는 모두 사출성형 문헌이다",
+        "current_truth": "FDM 전용 실험 부재 자체는 여전하나, 리포는 해석 Kt를 자체 구축해 전 부품에 강제한다: calc.kt_fillet(Noda–Takase, 실행값 D/d=2·ρ=1에서 Kt 2.424)·corner_compare·allowable_load, 그리고 구멍 첨두 사슬 KT_OPEN_BASE 2.0 × KT_PIN_CLEARANCE 1.21 + 개방구멍 파괴여유 26 MPa(D-26, 부품 Kt 미적용 결함 D-22를 CLOSED). '사출성형 문헌뿐'이라는 서술만 남기면 독자는 Kt를 FDM에 적용할 방법이 없다고 읽는다",
+        "flipped_by": "D-26/D-31 (web/calc.py kt_fillet·KT_OPEN_BASE·KT_PIN_CLEARANCE·FRACTURE 26 MPa 사슬)",
+        "section": "docs/08-design-guide.md lines 807-1188 (§6 후처리·표면, §6-X 사출 주의, §6-C 출처 충돌, §7 확보 실패·공백, §8 출처 목록)"
+      },
+      {
+        "line": 1018,
+        "stale_claim": "분할면의 최소 접합 면적(bonding area)에 대한 정량 기준을 어떤 제조사·서비스뷰로 가이드에서도 찾지 못했다",
+        "current_truth": "리포지토리가 자체 정량 계면 모델을 구축해 결론까지 뒤집었다: tpu.interface_check(접지패치+전단랙)에서 접착만으로는 제동 전단 SF 0.90으로 불합격(초판 전체-둘레 모델은 τ를 36배 과소평가, 감사 확정), 트레드/밴드는 축방향 스플라인 인터로킹(wheel.check_interlock: 홈 깊이 1.2 mm, 계합률 25%, SF≥3.0 게이트, r_band 1.2 mm 안쪽 이동)으로 대체됐다. 볼트 좌면 항목(1035행)에는 '✅ 이후 자체 구축' 주석이 달렸는데 이 항목에는 없어, 독자는 '정량 기준 없음 → 접착 정성 지침대로'로 읽게 된다 — 접착-단독이 실패 판정된 현재 설계와 정반대",
+        "flipped_by": "D-50 (web/wheel.py check_interlock·INTERLOCK_GROOVE=1.2, web/tpu.py interface_check)",
+        "section": "docs/08-design-guide.md lines 807-1188 (§6 후처리·표면, §6-X 사출 주의, §6-C 출처 충돌, §7 확보 실패·공백, §8 출처 목록)"
+      },
+      {
+        "line": 1037,
+        "stale_claim": "FDM PLA 볼트 체결부의 장기 축력 이완(preload relaxation)·크리프 정량 데이터를 찾지 못했다",
+        "current_truth": "calc.preload_relaxation()이 F(t) = F0·J0/J(t) 처방 모델을 제공한다: 실행 결과 24 h 유지율 49.6%(손실 50.4%), 600 s 압축 실측 2.0–6.4%(ISO 3384-1, n=270) 대비 3.05배 보수(과대예측) 방향으로 검증됨. 크리프 유효창 24 h·경고 표면화(D-38/39)와 함께 재조임 주기를 정량 처방한다 — 1035행처럼 '이후 자체 구축' 주석이 필요한 항목",
+        "flipped_by": "web/calc.py preload_relaxation() + D-38/D-39 (크리프 24 h 유효창·경고 표면화)",
+        "section": "docs/08-design-guide.md lines 807-1188 (§6 후처리·표면, §6-X 사출 주의, §6-C 출처 충돌, §7 확보 실패·공백, §8 출처 목록)"
+      },
+      {
+        "line": 1241,
+        "stale_claim": "접착 | PLA 접착제 종류별 정량 비교 데이터 없음 — 자체 시험 필요",
+        "current_truth": "Adhesive-only tread attachment is no longer an open question pending self-testing — it FAILS the honest interface check at actual design dimensions (tread_t 2.0 mm, width 40 mm): tau 0.411 MPa vs 0.37 MPa capacity, SF 0.90 < 1, pass=False (tpu.interface_check, mu 0.57 x 490.5 N over contact-patch + shear-lag area). The design now mandates an axial spline interlock built into the generator (wheel.check_interlock, 1.2 mm groove, SF 7.64 PASS; docs/04: '접착 단독은 불합격… 보험이 아니라 필수').",
+        "flipped_by": "D-50 (honest interface area: contact patch + shear lag instead of full circumference; spline interlock added to generator, wheel.py:79-140, 934-953)",
+        "section": "docs/08-design-guide.md lines 1189-1277 (§9 정정 이력, §10 이 프로젝트에 바로 쓸 것, §11 다음에 할 일)"
+      },
+      {
+        "line": 1270,
+        "stale_claim": "반대심문 재실행 — 2026-08-14 재시도 중 … 재실행 명령: Workflow({… resumeFromRunId: \"wf_5c0f4a19-a45\"})",
+        "current_truth": "A targeted cross-exam has since executed and landed corrections in this same document: line 598 '충돌 추가 등재 (2026-08-15 반대심문)' added the Reverte/Allum upright-flat conflict table and fixed the broken §10→§4 cross-reference, and D-54 subsequently cross-examined the load/sizing sections. The item's status and resume ID are outdated — HANDOFF.md records the docs/08 cross-exam script as wf_f789db5d-3b9, not wf_5c0f4a19-a45.",
+        "flipped_by": "2026-08-15 targeted cross-exam (docs/08 line 598, docs/09-gap-closure-2026-08.md) and D-54 load/sizing cross-exam",
+        "section": "docs/08-design-guide.md lines 1189-1277 (§9 정정 이력, §10 이 프로젝트에 바로 쓸 것, §11 다음에 할 일)"
+      }
+    ],
+    "clean": [
+      {
+        "s": "lines 1-500: 검증 상태 preamble, §0 등급 표기, §1 치수·공차·끼워맞춤, §2 형상 설계, §3 리브·거싯·보스",
+        "ok": 6
+      },
+      {
+        "s": "lines 501-806 (§4 빌드 방향·강도, §5 조립·체결)",
+        "ok": 7
+      },
+      {
+        "s": "docs/08-design-guide.md lines 807-1188 (§6 후처리·표면, §6-X 사출 주의, §6-C 출처 충돌, §7 확보 실패·공백, §8 출처 목록)",
+        "ok": 6
+      },
+      {
+        "s": "docs/08-design-guide.md lines 1189-1277 (§9 정정 이력, §10 이 프로젝트에 바로 쓸 것, §11 다음에 할 일)",
+        "ok": 8
+      }
+    ]
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Sweep"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "sweep:s1-3",
+      "phaseIndex": 1,
+      "phaseTitle": "Sweep",
+      "agentId": "ad2f504704cefcf22",
+      "model": "claude-fable-5",
+      "state": "done",
+      "startedAt": 1786850697237,
+      "queuedAt": 1786850694167,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "lines 1-500: 검증 상태 preamble, §0 등급 표기, §1 치수·공차…",
+      "promptPreview": "You are auditing DOCUMENTATION STALENESS in /home/karma/Everything_About_PLA/docs/08-design-guide.md (a 1,277-line design guide).\nThe earlier cross-exam (D-54) only checked the load/sizing sections — your section may contain claims presented as CURRENT truth that the code has since flipped. Physics flips the guide may not reflect:\n- Demand mu 0.57 (upper bound) for structural loads; parts basis = …",
+      "lastProgressAt": 1786850754608,
+      "tokens": 77779,
+      "toolCalls": 6,
+      "durationMs": 55894,
+      "resultPreview": "{\"section\":\"lines 1-500: 검증 상태 preamble, §0 등급 표기, §1 치수·공차·끼워맞춤, §2 형상 설계, §3 리브·거싯·보스\",\"findings\":[],\"verified_ok\":[\"Lines 6-18 (검증 상태): dated historical narration about the document's own 3-stage workflow failure — explicitly exempt as historical, and makes no claim about repo code\",\"Lines 20-32 (§0 등급 표기): pure notation legend and source-count distribution, no repo claims\",\"Lines 36-257 (§1 치수…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 2,
+      "label": "sweep:s4-5",
+      "phaseIndex": 1,
+      "phaseTitle": "Sweep",
+      "agentId": "a1fdc46cf385b1c20",
+      "model": "claude-fable-5",
+      "state": "done",
+      "startedAt": 1786850697494,
+      "queuedAt": 1786850694167,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "lines 501-806 (§4 빌드 방향·강도, §5 조립·체결)",
+      "promptPreview": "You are auditing DOCUMENTATION STALENESS in /home/karma/Everything_About_PLA/docs/08-design-guide.md (a 1,277-line design guide).\nThe earlier cross-exam (D-54) only checked the load/sizing sections — your section may contain claims presented as CURRENT truth that the code has since flipped. Physics flips the guide may not reflect:\n- Demand mu 0.57 (upper bound) for structural loads; parts basis = …",
+      "lastProgressAt": 1786850768690,
+      "tokens": 60335,
+      "toolCalls": 9,
+      "durationMs": 69975,
+      "resultPreview": "{\"findings\":[],\"section\":\"lines 501-806 (§4 빌드 방향·강도, §5 조립·체결)\",\"verified_ok\":[\"Line 611: web/calc.py::K_DIR_PARA = 0.241 — matches current code (calc.py:1174, runtime-verified 0.241)\",\"Line 607-611: design adoption of Reverte 2020 worst-case ratio — 11.5/47.8 = 0.2406, consistent with K_DIR_PARA 0.241\",\"Line 613: '2.7~3.8배 비보수' arithmetic — 0.640/0.241 = 2.66, 0.925/0.241 = 3.84, correct\",\"Line …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 3,
+      "label": "sweep:s6-8",
+      "phaseIndex": 1,
+      "phaseTitle": "Sweep",
+      "agentId": "aa679d2ab18c98879",
+      "model": "claude-fable-5",
+      "state": "done",
+      "startedAt": 1786850697191,
+      "queuedAt": 1786850694167,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "docs/08-design-guide.md lines 807-1188 (§6 후처리·표면, §6-…",
+      "promptPreview": "You are auditing DOCUMENTATION STALENESS in /home/karma/Everything_About_PLA/docs/08-design-guide.md (a 1,277-line design guide).\nThe earlier cross-exam (D-54) only checked the load/sizing sections — your section may contain claims presented as CURRENT truth that the code has since flipped. Physics flips the guide may not reflect:\n- Demand mu 0.57 (upper bound) for structural loads; parts basis = …",
+      "lastProgressAt": 1786850894937,
+      "tokens": 80429,
+      "toolCalls": 15,
+      "durationMs": 197746,
+      "resultPreview": "{\"findings\":[{\"line\":1018,\"stale_claim\":\"분할면의 최소 접합 면적(bonding area)에 대한 정량 기준을 어떤 제조사·서비스뷰로 가이드에서도 찾지 못했다\",\"current_truth\":\"리포지토리가 자체 정량 계면 모델을 구축해 결론까지 뒤집었다: tpu.interface_check(접지패치+전단랙)에서 접착만으로는 제동 전단 SF 0.90으로 불합격(초판 전체-둘레 모델은 τ를 36배 과소평가, 감사 확정), 트레드/밴드는 축방향 스플라인 인터로킹(wheel.check_interlock: 홈 깊이 1.2 mm, 계합률 25%, SF≥3.0 게이트, r_band 1.2 mm 안쪽 이동)으로 대체됐다. 볼트 좌면 항목(1035행)에는 '✅ 이후 자체 구축' 주석이 달렸는데…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 4,
+      "label": "sweep:s10-11",
+      "phaseIndex": 1,
+      "phaseTitle": "Sweep",
+      "agentId": "a8fb57eb88a6e6a7b",
+      "model": "claude-fable-5",
+      "state": "done",
+      "startedAt": 1786850697507,
+      "queuedAt": 1786850694167,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "docs/08-design-guide.md lines 1189-1277 (§9 정정 이력, §10 …",
+      "promptPreview": "You are auditing DOCUMENTATION STALENESS in /home/karma/Everything_About_PLA/docs/08-design-guide.md (a 1,277-line design guide).\nThe earlier cross-exam (D-54) only checked the load/sizing sections — your section may contain claims presented as CURRENT truth that the code has since flipped. Physics flips the guide may not reflect:\n- Demand mu 0.57 (upper bound) for structural loads; parts basis = …",
+      "lastProgressAt": 1786850982316,
+      "tokens": 53392,
+      "toolCalls": 25,
+      "durationMs": 283601,
+      "resultPreview": "{\"section\":\"docs/08-design-guide.md lines 1189-1277 (§9 정정 이력, §10 이 프로젝트에 바로 쓸 것, §11 다음에 할 일)\",\"findings\":[{\"line\":1241,\"stale_claim\":\"접착 | PLA 접착제 종류별 정량 비교 데이터 없음 — 자체 시험 필요\",\"current_truth\":\"Adhesive-only tread attachment is no longer an open question pending self-testing — it FAILS the honest interface check at actual design dimensions (tread_t 2.0 mm, width 40 mm): tau 0.411 MPa vs 0.37 MPa…"
+    }
+  ],
+  "totalTokens": 271935,
+  "totalToolCalls": 55
+}
