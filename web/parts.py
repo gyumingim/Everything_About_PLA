@@ -1185,7 +1185,12 @@ def steering_knuckle(load: float = None,
         "geometry_warn": geom,
         "auto_thickness": auto_t,
         "basis": basis,
-        "buy": [f"{axle_bolt} 장볼트(스터브 액슬) ×1 — **강재. PLA 축 금지**",
+        "buy": [f"{axle_bolt} 장볼트(스터브 액슬) ×1 — **강재. PLA 축 금지**. "
+                f"길이 ≥ 너클 {thickness:.0f} + 휠폭 40 + 체결 ~15 ≈ "
+                f"**{thickness + 55:.0f} mm · 8.8급 이상**. "
+                f"🚫 **주의(D-61)**: 이 볼트(⌀6)와 베어링 6001 내경(⌀12) 사이 "
+                f"계면이 **미해결**이다 — 슬리브를 쓰거나 ⌀12 강축으로 바꾸는 "
+                f"결정(§9-0 ⑤)이 먼저다. 그 전에 전륜을 조립하지 마라",
                 f"{kingpin_bolt} 볼트(킹핀) ×1 + 나일론 록너트",
                 f"{arm_bolt} 볼트 ×2 (스티어링 암)",
                 f"**펜더와셔 {axle_bolt}×⌀{WASHER_FENDER_OD:g} ×4** — 킹핀·액슬 "

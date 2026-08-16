@@ -338,6 +338,13 @@ def build_md(recs):
     A("인쇄 조건: 노즐 %.1f · 선폭 %.2f · 레이어 %.1f · 속도 %.0f mm/s · "
       "베드 %.0f×%.0f×%.0f" % (NOZZLE, LINE_W, LAYER_H, PRINT_SPEED,
                                BED_X, BED_Y, BED_Z))
+    A("- ⚠️ **위 인쇄 조건은 PLA 기준이다.** TPU 95A 트레드는 속도를 크게 낮춰야")
+    A("  한다(통상 25~40 mm/s 급) — **속도 200 은 TPU 에 적용 불가**. 노즐·베드")
+    A("  온도는 이 저장소에 실측 근거가 없다: **필라멘트 제조사 TDS 를 따르라**.")
+    A("- 파일명 매핑: 표의 wheel_pla / wheel_tread = 디스크의")
+    A("  out/npt_*_pla.stl / out/npt_*_tread_tpu.stl.")
+    A("- 휠 보어는 표 치수 그대로다 — 슬라이싱 전 §9-0 결정 ⑤(전륜 베어링")
+    A("  계면, D-61)가 보어를 바꿀 수 있으니 확인하라.")
     A("")
     if bad:
         A("### ⚠️ 문제 있는 부품")

@@ -1,0 +1,113 @@
+{
+ "sims": [
+  {
+   "persona": "규민 — project owner returning after 48h away. I set the constitution (490.5 N/wheel, pure PLA+TPU, 2.5D extrusions, through-bolt fastening) but knew nothing about what the autonomous session (배치 ~56) did. I read HANDOFF.md top-to-bottom, ran its verification literally, then tried to answer three questions from docs alone: (a) can I print the wheel tomorrow, (b) what do I buy, (c) what decisions wait for me.",
+   "friction": [
+    {
+     "step": "Following §13-1 verification: \"python regen.py        # 이 하나가 전부다 (약 40초)\"",
+     "problem": "regen.py took 2m59s (179.4s reported by its own footer), not ~40초. The test suites alone took 114s inside it. It did exit 0, but a 4.5x underestimate on the one command the doc tells a newcomer to run first undermines trust in every other number. (The separate warning \"test_fea.py # FEA 는 ~1분 걸린다\" was accurate at 82s.)",
+     "severity": "misleading"
+    },
+    {
+     "step": "Reading §13-6 한 줄 요약 — the paragraph a returning owner is most likely to quote",
+     "problem": "It says \"검증 607건을 통과했다\" while the pdg:fact anchors three sections up say 1079 — and the doc's own preamble brags that \"607건을 8곳에 적은 채 스테일했다\" was the disease the anchor system cured. The most prominent summary sentence is exactly the stale number the harness was built to kill (it sits outside any pdg:fact anchor, so no gate catches it).",
+     "severity": "misleading"
+    },
+    {
+     "step": "Reading §2-3 차량 1대분 to answer \"what do I buy\"",
+     "problem": "HANDOFF says \"체결류 8종 222개\" and \"111.4 h (≈ 3.6 일 연속)\"; BOM.md and regen output both say 체결류 10종 218개 and \"(≈ 4.6 일 연속 가동)\" (111.4/24 = 4.6, so 3.6 is arithmetic gone stale). Hand-written numbers sitting adjacent to anchored ones (8279 g, 111.4 h are anchored and correct) silently drifted.",
+     "severity": "misleading"
+    },
+    {
+     "step": "Cross-checking §9 decisions against VALIDATION.md as §9-0 instructs: \"`VALIDATION.md` 의 `open`·`risk-accepted` REQ 와 같은 목록이다\"",
+     "problem": "False. VALIDATION.md's open/risk-accepted set is {req~brake-friction, req~build-orientation, req~tpu-tread-heat, req~lateral-overturn} — none of which are the four §9-0 decisions (너클 재료, 차량 제원, 휠 제원, D-22 Kt). The claimed traceability between my decision list and the REQ matrix does not exist.",
+     "severity": "misleading"
+    },
+    {
+     "step": "Chasing §9-0 ②'s source for wheelbase/track/CG: \"`calc.py` 의 휠베이스 **800** · 트랙 **600** · CG 높이 **400** mm 는 `HANDOFF §13-5` 가 예시로 든 값\"",
+     "problem": "§13-5 of the current document is \"다음 작업 후보\" (a task list) and contains no such values — the self-reference points at a section that was since rewritten. I had to take the numbers on faith.",
+     "severity": "misleading"
+    },
+    {
+     "step": "Assessing §13-2 죽은 워크플로 3개: \"세션 디렉터리는 `~/.claude/projects/c--Users-a3162-Documents-GitHub-Everything-About-PLA/...`\" and \"스크립트는 남아 있다\"",
+     "problem": "That is a Windows-machine session path; on this machine the project dir is `-home-karma-Everything-About-PLA` and a find for the three named scripts (project-audit-wf_f9bc6d1a-b90.js, docs08-crossexam-wf_f789db5d-3b9.js, tpu-tread-model-wf_36bb722b-d96.js) returns nothing. The promised resume path is dead — 'the scripts remain' is untrue here.",
+     "severity": "misleading"
+    },
+    {
+     "step": "Reading §8 and §12 for what was completed",
+     "problem": "File references are literally missing from the raw text: §8 reads \"TPU 조사는 완료돼  에 전부 반영됐다\" and \"검증은  안에 있다\" (blank where filenames belong), and §12's table rows 1–6 have empty second columns (\"| PLA·TPU 문헌 대장 |  + 출처대장  |\") while rows 7+ kept theirs (`web/fea.py`…). Looks like an anchor/regex scrub ate the backticked paths. I can guess tpu.py/test_parts.py, but a self-described 자족 문서 shouldn't make me guess. Related small contradictions: §2-2 \"DEFECTS_LOG.md 에 22건\" vs §1.5 \"D-01~59\" (log actually reaches D-60, and git HEAD is 배치 57 — one batch past the header's 배치 56); §1.5 \"게이트 G1→G10\" vs §12/VALIDATION \"G1~G8\"; §2-1 \"REQ 34건\" vs VALIDATION \"요구 36건\".",
+     "severity": "misleading"
+    },
+    {
+     "step": "Using the §3 repo map to find the manufacturing docs for \"print tomorrow\"",
+     "problem": "The map omits every root-level file I actually needed: regen.py, parts_export.py, bom.py, BOM.md, PRINT_PLAN.md, ASSEMBLY.md, VALIDATION.md, DEFECTS_LOG.md, AUTONOMOUS_QUEUE.md, COEFFICIENTS.md — and web/fea.py, wheel_fea.py, pdg/. §2-1 says \"`python parts_export.py` 로 STL 10종\" without saying it lives at repo root (the 실행 block has you cd web). I found them by ls, but the map documents the repo of two weeks ago. Also minor: PRINT_PLAN's wheel rows are named wheel_pla/wheel_tread but the files on disk are npt_200_pla.stl/npt_200_tread_tpu.stl, and PRINT_PLAN never states the wheel's axle bore (§9-2 candidates say 보어8; gear bore is ⌀12) — the one geometric datum I'd want before slicing.",
+     "severity": "annoyance"
+    }
+   ],
+   "worked": [
+    "Verification itself: flawless. `python regen.py` → all 9 stages, 검증 1079건 · 실패 0 · 게이트 exit 0 · determinism hash matched on double-run. Individual commands (`cd web && PYTHONIOENCODING=utf-8 python test_calc.py` etc., `python web/pdg/gate.py --strict --verify-determinism`, `python validation.py --strict`) all exit 0 exactly as documented. No blockers anywhere — I could proceed at every step.",
+    "The pdg:fact anchor system genuinely works: every anchored number I could cross-check (1079 = 371+355+278+75, 8279 g, 111.4 h) matched live regen output. The staleness is confined to non-anchored prose — which ironically proves the doc's own thesis that unanchored numbers rot.",
+    "Question (a) 'can I print tomorrow' — substantially YES from docs alone: out/ has 10 passing STLs; PRINT_PLAN.md gives settings (노즐 0.4 · 레이어 0.2 · 베드 256³), lay-flat orientation with 오버행 0/서포트 불필요, 인필 100 % for structural parts, 🚫 TPU tread 인필 100 % 필수 (22x interlock loss, D-56), honest ±30 % time caveat; ASSEMBLY.md ④ gives the tread install procedure (axial slide, no radial force, no adhesive-only); HANDOFF §4-2 adds the free win of resting prints 24 h before riding (1.27x vs 1.56x creep). Caveat: formally the wheel spec is still my decision ③, and the exported default (폭40 · 스포크 13.5) differs from the §9-2 candidate table (폭60 · 두께 9.0) — I'd print the default od200 n12 as a trial article.",
+    "Question (b) 'what to buy' — fully answered by BOM.md: fastener aggregate (M5 볼트 46 · 너트 48 · 와셔 94; M6 펜더와셔 ⌀25 ×8 with the D-31 표준와셔 금지 rationale; …218 pcs), per-part verbatim buy lines with minimum lengths, bearings 6001 ×8, steel flange couplers (보어 12 D컷) ×2 kinds with the honest 'D컷은 형상의 한계' explanation, bike rotor 160 mm + caliper set, M6 로드엔드 ×2 + 강봉, filament PLA 7968 g + TPU 95A 311 g. The 'aggregate is parsed from prose, 원문을 믿어라' warning is exactly the right kind of honesty.",
+    "Question (c) 'what waits for ME' — §9-0 is excellent: four decisions, each with the history of why (① 너클 58.7 mm/224 g PLA vs buying steel like the couplers, ② wheelbase/track/CG 800/600/400 are unfounded yet drive every load case, ③ wheel spec now reduced to od/폭/보어/스포크수 since band+spoke auto-size, ④ D-22 filled-hole Kt bounded-above-but-unknown). Plus §1.5 flags D-24 overturn needs my assembly geometry. I know exactly what my homework is.",
+    "The 48h digest (§1.5) is the right artifact for a returning owner: physics reversals table (하중 이중적용 상쇄 D-48, 스플라인 인터로킹 필수 D-50/56, Johnson 좌굴 D-36), '사야 할 것이 바뀌었다' callout, and an honest '열려 있는 것' line — 3 minutes well spent.",
+    "Honesty infrastructure throughout: A1–A9 assumption table, §10 남은 공백 with 영구 공백 marked non-negotiable, PRINT_PLAN '정직한 한계', VALIDATION.md distinguishing '검사가 없어서'가 아니라 '데이터가 없어서' 미해결 — as the owner who demanded '근거 없는 것은 근거 없음이라 적어라', this is exactly what I asked for."
+   ]
+  },
+  {
+   "persona": "New engineer (owner's friend), FDM-fluent with basic mechanics, onboarding cold from HANDOFF.md to print and assemble the vehicle this week; ran regen.py, extracted slicer settings and the shopping list, and mentally assembled the wheel+tread and steering knuckle from ASSEMBLY.md alone.",
+   "friction": [
+    {
+     "step": "Simulating front-corner assembly: mounting the wheel on the knuckle's stub axle",
+     "problem": "No document explains how the front wheel spins on the M6 stub axle. The bearing is 6001 (12x28x8) — a 12 mm bore on a 6 mm bolt — and no sleeve/spacer/bushing exists in BOM.md. Even the interface contract hedges: web/interfaces.py says '너클의 스터브 액슬이 휠 베어링을 통과한다면 들어가야 한다' (an 'if'), and ASSEMBLY.md §4 admits '부품 간 인터페이스 정합이 미검증이다 … 조립하다 안 맞을 수 있다'. I cannot buy or assemble the front hubs from these docs.",
+     "severity": "blocker"
+    },
+    {
+     "step": "Simulating knuckle assembly step ⑥ '너클 → 킹핀'",
+     "problem": "build_knuckle (web/parts.py:1417) makes one flat 2.5D plate with kingpin and axle holes both along the same extrusion axis — the steering axis and wheel-spin axis come out parallel, which cannot yaw a rolling wheel in any arrangement I can construct. ASSEMBLY.md's entire spatial instruction is '너클 → 킹핀 | 좌우 대칭 2개. 같은 STL 을 뒤집어 쓴다.' — no drawing, no service orientation, nothing saying what the kingpin threads into. I could not mentally assemble a functioning steering corner.",
+     "severity": "blocker"
+    },
+    {
+     "step": "Writing TPU tread slicer settings from PRINT_PLAN.md",
+     "problem": "The only print condition line is global: '인쇄 조건: 노즐 0.4 · 선폭 0.42 · 레이어 0.2 · 속도 200 mm/s' — applied as-is to the TPU 95A tread it is unprintable (TPU tops out far below 200 mm/s), and no nozzle/bed temperature is given anywhere for either material. Only infill ('TPU 95A · 인필 100 % 필수') and material are specified for the tread.",
+     "severity": "misleading"
+    },
+    {
+     "step": "Shopping for the safety-critical steel items",
+     "problem": "The stub axle is spec'd only as 'M6 장볼트(스터브 액슬) ×1 — 강재. PLA 축 금지' — no length, no grade/class, though it carries the front wheel. The flange couplers are '강재 플랜지 커플러 — 보어 12 mm D컷, 볼트원 ≈ 55 mm (로봇용 표준품)' — but the PLA part is drilled at exactly BCD 55 (spec bolt_circle_d: 55.0), so a '≈' flange from a shop may simply not line up. Same for the ≈45 handlebar flange and the tie-rod '강봉' (no diameter/length).",
+     "severity": "misleading"
+    },
+    {
+     "step": "Extracting the complete shopping list from BOM.md",
+     "problem": "Items the vehicle obviously needs are absent from every list: the ⌀12 D-cut drive shaft (hub coupler, spur gear bore ⌀12, and 8 bearings all assume it), the NEMA17 motor, and the metal counterpart gear (only '권장'). Quantities of non-fasteners are ambiguous: '자전거 기계식 캘리퍼 + 레버 + 케이블 세트 ×1' sits under disc_adapter ×2 (1 total or 2?), and the §2 aggregate table counts fasteners only, so nothing cross-checks these. Bolt lengths are deliberately deferred ('볼트 길이는 상대 부재 두께에 달렸으므로 여기 없다') — honest, but it means the fastener order can't be completed until the frame exists.",
+     "severity": "misleading"
+    },
+    {
+     "step": "Reading HANDOFF.md §2-3 totals before cross-checking BOM.md",
+     "problem": "HANDOFF's non-anchored numbers are stale against the derived docs it points to: '체결류 | 8종 222개' vs BOM/regen '체결류 10종 218개'; '111.4 h (≈ 3.6 일 연속)' vs BOM '≈ 4.6 일' (111.4/24 = 4.6 — HANDOFF's arithmetic is wrong); §13-1 'python regen.py # 이 하나가 전부다 (약 40초)' vs actual 239.6 s. Ironic given the doc's own warning that un-anchored numbers go stale.",
+     "severity": "misleading"
+    },
+    {
+     "step": "Deciding whether part interfaces are verified before printing 111 h of plastic",
+     "problem": "ASSEMBLY.md §4 states '부품 간 인터페이스 정합이 미검증이다 … 검사하는 것이 아직 없다. (웨이브 W5 대상)' while HANDOFF §12 lists '인터페이스 계약 web/interfaces.py — 부품 간 치수 정합' as done and regen prints '부품 간 치수 계약 9건 · 통과 9'. ASSEMBLY.md is auto-regenerated yet carries the stale claim — a newcomer can't tell which statement to trust.",
+     "severity": "misleading"
+    },
+    {
+     "step": "Simulating tread install (step ④) and final print prep",
+     "problem": "Tread: '리브를 밴드 홈에 맞춰 축방향으로 밀어 넣는다 … 크레스트 압입 0.3 mm 이 있어 TPU 를 살짝 늘리며 들어간다' — no rib count, no picture, no insertion-force feel (0.3 mm interference on 95A at 100% infill may be far from '살짝'), nothing on what retains the tread axially afterward, and '접착만으로 부착 금지' never says whether to also glue. Print table: the two biggest prints, wheel_pla and wheel_tread, have '-' in the 인쇄 방향 column. Kingpin: '회전이 부드럽되 유격 없게' conflicts with step ⑨ '전 볼트 재조임' — retightening the kingpin nylock kills the pivot.",
+     "severity": "annoyance"
+    }
+   ],
+   "worked": [
+    "Onboarding path works: no root README, HANDOFF.md is genuinely self-sufficient — repo map accurate, one command ('python regen.py') ran 9 stages to exit 0 (1079 checks, deterministic re-derivation SHA match) with clear per-stage output.",
+    "Job (a) done and reproducible: regen step [3/9] (parts_export) regenerated all 10 STLs into /home/karma/Everything_About_PLA/out/ (wheel_pla.stl + wheel_tread.stl + 8 parts, fresh timestamps), each watertight-checked twice (generator + independent stlcheck parser), bed-fit and structure PASS.",
+    "Slicer settings are mostly extractable and consistent across PRINT_PLAN.md/ASSEMBLY.md: nozzle 0.4 / line 0.42 / layer 0.2 / bed 256³; infill 100% + walls ≥3 for every part with the reason stated ('모든 응력 계산이 솔리드 단면을 가정'); orientation rule is simple and justified (all parts 2.5D, lie flat, bolt axes ⊥ layers, XY-rotation only, zero supports).",
+    "The hole-compensation note is exactly what an FDM person needs: '구멍은 공칭보다 0.347 mm 크게 뚫려 있다(레이어 0.2 mm 기준) … 드릴로 다시 넓히지 마라', with the warning that changing layer height requires re-exporting STLs, plus the literature source.",
+    "PLA-specific assembly physics is unusually good: bolt torque cap 0.51 N·m ('일반 토크렌치의 하한보다 한 자릿수 작다'), washers both faces, nylock everywhere, 24 h creep halving preload → retighten before use, bearings pushed in by hand (no press fit), print-then-rest-a-day creep tip.",
+    "BOM.md distrusts itself in the right way: aggregate table plus verbatim per-part buy lines with '집계만 믿지 마라', and unambiguous purchasable specs where it matters most (베어링 6001 12x28x8 ×8, 펜더와셔 M6×⌀25 ×8 with the D-31 rationale).",
+    "Assembly order hygiene is sound: buy steel parts before printing (step ①), test-print one bolt-hole coupon first because fit clearances are admittedly unverified (step ②), start the 14 h wheel prints first, batch all 4 TPU treads to avoid nozzle/material swaps.",
+    "The docs' honesty culture (⚠️근거없음 tags, A1–A9 assumption list, '이 조립이 검증되지 않은 부분' section) meant I always knew which numbers to trust — the friction above is mostly where that honesty lapses back into stale or vague text."
+   ]
+  }
+ ]
+}
