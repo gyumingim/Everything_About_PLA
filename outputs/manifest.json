@@ -57,9 +57,9 @@
    "sha256": "58f04b991f023a20e03c6c4c9855389579dff80c84ef002e67303ff2c86173d4"
   },
   "out/wheel_tread.stl": {
-   "bytes": 232084,
+   "bytes": 296884,
    "generator": "parts_export.py",
-   "sha256": "d8548b10ed8cdbb205f998263fe0df1330f3d38ee4f125efe79d2920b4ee89ef"
+   "sha256": "19a75db668f9f3538def86bc2bd51843b865281b2eabe519a6f553c5257f5741"
   }
  }
 }

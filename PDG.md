@@ -19,7 +19,7 @@
 
 정적평가 커버리지 **96.3%** (130/135) — `ast.literal_eval` 단독 91.9% 대비 +4.4%p. 그중 수치 스칼라 74개.
 
-실행 5.399s (파싱 0.692s + 평가 0.002s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 5.621s (파싱 0.727s + 평가 0.002s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
 `content_sha256` = `64bed52dd8a07ab8c9782d54880f2f137cf7c2c051a5194a63ab7c3474d6d2ce`
 
