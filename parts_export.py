@@ -253,15 +253,26 @@ def export_one(key, label, gen, build, kw, why, write=True):
 def export_wheel(write=True):
     """휠은 4개 솔리드(허브·스포크·밴드·트레드)로 나뉜다 — 재료가 다르다."""
     out = []
-    spec = W.derive(od=200.0, width=40.0, bore=20.0, spokes=12)
-    built = W.build(spec)
-    # `which="all"` 이 PLA 3종(허브+스포크+밴드) 이다 — 트레드는 재료가 달라 별도 파일.
-    for which, label, rho in (("all", "휠 PLA (허브+스포크+밴드)", RHO_PLA),
-                              ("tread", "휠 TPU 트레드", RHO_TPU)):
-        rec = {"key": "wheel_%s" % ("pla" if which == "all" else which), "label": label,
-               "why": "⌀200 · 폭 40 · 스포크 12 · 밴드 %.1f(자동) · 스포크 %.2f(자동)"
-                      % (spec["dims"]["band_t"], spec["dims"]["spoke_t"]),
-               "spec": {"od": 200.0, "spokes": 12}}
+    # **전/후륜 2변형**(D-61 결정 ⑤): 전륜은 보어 28(6001 압입 ×2, M12 스터브
+    # 축에서 자유 회전) · 후륜은 보어 20(허브 커플러 M5 볼트원으로 구동축 결합).
+    # 트레드는 보어와 무관해 한 종류 ×4.
+    variants = [("front", 28.0, "전륜 — 보어 28, 6001 압입"),
+                ("rear", 20.0, "후륜 — 보어 20, 커플러 결합")]
+    tread_done = False
+    for vkey, bore, vnote in variants:
+      spec = W.derive(od=200.0, width=40.0, bore=bore, spokes=12)
+      built = W.build(spec)
+      whichlist = [("all", "휠 PLA %s" % vnote, RHO_PLA)]
+      if not tread_done:
+          whichlist.append(("tread", "휠 TPU 트레드 (전·후륜 공용 ×4)", RHO_TPU))
+          tread_done = True
+      for which, label, rho in whichlist:
+        rec = {"key": ("wheel_%s_pla" % vkey) if which == "all" else "wheel_tread",
+               "label": label,
+               "why": "⌀200 · 폭 40 · 스포크 12 · 보어 %.0f · 밴드 %.1f(자동) · "
+                      "스포크 %.2f(자동)"
+                      % (bore, spec["dims"]["band_t"], spec["dims"]["spoke_t"]),
+               "spec": {"od": 200.0, "spokes": 12, "bore": bore}}
         try:
             blob = W.to_stl(built, which=which, header=label)
             tris, declared = parse_stl(blob)
@@ -341,8 +352,8 @@ def build_md(recs):
     A("- ⚠️ **위 인쇄 조건은 PLA 기준이다.** TPU 95A 트레드는 속도를 크게 낮춰야")
     A("  한다(통상 25~40 mm/s 급) — **속도 200 은 TPU 에 적용 불가**. 노즐·베드")
     A("  온도는 이 저장소에 실측 근거가 없다: **필라멘트 제조사 TDS 를 따르라**.")
-    A("- 파일명 매핑: 표의 wheel_pla / wheel_tread = 디스크의")
-    A("  out/npt_*_pla.stl / out/npt_*_tread_tpu.stl.")
+    A("- 파일명 = `out/<부품키>.stl` (표의 부품 칸 그대로). 휠은 전/후륜 변형:")
+    A("  wheel_front_pla(보어 28) · wheel_rear_pla(보어 20) · wheel_tread(공용 ×4).")
     A("- 휠 보어는 표 치수 그대로다 — 슬라이싱 전 §9-0 결정 ⑤(전륜 베어링")
     A("  계면, D-61)가 보어를 바꿀 수 있으니 확인하라.")
     A("")

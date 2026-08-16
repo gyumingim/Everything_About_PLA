@@ -203,14 +203,14 @@
   {
    "bbox_match": {
     "declared": [
-     79.6,
-     40,
-     58.7
+     97.3,
+     75,
+     43.9
     ],
     "measured": [
-     79.6,
-     40.0,
-     58.7
+     97.3,
+     75.0,
+     43.9
     ],
     "ok": true,
     "tol": 0.1,
@@ -220,7 +220,7 @@
    "bed_note": "그대로",
    "file": "out/steering_knuckle.stl",
    "header_count_ok": true,
-   "hours": 3.016365961910585,
+   "hours": 5.183962683242321,
    "key": "steering_knuckle",
    "label": "조향 너클",
    "manifold_detail": {
@@ -229,19 +229,19 @@
     "pinched_vertices": 0,
     "winding": 0
    },
-   "mass_g": 223.7131285866767,
+   "mass_g": 386.27247822229447,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
-    79.6,
-    40.0,
-    58.7
+    97.3,
+    75.0,
+    43.9
    ],
    "spec": {},
    "structural_pass": true,
-   "triangles": 564,
-   "volume_mm3": 180413.8133763522,
+   "triangles": 612,
+   "volume_mm3": 311510.06308249553,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "하중 = 최악 케이스 981.0 N (D-16)"
@@ -404,18 +404,18 @@
    },
    "bed_fit": true,
    "bed_note": "그대로",
-   "file": "out/wheel_pla.stl",
+   "file": "out/wheel_front_pla.stl",
    "header_count_ok": true,
-   "hours": 14.140950907398715,
-   "key": "wheel_pla",
-   "label": "휠 PLA (허브+스포크+밴드)",
+   "hours": 13.941768424282458,
+   "key": "wheel_front_pla",
+   "label": "휠 PLA 전륜 — 보어 28, 6001 압입",
    "manifold_detail": {
     "boundary": 0,
     "nonmanifold": 0,
     "pinched_vertices": 0,
     "winding": 0
    },
-   "mass_g": 1058.0036014905481,
+   "mass_g": 1043.0658713327477,
    "ok": true,
    "size": [
     196.0,
@@ -423,15 +423,16 @@
     40.0
    ],
    "spec": {
+    "bore": 28.0,
     "od": 200.0,
     "spokes": 12
    },
    "structural_pass": true,
    "triangles": 9208,
-   "volume_mm3": 853228.7108794743,
+   "volume_mm3": 841182.1543006031,
    "watertight_indep": true,
    "watertight_self": true,
-   "why": "⌀200 · 폭 40 · 스포크 12 · 밴드 13.3(자동) · 스포크 13.50(자동)"
+   "why": "⌀200 · 폭 40 · 스포크 12 · 보어 28 · 밴드 13.3(자동) · 스포크 13.50(자동)"
   },
   {
    "bbox_match": {
@@ -455,7 +456,7 @@
    "header_count_ok": true,
    "hours": 1.0971532606938608,
    "key": "wheel_tread",
-   "label": "휠 TPU 트레드",
+   "label": "휠 TPU 트레드 (전·후륜 공용 ×4)",
    "manifold_detail": {
     "boundary": 0,
     "nonmanifold": 0,
@@ -470,6 +471,7 @@
     40.0
    ],
    "spec": {
+    "bore": 28.0,
     "od": 200.0,
     "spokes": 12
    },
@@ -478,7 +480,55 @@
    "volume_mm3": 64339.8292067647,
    "watertight_indep": true,
    "watertight_self": true,
-   "why": "⌀200 · 폭 40 · 스포크 12 · 밴드 13.3(자동) · 스포크 13.50(자동)"
+   "why": "⌀200 · 폭 40 · 스포크 12 · 보어 28 · 밴드 13.3(자동) · 스포크 13.50(자동)"
+  },
+  {
+   "bbox_match": {
+    "declared": [
+     196.0,
+     196.0,
+     40.0
+    ],
+    "measured": [
+     196.0,
+     196.0,
+     40.0
+    ],
+    "ok": true,
+    "tol": 0.1,
+    "why": ""
+   },
+   "bed_fit": true,
+   "bed_note": "그대로",
+   "file": "out/wheel_rear_pla.stl",
+   "header_count_ok": true,
+   "hours": 14.140950907398715,
+   "key": "wheel_rear_pla",
+   "label": "휠 PLA 후륜 — 보어 20, 커플러 결합",
+   "manifold_detail": {
+    "boundary": 0,
+    "nonmanifold": 0,
+    "pinched_vertices": 0,
+    "winding": 0
+   },
+   "mass_g": 1058.0036014905481,
+   "ok": true,
+   "size": [
+    196.0,
+    196.0,
+    40.0
+   ],
+   "spec": {
+    "bore": 20.0,
+    "od": 200.0,
+    "spokes": 12
+   },
+   "structural_pass": true,
+   "triangles": 9208,
+   "volume_mm3": 853228.7108794743,
+   "watertight_indep": true,
+   "watertight_self": true,
+   "why": "⌀200 · 폭 40 · 스포크 12 · 보어 20 · 밴드 13.3(자동) · 스포크 13.50(자동)"
   }
  ]
 }

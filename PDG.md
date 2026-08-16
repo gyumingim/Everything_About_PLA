@@ -19,9 +19,9 @@
 
 정적평가 커버리지 **96.3%** (131/136) — `ast.literal_eval` 단독 91.9% 대비 +4.4%p. 그중 수치 스칼라 74개.
 
-실행 5.600s (파싱 0.745s + 평가 0.001s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 5.605s (파싱 0.688s + 평가 0.001s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `76c415449bb68307791eeb27c5b2276ad463ae613eec30b70407ae91aac4a7ca`
+`content_sha256` = `1e069b8e8f58bd6e26764a08face01dbe0f426753c04d3bddb7098ba45fcbcfd`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라
@@ -52,8 +52,8 @@
 
 | fact | 유도값 | 출처 |
 |---|---|---|
-| bom.total_g | 8279 | `run:gate:bom.total_g` |
-| bom.total_h | 111.4 | `run:gate:bom.total_h` |
+| bom.total_g | 4372 | `run:gate:bom.total_g` |
+| bom.total_h | 59.2 | `run:gate:bom.total_h` |
 | design.load_n | 490.5 | `const:calc.DESIGN_LOAD_N` |
 | design.mass_kg | 50 | `const:calc.DESIGN_MASS_KG` |
 | pla.E_compressive | 1370.2 | `const:data.E_COMPRESSIVE` |
@@ -97,11 +97,11 @@
 
 | 위치 | 심볼 | 값 | 지목 모듈 | 주석 |
 |---|---|---|---|---|
-| `web/calc.py:1734` | `COMP_STRENGTH` | 26.87 | data | σ_y 는 **압축 강도**를 쓴다. `data.TCF` 의 단주 각주 실측 26.87 MPa — / 네 형상 중 **가장 낮은** 값이 |
+| `web/calc.py:1739` | `COMP_STRENGTH` | 26.87 | data | σ_y 는 **압축 강도**를 쓴다. `data.TCF` 의 단주 각주 실측 26.87 MPa — / 네 형상 중 **가장 낮은** 값이 |
 | `web/calc.py:1066` | `CREEP_SIGMA_TEST` | 4.8 | data | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 2026-08-15 이전 |
 | `web/calc.py:1065` | `CREEP_VALID_H` | 24 | data | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 2026-08-15 이전 |
-| `web/calc.py:1512` | `KT_FIT_MARGIN` | 1.06 | fea | ② CST 메시 수렴 부족   ≈ −1.6 %  (nr 16→20→28 에서 Kt_br 1.1610→1.1683→1.1739, / 차분비 |
-| `web/calc.py:1540` | `YIELD_MIN` | 26 | data | 허용치 10 MPa(크리프 한계)를 첨두에 대는 것은 이중계상이다: 크리프는 첨두를 / **완화시키는** 기구이고, 하중에는 이미 동하중 |
+| `web/calc.py:1517` | `KT_FIT_MARGIN` | 1.06 | fea | ② CST 메시 수렴 부족   ≈ −1.6 %  (nr 16→20→28 에서 Kt_br 1.1610→1.1683→1.1739, / 차분비 |
+| `web/calc.py:1545` | `YIELD_MIN` | 26 | data | 허용치 10 MPa(크리프 한계)를 첨두에 대는 것은 이중계상이다: 크리프는 첨두를 / **완화시키는** 기구이고, 하중에는 이미 동하중 |
 | `web/parts.py:62` | `E_D_MIN` | 3 | calc | 하중방향 끝면거리 e/D 의 **하한**. `calc.LAYOUT_MIN` 이 ASTM D5961-13 §2.1 을 / 출처로 이미 선언 |
 
 ## 증거 포인터 파손

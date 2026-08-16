@@ -1095,7 +1095,7 @@ def spur_gear_stl(spec: dict) -> bytes:
 
 def steering_knuckle(load: float = None,
                      arm: float = 40.0,
-                     axle_bolt: str = "M6", kingpin_bolt: str = "M6",
+                     axle_bolt: str = "M12", kingpin_bolt: str = "M6",
                      arm_bolt: str = "M4",
                      mu_brake: float = None,
                      thickness: float = None, height: float = None,
@@ -1185,17 +1185,21 @@ def steering_knuckle(load: float = None,
         "geometry_warn": geom,
         "auto_thickness": auto_t,
         "basis": basis,
-        "buy": [f"{axle_bolt} 장볼트(스터브 액슬) ×1 — **강재. PLA 축 금지**. "
-                f"길이 ≥ 너클 {thickness:.0f} + 휠폭 40 + 체결 ~15 ≈ "
-                f"**{thickness + 55:.0f} mm · 8.8급 이상**. "
-                f"🚫 **주의(D-61)**: 이 볼트(⌀6)와 베어링 6001 내경(⌀12) 사이 "
-                f"계면이 **미해결**이다 — 슬리브를 쓰거나 ⌀12 강축으로 바꾸는 "
-                f"결정(§9-0 ⑤)이 먼저다. 그 전에 전륜을 조립하지 마라",
+        "buy": [f"{axle_bolt} 스터브 축볼트 ×1 — **강재 8.8급 필수, PLA 축 금지**. "
+                f"생크 ⌀12. "
+                f"길이 ≥ 너클 {thickness:.0f} + 휠폭 40 + 와셔·너트 ~18 ≈ "
+                f"**{thickness + 58:.0f} mm** (생크가 그 길이만큼 나사 없이 "
+                f"나와야 한다 — 부분나사). 6001 내륜(⌀12)이 생크에 직결(D-61 해결)",
+                "베어링 6001 ×2 (전륜 허브 압입 — 보어 28 휠 변형)",
+                "내륜 간격튜브 강재 ⌀12(내) × 길이 = 휠폭 40 − 2×베어링폭 8 = "
+                "**24 mm** ×1 — 내륜끼리만 눌리게 한다(없으면 조이는 순간 "
+                "베어링이 브레이크가 된다)",
                 f"{kingpin_bolt} 볼트(킹핀) ×1 + 나일론 록너트",
                 f"{arm_bolt} 볼트 ×2 (스티어링 암)",
-                f"**펜더와셔 {axle_bolt}×⌀{WASHER_FENDER_OD:g} ×4** — 킹핀·액슬 "
-                f"양면. **표준와셔 금지**: 볼트축 하중의 좌면압이 "
-                f"허용치를 2.5배 넘는다(D-31)",
+                f"**펜더와셔 {kingpin_bolt}×⌀{WASHER_FENDER_OD:g} ×2** — 킹핀 "
+                f"양면. **표준와셔 금지**(M6 표준 ⌀12 는 좌면압 2.5배 초과, D-31)",
+                f"{axle_bolt} 와셔 ×2 (액슬 양면) — **표준(⌀24)으로 충분**: "
+                f"M12 좌면이 넓어 5.97 MPa ≤ 10 (D-61 개선의 부수효과)",
                 "와셔 각 볼트 양면(암 볼트는 표준와셔로 충분)"],
         "print_note": "눕혀 출력(볼트축 전부 ⊥ 층). 약축 굽힘이 이 배치의 "
                       "대가다 — 두께가 그만큼 두꺼워졌다",
