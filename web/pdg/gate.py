@@ -328,8 +328,24 @@ def gate(g, reg, baseline, strict=False, runs=None, doc=None, quotes=None, dochi
         mvs = [resolve_member(g, m) for m in q.get("members", [])]
         vals = [mv for mv in mvs if mv.ok]
         distinct = sorted({round(mv.value, 9) for mv in vals})
+        unresolved = [mv for mv in mvs if not mv.ok]
         g2d.append({"name": q["name"], "distinct": distinct,
-                    "unresolved": [[mv.ref, mv.why] for mv in mvs if not mv.ok]})
+                    "unresolved": [[mv.ref, mv.why] for mv in unresolved]})
+        # **정적 평가 불가 멤버는 위반이다**(D-52). `X = canonical × 미지함수()`
+        # 는 G1 이 별칭으로 봐주고(전이 참조 + 리터럴 없음) 여기서도 값을 못
+        # 재 조용히 빠졌다 — 어느 게이트도 2배 갈림을 못 잡는 구멍이었다.
+        # 등재된 물리량의 멤버는 **값 일치를 증명할 수 있어야** 등재 자격이 있다.
+        # **표준(canonical) 자신은 예외** — 튜플·딕트 컨테이너가 표준인 물리량
+        # (YIELD_RANGE·LAYOUT_MIN)은 컨테이너에 '값'이 없는 것이 정상이다.
+        # 갈릴 수 있는 것은 **비표준 멤버**뿐이다.
+        if not q.get("exempt_reason"):
+            for mv in (m for m in unresolved if m.ref != q.get("canonical")):
+                bad += 1
+                F.append(Finding(
+                    "G2", "", mv.ref, 0, mv.ref, "정적 평가 불가",
+                    "%s 와 일치 증명" % q.get("canonical"),
+                    "물리량 '%s' 멤버를 정적으로 못 잰다 (%s) — 일치를 증명할 "
+                    "수 없으면 등재 자격이 없다" % (q["name"], mv.why or "?")))
         if len(distinct) <= 1 or q.get("exempt_reason"):
             continue
         canon = q.get("canonical")

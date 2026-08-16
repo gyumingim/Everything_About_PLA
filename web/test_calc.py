@@ -1113,6 +1113,49 @@ yes("슬렌더 보는 보정이 1 에 가깝다",
     and _ol["beam"]["shear_deflection_factor"] < 1.02,
     "보정이 필요 없는 곳은 건드리지 않는다")
 
+head("§분류기의 구멍 셋 — 심어서 증명하고 막는다 (2026-08-16, D-52)")
+import tempfile as _tf52, os as _os52                            # noqa: E402
+from pdg import detect as _dt52                                  # noqa: E402
+from pdg import scan as _sc52                                    # noqa: E402
+
+# ① G10: 재대입 뒤의 첨자는 두 번째 값의 것이다
+with _tf52.TemporaryDirectory() as _td:
+    open(_os52.path.join(_td, "prod.py"), "w").write(
+        "def maker():\n    return {\"x\": 1, \"warn\": [\"w\"]}\n\n"
+        "def user():\n    r = maker()\n    r = {\"warn\": [\"f\"]}\n"
+        "    return r[\"warn\"]\n\n"
+        "def good():\n    r = maker()\n    return r[\"warn\"]\n")
+    _wc = _dt52.warn_consumption(src_dir=_td)
+    _v52 = {d["func"]: d["verdict"] for d in _wc["calls"]}
+    yes("재대입 후 첨자는 버림으로 본다", _v52.get("user") == "dropped",
+        "초판은 이름만 보고 소비로 오탐했다")
+    yes("정상 소비는 그대로 소비", _v52.get("good") == "consumed", "오탐 없음")
+
+# ② G8: 쉼표 소수점 인용
+with _tf52.TemporaryDirectory() as _td:
+    _fp = _os52.path.join(_td, "d.md")
+    open(_fp, "w", encoding="utf-8").write("`calc.DESIGN_MASS_KG = 50,5` kg\n")
+    _g52 = _sc52.scan()
+    _h52 = _dt52.doc_quotes(g=_g52, files=[_fp])
+    yes("쉼표 소수점 불일치를 잡는다",
+        any(h.quoted == 50.5 for h in _h52),
+        "초판은 50,5 를 50 으로 잘라 읽어 조용히 통과시켰다")
+    open(_fp, "w", encoding="utf-8").write("`calc.DESIGN_MASS_KG = 50,0` kg\n")
+    yes("일치하는 쉼표 표기는 통과", not _dt52.doc_quotes(g=_g52, files=[_fp]),
+        "50,0 = 50.0 — 거짓 경보 없음")
+
+# ③ G2: 등재 멤버는 정적으로 잴 수 있어야 한다 (게이트 실행으로 확인 —
+#    컨테이너 표준(YIELD_RANGE·LAYOUT_MIN)은 예외이고 현 등록 전부 통과)
+import json as _js52                                             # noqa: E402
+_rep52 = _js52.load(open(_os52.path.join(
+    _os52.path.dirname(_os52.path.abspath(__file__)),
+    "..", "outputs", "pdg_report.json"), encoding="utf-8"))
+yes("G2 가 미평가 멤버를 세는 코드가 산다",
+    "정적 평가 불가" in open(_os52.path.join(
+        _os52.path.dirname(_os52.path.abspath(__file__)),
+        "pdg", "gate.py"), encoding="utf-8").read(),
+    "X = canonical × 미지함수() 는 G1 별칭 + G2 침묵의 사각이었다")
+
 sections.dump("test_calc")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

@@ -61,9 +61,13 @@ Mismatch = namedtuple("Mismatch", "mod file line quoted_ref quoted actual kind t
 DocHit = namedtuple("DocHit", "file line kind ref quoted actual text")
 
 # 산문 인용 패턴: `data.E_TENSILE = 2388.8`, `calc.DYN_FACTOR=2.0`, `M.WELD = 1e-3`
+# 소수점에 **쉼표도 잡는다**(D-52). 초판은 `50,5` 를 50 으로 잘라 읽어
+# 실제값 50 과 일치 → 틀린 인용이 조용히 통과했다. 쉼표는 소수점으로
+# 해석해 비교한다 — 천단위 구분(1,234)이면 1.234 로 읽혀 불일치로 뜬다.
+# 조용한 통과보다 시끄러운 오탐이 낫고, 이 저장소 문서에 천단위 쉼표는 없다.
 _QUOTE_RE = re.compile(
     r"(?<![\w.])([A-Za-z_][A-Za-z0-9_]*)\.([A-Z][A-Z0-9_]{1,})\s*[=:]\s*"
-    r"(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)")
+    r"(-?\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?)")
 
 # 주석이 지목한 모듈 참조: `data.CREEP_J`, `tpu.py`, `mesh 기준`
 _MODREF_RE = re.compile(r"(?<![\w.])([a-z_][a-z0-9_]{2,})(?=\.py\b|\.[A-Za-z_]|\b)")
@@ -191,7 +195,7 @@ def prose_quotes(src_dir=SRC_DIR_DEFAULT, g=None):
                 if not ok or val is None:
                     continue
                 try:
-                    q = float(num)
+                    q = float(num.replace(",", "."))   # 쉼표 소수점(D-52)
                 except ValueError:
                     continue
                 if q == val or (val and abs(q - val) <= QUOTE_RTOL * abs(val)):
@@ -247,7 +251,7 @@ def doc_quotes(g=None, files=None):
                 if not ok or val is None:
                     continue
                 try:
-                    q = float(num)
+                    q = float(num.replace(",", "."))   # 쉼표 소수점(D-52)
                 except ValueError:
                     continue
                 if q == val or (val and abs(q - val) <= QUOTE_RTOL * abs(val)):
@@ -582,10 +586,23 @@ def _classify_call(tree, fdef, call, callee):
     if not tgts:
         return "propagated", "튜플/속성 대입 — 추적하지 않는다"
     var = tgts[0]
+    # **재대입 스코프**(D-52): 같은 이름이 다시 대입되면 그 뒤의 첨자·get 은
+    # 두 번째 값의 것이다. 초판은 함수 전체에서 이름만 보고 세어, 호출 결과를
+    # 버리고 재대입한 경우를 '소비'로 오탐했다. 이 대입 이후 ~ 다음 재대입
+    # 이전 구간만 인정한다.
+    lo = parent_assign.lineno
+    hi = float("inf")
+    for n in ast.walk(scope):
+        if isinstance(n, ast.Assign) and n is not parent_assign                 and any(isinstance(t, ast.Name) and t.id == var
+                        for t in n.targets) and n.lineno > lo:
+            hi = min(hi, n.lineno)
+
+    def _in_scope(node):
+        return lo <= getattr(node, "lineno", lo) < hi
     saw_warn, saw_other, saw_whole = False, False, False
     for n in ast.walk(scope):
         if isinstance(n, ast.Subscript) and isinstance(n.value, ast.Name) \
-                and n.value.id == var:
+                and n.value.id == var and _in_scope(n):
             k = n.slice
             if isinstance(k, ast.Constant) and k.value == _WARN_KEY:
                 saw_warn = True
@@ -596,7 +613,7 @@ def _classify_call(tree, fdef, call, callee):
         elif isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) \
                 and n.func.attr == "get" \
                 and isinstance(n.func.value, ast.Name) \
-                and n.func.value.id == var and n.args \
+                and n.func.value.id == var and _in_scope(n) and n.args \
                 and isinstance(n.args[0], ast.Constant) \
                 and n.args[0].value == _WARN_KEY:
             saw_warn = True
@@ -605,7 +622,7 @@ def _classify_call(tree, fdef, call, callee):
             # 통째로 쓰이는가 — 수납/반환/인자
             pass
     for n in ast.walk(scope):
-        if isinstance(n, (ast.Return, ast.Dict, ast.Call)):
+        if isinstance(n, (ast.Return, ast.Dict, ast.Call)) and _in_scope(n):
             for sub in ast.iter_child_nodes(n):
                 if isinstance(sub, ast.Name) and sub.id == var:
                     saw_whole = True
@@ -616,7 +633,7 @@ def _classify_call(tree, fdef, call, callee):
         # `out["creep"] = cr` — 통째로 출력 구조에 담는 형태. 초판 분류기가
         # dict **리터럴**만 봐서 이걸 버림으로 오탐했다(D-39).
         elif isinstance(n, ast.Assign) and isinstance(n.value, ast.Name) \
-                and n.value.id == var:
+                and n.value.id == var and _in_scope(n):
             saw_whole = True
     if saw_warn:
         return "consumed", "`%s[\"warn\"]` 를 읽는다" % var
