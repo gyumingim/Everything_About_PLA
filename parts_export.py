@@ -221,7 +221,8 @@ def export_one(key, label, gen, build, kw, why, write=True):
         _mf = stl_manifold(tris)
         rec["watertight_indep"] = (_mf["boundary"] == 0
                                    and _mf["nonmanifold"] == 0
-                                   and _mf["winding"] == 0)
+                                   and _mf["winding"] == 0
+                                   and _mf["pinched_vertices"] == 0)
         rec["manifold_detail"] = _mf
         v = abs(stl_volume(tris))
         rec["volume_mm3"] = v
@@ -271,7 +272,8 @@ def export_wheel(write=True):
             _mf = stl_manifold(tris)
             rec["watertight_indep"] = (_mf["boundary"] == 0
                                        and _mf["nonmanifold"] == 0
-                                       and _mf["winding"] == 0)
+                                       and _mf["winding"] == 0
+                                       and _mf["pinched_vertices"] == 0)
             rec["manifold_detail"] = _mf
             rec["structural_pass"] = bool(spec["check"]["pass"]
                                           and spec["check_band"]["pass"])

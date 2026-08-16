@@ -1166,6 +1166,11 @@ BOLT = {
 }
 
 K_TORQUE = 0.20       # 토크계수. VDI 2230 역산 0.186–0.192 를 올림. 강-강 좌면
+# **처방(T_max) 계산용 하한.** T = K·F·d 에서 F = T/(K·d) 이므로 같은 토크로
+# 생기는 축력은 **K 가 낮을수록 크다** — 처방 토크를 K 상단(0.20)으로 만들면
+# 실제 K 가 0.186 인 볼트에서 좌면 한계를 8 % 초과한다(D-51, 감사 확정).
+# 처방은 하한으로, 역산(가한 토크 → 축력 추정)은 상황별 보수 방향으로.
+K_TORQUE_LOW = 0.186
 K_DIR_PARA = 0.241    # 볼트축 ∥ 층일 때 감쇄. Reverte 2020 Upright/Flat **인장**비
                       # 11.5/47.8 이다. 지압 실측이 아니라 빌려온 값이다
 DYN_FACTOR = 2.0      # 사람 탑승 동하중 배수. ⚠️ 근거없음
@@ -1258,15 +1263,17 @@ def washer_bearing(bolt: str, preload: float,
             "washer_od": dw, "hole_d": dh, "preload": preload}
 
 
-def torque_limit(bolt: str, p_allow: float = None, K: float = K_TORQUE,
+def torque_limit(bolt: str, p_allow: float = None, K: float = K_TORQUE_LOW,
                  hole_d: float = None, washer_od: float = None) -> dict:
-    """PLA 좌면이 견디는 최대 축력과 그때의 조임 토크.
+    """PLA 좌면이 견디는 최대 축력과 그때의 **처방** 조임 토크.
 
         F_max = p_allow · A_P
         T_max = K · (d/1000) · F_max      [N·m]
 
-    K = 0.20 은 강-강 회전 좌면이다. 관통볼트+너트+와셔 구성에서 PLA 는
-    회전면이 아니므로 금속 K 를 그대로 쓴다.
+    **처방에는 K 하한(0.186)을 쓴다** — F = T/(K·d) 라 같은 토크로 생기는
+    축력은 K 가 낮을수록 크다. 초판은 상단 반올림(0.20)으로 처방해, 실제 K 가
+    0.186 인 볼트에서 좌면 한계를 **8 % 초과**하게 만들었다(D-51, 감사 확정).
+    관통볼트+너트+와셔 구성에서 PLA 는 회전면이 아니므로 금속 K 범위를 쓴다.
     """
     p_allow = data.CREEP["limit"] if p_allow is None else p_allow
     wb = washer_bearing(bolt, 0.0, hole_d, washer_od)

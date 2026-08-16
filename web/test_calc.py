@@ -522,9 +522,13 @@ for b, F, T in (("M3", 294.05, 0.1764), ("M4", 477.13, 0.3817),
                 ("M5", 547.82, 0.5478), ("M6", 788.85, 0.9466)):
     t = calc.torque_limit(b)
     chk(f"{b} 최대 축력 = 10 MPa · A_P", t["F_max"], F, 0.02, "N", "손계산")
-    chk(f"  {b} 최대 토크 = K·d·F (K=0.20)", t["T_max"], T, 2e-4, "N·m", "Bickford")
+    # D-51: 처방은 K **하한**(0.186)이다 — 상단으로 처방하면 실제 K 가 낮은
+    # 볼트에서 같은 토크가 더 큰 축력을 만들어 좌면 한계를 넘는다.
+    chk(f"  {b} 최대 토크 = K_low·d·F", t["T_max"],
+        T * calc.K_TORQUE_LOW / 0.20, 2e-4, "N·m", "Bickford + 하한 처방(D-51)")
     chk(f"  {b} 토크 항등식 재확인", t["T_max"],
-        0.20 * calc.BOLT[b]["d"] / 1000 * t["F_max"], 1e-12, "N·m", "정의")
+        calc.K_TORQUE_LOW * calc.BOLT[b]["d"] / 1000 * t["F_max"], 1e-12,
+        "N·m", "정의")
 
 # ★ 가장 중요한 결론 — 마찰 전달이 불가능하다
 t6 = calc.torque_limit("M6")

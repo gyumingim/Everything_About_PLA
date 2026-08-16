@@ -52,9 +52,46 @@ def stl_manifold(tris, weld=1e-3):
     counts = defaultdict(int)
     for v in edges.values():
         counts[v] += 1
+
+    # **꼭짓점 비매니폴드** — 에지 검사의 사각(D-51, 감사 지적). 두 닫힌
+    # 솔리드가 점 하나를 공유하면 모든 에지가 2배수라 위 검사는 통과하는데,
+    # 그 점의 링크(입사 삼각형을 공유 에지로 이은 그래프)가 두 조각이다.
+    # 판정: 각 꼭짓점에서 입사 삼각형들이 **한 부채꼴**로 이어지는가.
+    vert_tris = defaultdict(list)
+    tri_keys = []
+    for i, t in enumerate(tris):
+        ks = (key(t[1]), key(t[2]), key(t[3]))
+        tri_keys.append(ks)
+        for k in set(ks):
+            vert_tris[k].append(i)
+    pinched = 0
+    for vk, tlist in vert_tris.items():
+        if len(tlist) < 2:
+            continue
+        # 이 꼭짓점 주위 에지(반대편 꼭짓점) → 삼각형 목록
+        by_opp = defaultdict(list)
+        for ti in tlist:
+            ks = tri_keys[ti]
+            opp = [k for k in ks if k != vk]
+            for o in opp:
+                by_opp[o].append(ti)
+        # 공유 에지로 삼각형을 잇는다 — 연결성분이 2개 이상이면 핀치
+        parent = {ti: ti for ti in tlist}
+        def find(x):
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+        for o, ts in by_opp.items():
+            for a2 in ts[1:]:
+                ra, rb = find(ts[0]), find(a2)
+                if ra != rb:
+                    parent[ra] = rb
+        if len({find(t2) for t2 in tlist}) > 1:
+            pinched += 1
     return {"boundary": counts.get(1, 0),
             "nonmanifold": sum(c for k, c in counts.items() if k > 2),
-            "winding": dup}
+            "winding": dup, "pinched_vertices": pinched}
 
 
 def stl_normals_ok(tris, tol=1e-3):

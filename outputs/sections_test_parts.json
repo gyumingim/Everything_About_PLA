@@ -111,6 +111,13 @@
   "result": "PASS",
   "script": "web/test_parts.py"
  },
+ "suite:test_parts§소형 청산 — 처방 토크·헤더·p_max·핀치 (2026-08-16, D-51)": {
+  "desc": "소형 청산 — 처방 토크·헤더·p_max·핀치 (2026-08-16, D-51)",
+  "failed": 0,
+  "passed": 7,
+  "result": "PASS",
+  "script": "web/test_parts.py"
+ },
  "suite:test_parts§여유를 숨기지 않는가 — 요약이 SF 를 말하는가 (2026-08-16, D-43)": {
   "desc": "여유를 숨기지 않는가 — 요약이 SF 를 말하는가 (2026-08-16, D-43)",
   "failed": 0,

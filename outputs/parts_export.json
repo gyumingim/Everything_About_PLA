@@ -27,6 +27,7 @@
    "manifold_detail": {
     "boundary": 0,
     "nonmanifold": 0,
+    "pinched_vertices": 0,
     "winding": 0
    },
    "mass_g": 37.820674186518836,
@@ -76,6 +77,7 @@
    "manifold_detail": {
     "boundary": 0,
     "nonmanifold": 0,
+    "pinched_vertices": 0,
     "winding": 0
    },
    "mass_g": 268.0206981065171,
@@ -126,6 +128,7 @@
    "manifold_detail": {
     "boundary": 0,
     "nonmanifold": 0,
+    "pinched_vertices": 0,
     "winding": 0
    },
    "mass_g": 86.37790481029526,
@@ -173,6 +176,7 @@
    "manifold_detail": {
     "boundary": 0,
     "nonmanifold": 0,
+    "pinched_vertices": 0,
     "winding": 0
    },
    "mass_g": 330.223324529781,
@@ -222,6 +226,7 @@
    "manifold_detail": {
     "boundary": 0,
     "nonmanifold": 0,
+    "pinched_vertices": 0,
     "winding": 0
    },
    "mass_g": 223.7131285866767,
@@ -267,6 +272,7 @@
    "manifold_detail": {
     "boundary": 0,
     "nonmanifold": 0,
+    "pinched_vertices": 0,
     "winding": 0
    },
    "mass_g": 46.75118055026248,
@@ -312,6 +318,7 @@
    "manifold_detail": {
     "boundary": 0,
     "nonmanifold": 0,
+    "pinched_vertices": 0,
     "winding": 0
    },
    "mass_g": 60.544816614077234,
@@ -357,6 +364,7 @@
    "manifold_detail": {
     "boundary": 0,
     "nonmanifold": 0,
+    "pinched_vertices": 0,
     "winding": 0
    },
    "mass_g": 83.85136780459939,
@@ -404,6 +412,7 @@
    "manifold_detail": {
     "boundary": 0,
     "nonmanifold": 0,
+    "pinched_vertices": 0,
     "winding": 0
    },
    "mass_g": 1058.0036014905481,
@@ -450,6 +459,7 @@
    "manifold_detail": {
     "boundary": 0,
     "nonmanifold": 0,
+    "pinched_vertices": 0,
     "winding": 0
    },
    "mass_g": 77.84983381899268,

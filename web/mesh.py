@@ -287,7 +287,11 @@ class Mesh:
         """
         h = header.encode("utf-8", "replace")[:79]
         if h[:5].lower() == b"solid":
-            h = b"# " + h                      # ASCII STL 로 오인되는 것을 막는다
+            # ⚠️ 가드가 2바이트를 **앞에 붙인 뒤** 다시 잘라야 한다. 초판은
+            # 붙이기만 해서 79바이트 'solid…' 헤더가 81바이트가 됐고 —
+            # 삼각형 수 필드부터 전 레코드가 1~2바이트씩 밀려 파일 전체가
+            # 깨졌다(선언 3192 vs 실제 3 로 파싱 거부, D-51).
+            h = (b"# " + h)[:79]               # ASCII STL 오인 방지 + 재절단
         out = bytearray(h.ljust(80, b"\0"))
         out += struct.pack("<I", len(self.f))
         for t in self.f:

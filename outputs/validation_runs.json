@@ -17,12 +17,12 @@
    "규격": 74,
    "근거없음": 11,
    "문헌": 15,
-   "미분류": 83,
+   "미분류": 84,
    "없음": 2,
    "유도": 4,
    "주의": 18
   },
-  "coefficients": 207,
+  "coefficients": 208,
   "desc": "계수 대장 — 근거등급 분포 (COEFFICIENTS.md)",
   "no_basis": 13,
   "result": "PASS",
@@ -57,17 +57,17 @@
   "exit": 0,
   "result": "PASS",
   "script": "web/pdg/gate.py",
-  "wall_ms": 10210
+  "wall_ms": 10432
  },
  "gate:regen": {
   "anchors_unknown": 0,
-  "anchors_updated": 9,
+  "anchors_updated": 5,
   "artifacts_listed": 12,
   "artifacts_present": 12,
   "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
   "result": "PASS",
   "script": "regen.py",
-  "wall_ms": 111787
+  "wall_ms": 116327
  },
  "suite:test_calc": {
   "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
@@ -76,7 +76,7 @@
   "passed": 357,
   "result": "PASS",
   "script": "web/test_calc.py",
-  "wall_ms": 1178
+  "wall_ms": 1180
  },
  "suite:test_calc§1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84": {
   "desc": "1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84",
@@ -337,7 +337,7 @@
   "passed": 75,
   "result": "PASS",
   "script": "web/test_fea.py",
-  "wall_ms": 56049
+  "wall_ms": 56844
  },
  "suite:test_fea§1  축력 — δ = P·L/(A·E)": {
   "desc": "1  축력 — δ = P·L/(A·E)",
@@ -442,10 +442,10 @@
   "desc": "부품 8종 · TPU 트레드",
   "exit": 0,
   "failed": 0,
-  "passed": 271,
+  "passed": 278,
   "result": "PASS",
   "script": "web/test_parts.py",
-  "wall_ms": 2082
+  "wall_ms": 2263
  },
  "suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산": {
   "desc": "1. 휠 허브 커플러 — D컷 지압 손계산",
@@ -591,6 +591,15 @@
   "section_of": "suite:test_parts",
   "wall_ms": null
  },
+ "suite:test_parts§소형 청산 — 처방 토크·헤더·p_max·핀치 (2026-08-16, D-51)": {
+  "desc": "소형 청산 — 처방 토크·헤더·p_max·핀치 (2026-08-16, D-51)",
+  "failed": 0,
+  "passed": 7,
+  "result": "PASS",
+  "script": "web/test_parts.py",
+  "section_of": "suite:test_parts",
+  "wall_ms": null
+ },
  "suite:test_parts§여유를 숨기지 않는가 — 요약이 SF 를 말하는가 (2026-08-16, D-43)": {
   "desc": "여유를 숨기지 않는가 — 요약이 SF 를 말하는가 (2026-08-16, D-43)",
   "failed": 0,
@@ -661,7 +670,7 @@
   "passed": 346,
   "result": "PASS",
   "script": "web/test_wheel.py",
-  "wall_ms": 16957
+  "wall_ms": 20343
  },
  "suite:test_wheel§1. 메시 프리미티브 — 해석해 대조": {
   "desc": "1. 메시 프리미티브 — 해석해 대조",

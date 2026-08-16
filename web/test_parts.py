@@ -1023,6 +1023,52 @@ chk("하우징 genus = 구멍 수", float(_hb["report"]["genus"]),
 yes("face() 가 벽 없는 단독 면을 낸다", True,
     "다층 합집합의 선반 고리 — plate 캡 기계를 z 하나에서 돌린다")
 
+head("§소형 청산 — 처방 토크·헤더·p_max·핀치 (2026-08-16, D-51)")
+# ① 처방 토크는 K 하한 — 같은 토크로 생기는 축력은 K 가 낮을수록 크다
+_tl51 = calc.torque_limit("M5")
+chk("처방 K = 하한", _tl51["K"], calc.K_TORQUE_LOW, 1e-12, "",
+    "상단(0.20)으로 처방하면 K=0.186 볼트에서 좌면 한계 8 % 초과")
+yes("K 하한에서 축력이 한계 이하",
+    _tl51["T_max"] * 1000 / (calc.K_TORQUE_LOW * 5.0) <= _tl51["F_max"] + 1e-6,
+    f"F = T/(K·d) = {_tl51['F_max']:.0f} N — 딱 한계")
+
+# ② solid 시작 79바이트 헤더도 파일이 안 깨진다
+import mesh as _M51                                              # noqa: E402
+import parts_export as _PE51                                     # noqa: E402
+_m51 = _M51.Mesh(); _M51.plate(_m51, [(0,0),(10,0),(10,10),(0,10)], [], 0, 2)
+_bl51 = _m51.to_stl_binary("solid " + "x" * 75)
+_t51, _d51 = _PE51.parse_stl(_bl51)
+chk("선언 = 실제 삼각형 수", float(_d51), float(len(_m51.f)), 0, "개",
+    "가드가 2바이트를 붙인 뒤 재절단 — 초판은 81바이트로 전 레코드가 밀렸다")
+yes("헤더가 ASCII STL 로 오인되지 않는다", not _bl51[:5].lower() == b"solid",
+    repr(_bl51[:10]))
+
+# ③ 접지압 가드가 자기 첨두를 본다
+import tpu as _tp51                                              # noqa: E402
+_td51 = _tp51.tread_deflection(1700.0, 200.0, 40.0, 2.0)
+_g51 = [t for t in _td51["tests"] if "접지압" in t["name"]][0]
+yes("가드가 p_max 기준이다", abs(_g51["value"] - _td51["p_max"]) < 1e-9,
+    f"p_max = {_td51['p_max'] / _td51['p_mean']:.3f}×p_mean — 자기가 낸 값과 "
+    f"자기 가드가 같은 기준을 쓴다")
+
+# ④ 꼭짓점 비매니폴드(핀치) — 에지 검사의 사각
+_pa = _M51.Mesh()
+_v1 = [(0,0,0),(5,0,0),(0,5,0),(0,0,5)]
+_a,_b,_c,_d = [_pa.vertex(*q) for q in _v1]
+_pa.tri(_a,_c,_b); _pa.tri(_a,_b,_d); _pa.tri(_b,_c,_d); _pa.tri(_a,_d,_c)
+_pb = _M51.Mesh()
+_v2 = [(0,0,0),(-5,0,0),(0,-5,0),(0,0,-5)]
+_a2,_b2,_c2,_d2 = [_pb.vertex(*q) for q in _v2]
+_pb.tri(_a2,_b2,_c2); _pb.tri(_a2,_d2,_b2); _pb.tri(_b2,_d2,_c2); _pb.tri(_a2,_c2,_d2)
+_pa.concat(_pb)
+_tp, _ = _PE51.parse_stl(_pa.to_stl_binary("p"))
+_rm = _PE51.stl_manifold(_tp)
+yes("점 공유 솔리드를 핀치로 잡는다", _rm["pinched_vertices"] > 0,
+    f"{_rm} — 에지는 전부 2배수라 옛 검사는 통과시켰다")
+yes("에지 검사만으로는 못 본다",
+    _rm["boundary"] == 0 and _rm["nonmanifold"] == 0,
+    "사각의 증명 — 그래서 꼭짓점 링크 연결성을 따로 본다")
+
 sections.dump("test_parts")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

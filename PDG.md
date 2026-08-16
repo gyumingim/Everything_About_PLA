@@ -9,7 +9,7 @@
 
 | 노드 | 수 | 엣지 | 수 |
 |---|---|---|---|
-| const (모듈수준 UPPER 대입) | 134 | defines (module→const) | 134 |
+| const (모듈수준 UPPER 대입) | 135 | defines (module→const) | 135 |
 | module (web/*.py, 테스트 제외) | 12 | member_of (const→quantity) | 15 |
 | req (requirements.json) | 36 | retires (quantity→폐기값) | 4 |
 | check (checks + result_probe) | 73 | verifies (req→check) | 49 |
@@ -17,11 +17,11 @@
 | doc (스캔한 .md) | 20 | ran (check→validation_runs) | 72 |
 | fact (문서 앵커 유도값) | 12 | artifact (매니페스트 / 실재) | 12 / 9 |
 
-정적평가 커버리지 **96.3%** (129/134) — `ast.literal_eval` 단독 91.8% 대비 +4.5%p. 그중 수치 스칼라 73개.
+정적평가 커버리지 **96.3%** (130/135) — `ast.literal_eval` 단독 91.9% 대비 +4.4%p. 그중 수치 스칼라 74개.
 
-실행 5.215s (파싱 0.650s + 평가 0.001s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 5.297s (파싱 0.669s + 평가 0.001s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `cfa96af7d70824afa49b630e62020ec4f6d5d6b23007c67f29f893bbb0308cf4`
+`content_sha256` = `faaed55652ea823e223b003a699822f4fea6625c703a5000ddc797c1afa2bff3`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라
@@ -61,8 +61,8 @@
 | pla.creep_limit | 10 | `const:data.CREEP#limit` |
 | tests.calc | 357 | `run:suite:test_calc.passed` |
 | tests.fea | 75 | `run:suite:test_fea.passed` |
-| tests.parts | 271 | `run:suite:test_parts.passed` |
-| tests.total | 1049 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
+| tests.parts | 278 | `run:suite:test_parts.passed` |
+| tests.total | 1056 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
 | tests.wheel | 346 | `run:suite:test_wheel.passed` |
 
 ## 위반 상세 (파일::라인)
@@ -97,11 +97,11 @@
 
 | 위치 | 심볼 | 값 | 지목 모듈 | 주석 |
 |---|---|---|---|---|
-| `web/calc.py:1712` | `COMP_STRENGTH` | 26.87 | data | σ_y 는 **압축 강도**를 쓴다. `data.TCF` 의 단주 각주 실측 26.87 MPa — / 네 형상 중 **가장 낮은** 값이 |
+| `web/calc.py:1719` | `COMP_STRENGTH` | 26.87 | data | σ_y 는 **압축 강도**를 쓴다. `data.TCF` 의 단주 각주 실측 26.87 MPa — / 네 형상 중 **가장 낮은** 값이 |
 | `web/calc.py:1051` | `CREEP_SIGMA_TEST` | 4.8 | data | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 2026-08-15 이전 |
 | `web/calc.py:1050` | `CREEP_VALID_H` | 24 | data | 외삽 상한은 문헌(Fischbach & Weinberg 2023)에서 나온 값이라 data 가 진실원천이다. / 2026-08-15 이전 |
-| `web/calc.py:1490` | `KT_FIT_MARGIN` | 1.06 | fea | ② CST 메시 수렴 부족   ≈ −1.6 %  (nr 16→20→28 에서 Kt_br 1.1610→1.1683→1.1739, / 차분비 |
-| `web/calc.py:1518` | `YIELD_MIN` | 26 | data | 허용치 10 MPa(크리프 한계)를 첨두에 대는 것은 이중계상이다: 크리프는 첨두를 / **완화시키는** 기구이고, 하중에는 이미 동하중 |
+| `web/calc.py:1497` | `KT_FIT_MARGIN` | 1.06 | fea | ② CST 메시 수렴 부족   ≈ −1.6 %  (nr 16→20→28 에서 Kt_br 1.1610→1.1683→1.1739, / 차분비 |
+| `web/calc.py:1525` | `YIELD_MIN` | 26 | data | 허용치 10 MPa(크리프 한계)를 첨두에 대는 것은 이중계상이다: 크리프는 첨두를 / **완화시키는** 기구이고, 하중에는 이미 동하중 |
 | `web/parts.py:62` | `E_D_MIN` | 3 | calc | 하중방향 끝면거리 e/D 의 **하한**. `calc.LAYOUT_MIN` 이 ASTM D5961-13 §2.1 을 / 출처로 이미 선언 |
 
 ## 증거 포인터 파손
