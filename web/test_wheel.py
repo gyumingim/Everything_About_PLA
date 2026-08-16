@@ -1342,6 +1342,17 @@ yes("스플라인 밴드 워터타이트", _b50["report"]["band"]["watertight"],
 yes("스플라인 트레드 워터타이트", _b50["report"]["tread"]["watertight"],
     f"genus {_b50['report']['tread']['genus']}")
 
+# D-53: 최댓값이 아닌 것에 최댓값 이름을 붙이지 않는다 — D-33 이 정확히
+# 그 부류(잘못된 열 읽기)로 났다. 성분은 성분 이름으로만.
+_ls53 = wheel_fea.load_sharing(od=200.0, width=40.0, bore=20.0, spokes=12,
+                               spoke_t=5.0, band_t=9.0, load=981.0)
+yes("'sigma_max' 키가 없다", "sigma_max" not in _ls53,
+    "스포크 성분값이 그 이름으로 나가고 있었다 — 밴드 지배 케이스를 3배 과소로 읽게 만든다")
+yes("지배값은 sigma_gov 로만", "sigma_gov" in _ls53
+    and _ls53["sigma_gov"] >= max(_ls53["sigma_spoke"], _ls53["sigma_band"]) - 1e-9,
+    f"gov {_ls53['sigma_gov']:.2f} = max(스포크 {_ls53['sigma_spoke']:.2f}, "
+    f"밴드 {_ls53['sigma_band']:.2f})")
+
 sections.dump("test_wheel")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

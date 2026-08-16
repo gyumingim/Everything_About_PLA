@@ -182,7 +182,11 @@ def load_sharing(model=None, **kw):
     active = [x for x in forces if abs(x["axial"]) >= 0.5 * fmax]
     spoke_sigma = max(x["stress"] for x in forces)
     return {
-        "n_eff_fea": n_eff, "f_max": fmax, "sigma_max": spoke_sigma,
+        # ⚠️ 'sigma_max' 라는 키는 **일부러 없다**(D-53). 초판은 스포크 성분값을
+        # 그 이름으로 내보냈다 — 최댓값이 아닌 것에 최댓값 이름이 붙어 있으면
+        # 새 소비자가 밴드 지배 케이스를 3배 과소로 읽는다. D-33 이 정확히
+        # 그렇게(잘못된 열을 읽어서) 났다. 성분은 성분 이름으로만 낸다.
+        "n_eff_fea": n_eff, "f_max": fmax,
         "sigma_spoke": spoke_sigma, "sigma_band": band_sigma,
         "sigma_gov": max(spoke_sigma, band_sigma),
         "governs": "band" if band_sigma > spoke_sigma else "spoke",
@@ -212,7 +216,7 @@ def worst_phase(n_phase=17, **kw):
     for i in range(n_phase):
         ph = i / float(n_phase - 1)
         r = load_sharing(phase=ph, **kw)
-        out.append({"phase": ph, "sigma_max": r["sigma_max"],
+        out.append({"phase": ph,
                     "sigma_spoke": r["sigma_spoke"], "sigma_band": r["sigma_band"],
                     "sigma_gov": r["sigma_gov"], "governs": r["governs"],
                     "n_eff": r["n_eff_fea"], "f_max": r["f_max"], "res": r})

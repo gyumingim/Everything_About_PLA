@@ -57,17 +57,17 @@
   "exit": 0,
   "result": "PASS",
   "script": "web/pdg/gate.py",
-  "wall_ms": 11043
+  "wall_ms": 10698
  },
  "gate:regen": {
   "anchors_unknown": 0,
-  "anchors_updated": 0,
+  "anchors_updated": 5,
   "artifacts_listed": 12,
   "artifacts_present": 12,
   "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
   "result": "PASS",
   "script": "regen.py",
-  "wall_ms": 113728
+  "wall_ms": 113418
  },
  "suite:test_calc": {
   "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
@@ -76,7 +76,7 @@
   "passed": 362,
   "result": "PASS",
   "script": "web/test_calc.py",
-  "wall_ms": 1875
+  "wall_ms": 1880
  },
  "suite:test_calc§1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84": {
   "desc": "1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84",
@@ -346,7 +346,7 @@
   "passed": 75,
   "result": "PASS",
   "script": "web/test_fea.py",
-  "wall_ms": 56981
+  "wall_ms": 55845
  },
  "suite:test_fea§1  축력 — δ = P·L/(A·E)": {
   "desc": "1  축력 — δ = P·L/(A·E)",
@@ -454,7 +454,7 @@
   "passed": 278,
   "result": "PASS",
   "script": "web/test_parts.py",
-  "wall_ms": 2258
+  "wall_ms": 2240
  },
  "suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산": {
   "desc": "1. 휠 허브 커플러 — D컷 지압 손계산",
@@ -676,10 +676,10 @@
   "desc": "메시·판·변환·휠 생성기",
   "exit": 0,
   "failed": 0,
-  "passed": 346,
+  "passed": 348,
   "result": "PASS",
   "script": "web/test_wheel.py",
-  "wall_ms": 16870
+  "wall_ms": 16768
  },
  "suite:test_wheel§1. 메시 프리미티브 — 해석해 대조": {
   "desc": "1. 메시 프리미티브 — 해석해 대조",
@@ -846,7 +846,7 @@
  "suite:test_wheel§트레드 인터로킹 — 접착이 못 하는 것을 형상이 한다 (2026-08-16, D-50)": {
   "desc": "트레드 인터로킹 — 접착이 못 하는 것을 형상이 한다 (2026-08-16, D-50)",
   "failed": 0,
-  "passed": 12,
+  "passed": 14,
   "result": "PASS",
   "script": "web/test_wheel.py",
   "section_of": "suite:test_wheel",
