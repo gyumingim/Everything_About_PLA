@@ -44,12 +44,12 @@
   "out/steering_arm.stl": {
    "bytes": 14684,
    "generator": "parts_export.py",
-   "sha256": "d4dac8633a3b860bf5e1dc43626f76c2ea520c61ecd75b1ce280b441ae32524b"
+   "sha256": "33293b29df387a249f43cb1ed7f3cd8901bf6b7b4182134a5068e4f32044d96d"
   },
   "out/steering_knuckle.stl": {
    "bytes": 28284,
    "generator": "parts_export.py",
-   "sha256": "53a331dc49bcd8da586eeada096ed8234b8b96864002afda3a3a252718a71929"
+   "sha256": "241562481c826212ee03bb0ef0ee0a8c3996136fc2222c3abeb6438bfbcb089e"
   },
   "out/wheel_pla.stl": {
    "bytes": 352884,

@@ -92,9 +92,21 @@ def compute(inp: CalcIn) -> dict:
     E = mat["E"]
 
     bm = calc.beam(inp.beam_case, inp.load, inp.span, E, sec["I"], sec["c"])
+    # **깊은 부재 보정** — D-37 이 wheel/parts 에는 적용되고 API 워크벤치만
+    # 순수 보이론으로 남아 있었다(D-49). L/h < 10 이면 응력은 실측 보정표,
+    # 처짐은 Timoshenko 전단항을 곱한다. 슬렌더 부재에서는 둘 다 1 이다.
+    _h_beam = 2.0 * sec["c"]
+    _f_deep = calc.deep_beam_factor(inp.span, _h_beam)
+    _f_shear = calc.shear_deflection_factor(inp.span, _h_beam)
+    bm = dict(bm, sigma=bm["sigma"] * _f_deep, delta=bm["delta"] * _f_shear,
+              deep_beam_factor=_f_deep, shear_deflection_factor=_f_shear,
+              slender=(inp.span / _h_beam >= 10.0))
 
     # 좌굴은 압축 부재이므로 압축탄성계수를 쓴다
-    bk = calc.euler_buckling(data.E_COMPRESSIVE, sec["I_min"], inp.col_len,
+    # 세장비를 보고 오일러/Johnson 을 고른다 — D-36 수정이 wheel/parts 에는
+    # 이식되고 **API 만 순수 오일러로 남아** L=30 에서 SF 를 6.3배 부풀렸다
+    # (감사 확정·안전, D-49).
+    bk = calc.column_critical(data.E_COMPRESSIVE, sec["I_min"], inp.col_len,
                              inp.end_cond, sec["A"])
 
     try:
@@ -245,11 +257,31 @@ def wheel_calc(inp: WheelIn) -> dict:
             f"빌드 {inp.build_x:.0f}×{inp.build_y:.0f}×{inp.build_z:.0f} mm."
             + ("" if alt else " 분할 출력이 필요하다")]
 
+    # **판정을 버리지 않는다.** 초판은 check/check_worst 만 내보냈다 —
+    # `check_band`(FEA 실측으로 **전 구성에서 지배**하는 검사)·`check_cases`·
+    # `check_interlaminar` 가 응답에 없어서, band_t=2 로 밴드가 350 MPa
+    # (허용 10)여도 API 는 all-pass 를 돌려줬다(D-49, 감사 확정·안전).
+    # `ok` 는 **전 판정의 논리곱**이다 — 클라이언트가 무엇을 봐야 하는지
+    # 고르게 하지 않는다.
+    _verdicts = {
+        "check": spec["check"]["pass"],
+        "check_worst": spec["check_worst"]["pass"],
+        "check_band": spec["check_band"]["pass"],
+        "check_cases": spec["check_cases"]["pass"],
+        "check_interlaminar": spec["check_interlaminar"]["pass"],
+        "watertight": all(r.get("watertight", False)
+                          for r in built["report"].values()),
+    }
     return {
         "dims": d,
         "load": spec["load"],
         "check": spec["check"],
         "check_worst": spec["check_worst"],
+        "check_band": spec["check_band"],
+        "check_cases": spec["check_cases"],
+        "check_interlaminar": spec["check_interlaminar"],
+        "ok": all(_verdicts.values()),
+        "verdicts": _verdicts,
         "stiffness": spec["stiffness"],
         "tread": {
             "deflection": tpu.tread_deflection(
@@ -297,6 +329,15 @@ def wheel_stl(inp: WheelIn, part: str = "all") -> Response:
     if not built["total"]["watertight"]:
         bad = {k: v["problems"] for k, v in built["report"].items() if v["problems"]}
         raise HTTPException(500, f"메시가 워터타이트가 아니라 내보내지 않습니다: {bad}")
+    # **구조 불합격 설계는 인쇄 파일을 내주지 않는다**(D-49). 워터타이트만
+    # 보던 초판은 밴드가 350 MPa 로 깨지는 휠도 STL 을 내줬다 — 사람이 타는
+    # 부품이다. 그래도 받고 싶으면 검사를 통과하는 제원으로 고쳐라.
+    _fail = [k for k in ("check", "check_worst", "check_band",
+                         "check_cases", "check_interlaminar")
+             if not spec[k]["pass"]]
+    if _fail:
+        raise HTTPException(422, "구조 검사 불합격이라 내보내지 않습니다: "
+                                 + ", ".join(_fail))
     try:
         blob = wheelmod.to_stl(built, part, f"NPT od{inp.od:.0f} n{inp.spokes}")
     except ValueError as e:

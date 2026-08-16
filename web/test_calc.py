@@ -1062,6 +1062,53 @@ yes("유효 레이어(0.2)에는 그 경고가 없다",
             _pt10.steering_knuckle(layer_h=0.2)["geometry_warn"]),
     "거짓 경고 없음")
 
+head("§API 경계가 판정을 벗기지 않는가 (2026-08-16, D-49)")
+# 감사 확정·안전 2건 + 정합 1건 — 전부 main.py 경계에서 계산층의 결론이 벗겨졌다.
+import main as _mn                                               # noqa: E402
+
+# ① /api/wheel 이 지배 검사를 내보내는가 — band_t=2 는 밴드 350 MPa 로 깨진다
+_bad_w = _mn.wheel_calc(_mn.WheelIn(od=200, width=40, bore=20, spokes=8,
+                                    band_t=2.0, load=490.5))
+yes("얇은 밴드 휠의 종합 ok = False", _bad_w["ok"] is False,
+    "초판은 check/check_worst 만 내보내 all-pass 로 보였다")
+yes("check_band 가 응답에 있다", "check_band" in _bad_w,
+    "FEA 실측으로 전 구성에서 지배하는 검사다")
+yes("verdicts 가 전 판정을 나열한다",
+    set(_bad_w["verdicts"]) >= {"check", "check_worst", "check_band",
+                                "check_cases", "check_interlaminar"},
+    "클라이언트가 고르게 하지 않는다 — ok 는 논리곱")
+_ok_w = _mn.wheel_calc(_mn.WheelIn(od=200, width=40, bore=20, spokes=12,
+                                   load=490.5))
+yes("정상 휠은 ok = True", _ok_w["ok"] is True, "거짓 경보 없음")
+
+# ② 불합격 휠은 STL 을 내주지 않는다
+try:
+    _mn.wheel_stl(_mn.WheelIn(od=200, width=40, bore=20, spokes=8,
+                              band_t=2.0, load=490.5))
+    yes("불합격 휠 STL 거부", False, "사람이 타는 부품이다")
+except Exception as _e49:
+    yes("불합격 휠 STL 거부", "check_band" in str(_e49),
+    "워터타이트만 보던 초판은 깨지는 휠도 내줬다")
+
+# ③ /api/calc 좌굴이 Johnson 영역을 안다
+_o30 = _mn.compute(_mn.CalcIn(col_len=30, load=490.5))
+yes("짧은 기둥은 Johnson", _o30["buckling"]["mode"] == "johnson",
+    f"SF {_o30['buckling_sf']:.2f} — 순수 오일러는 56.7 을 냈다(6.3배 과대)")
+yes("임계응력이 압축강도 아래", _o30["buckling"]["sigma_cr"] <= calc.COMP_STRENGTH,
+    f"{_o30['buckling']['sigma_cr']:.1f} ≤ {calc.COMP_STRENGTH}")
+
+# ④ /api/calc 보가 깊은부재 보정을 받는다
+_od = _mn.compute(_mn.CalcIn(span=40, load=490.5))
+yes("깊은 보 응력 보정 > 1", _od["beam"]["deep_beam_factor"] > 1.0,
+    f"{_od['beam']['deep_beam_factor']:.3f} — D-37 이 API 만 비껴갔었다")
+yes("전단 처짐 항 > 1", _od["beam"]["shear_deflection_factor"] > 1.0,
+    f"{_od['beam']['shear_deflection_factor']:.3f}")
+_ol = _mn.compute(_mn.CalcIn(span=600, load=100.0))
+yes("슬렌더 보는 보정이 1 에 가깝다",
+    _ol["beam"]["deep_beam_factor"] <= 1.005
+    and _ol["beam"]["shear_deflection_factor"] < 1.02,
+    "보정이 필요 없는 곳은 건드리지 않는다")
+
 sections.dump("test_calc")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:

@@ -76,7 +76,10 @@ const card = (k, v, u, n, cls = "") =>
   `${n ? `<span class="n">${n}</span>` : ""}</div>`;
 
 function render(j) {
-  const d = j.dims, ck = j.check, ok = ck.pass && j.total.watertight;
+  // D-49: 서버의 종합 판정(전 검사 논리곱)을 쓴다 — check.pass 만 보면
+  // 지배 검사인 check_band 가 빠진다.
+  const d = j.dims, ck = j.check, ok = (j.ok !== undefined)
+    ? j.ok : (ck.pass && j.total.watertight);
 
   $("tag-tri").textContent = `삼각형 ${j.total.triangles.toLocaleString()}개`;
 

@@ -132,6 +132,13 @@
   "result": "PASS",
   "script": "web/test_calc.py"
  },
+ "suite:test_calc§API 경계가 판정을 벗기지 않는가 (2026-08-16, D-49)": {
+  "desc": "API 경계가 판정을 벗기지 않는가 (2026-08-16, D-49)",
+  "failed": 0,
+  "passed": 10,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
  "suite:test_calc§구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)": {
   "desc": "구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)",
   "failed": 0,
