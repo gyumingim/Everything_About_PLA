@@ -58,7 +58,7 @@
   "exit": 0,
   "result": "PASS",
   "script": "web/pdg/gate.py",
-  "wall_ms": 10663
+  "wall_ms": 11120
  },
  "gate:regen": {
   "anchors_unknown": 0,
@@ -68,7 +68,7 @@
   "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
   "result": "PASS",
   "script": "regen.py",
-  "wall_ms": 117933
+  "wall_ms": 116381
  },
  "suite:test_calc": {
   "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
@@ -77,7 +77,7 @@
   "passed": 371,
   "result": "PASS",
   "script": "web/test_calc.py",
-  "wall_ms": 2166
+  "wall_ms": 2348
  },
  "suite:test_calc§1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84": {
   "desc": "1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84",
@@ -356,7 +356,7 @@
   "passed": 75,
   "result": "PASS",
   "script": "web/test_fea.py",
-  "wall_ms": 56524
+  "wall_ms": 56076
  },
  "suite:test_fea§1  축력 — δ = P·L/(A·E)": {
   "desc": "1  축력 — δ = P·L/(A·E)",
@@ -464,7 +464,7 @@
   "passed": 278,
   "result": "PASS",
   "script": "web/test_parts.py",
-  "wall_ms": 2287
+  "wall_ms": 2328
  },
  "suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산": {
   "desc": "1. 휠 허브 커플러 — D컷 지압 손계산",
@@ -689,7 +689,7 @@
   "passed": 355,
   "result": "PASS",
   "script": "web/test_wheel.py",
-  "wall_ms": 18717
+  "wall_ms": 18688
  },
  "suite:test_wheel§1. 메시 프리미티브 — 해석해 대조": {
   "desc": "1. 메시 프리미티브 — 해석해 대조",
