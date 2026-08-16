@@ -22,9 +22,9 @@
 | `gate:coefficients` | 계수 대장 — 전 설계 계수의 근거등급 분포 (coefficients.py) | PASS | - |
 | `gate:interfaces` | 부품 간 치수 계약 — 축경·보어·볼트원 e/D·볼트규격 정합 | PASS | - |
 | `gate:parts_export` | 제조 익스포터 — STL 생성 + 워터타이트(독립 파서) + 베드핏 + 구조검사 | PASS | - |
-| `gate:pdg` | 설계 파라미터 의존그래프 게이트 G1~G8 (web/pdg/gate.py --strict) | PASS | 10.9s |
-| `gate:regen` | 재생성 파이프라인 — 유도값 앵커 동기화 + 매니페스트 (regen.py --check) | PASS | 118.3s |
-| `suite:test_calc` | 계산 엔진 검증 (단면·보·좌굴·Kt·크리프·기어·볼트) | PASS | 2.2s |
+| `gate:pdg` | 설계 파라미터 의존그래프 게이트 G1~G8 (web/pdg/gate.py --strict) | PASS | 11.1s |
+| `gate:regen` | 재생성 파이프라인 — 유도값 앵커 동기화 + 매니페스트 (regen.py --check) | PASS | 117.9s |
+| `suite:test_calc` | 계산 엔진 검증 (단면·보·좌굴·Kt·크리프·기어·볼트) | PASS | 2.4s |
 | `suite:test_calc§1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84` | 1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84 | PASS | - |
 | `suite:test_calc§10. 한계 판정` | 10. 한계 판정 | PASS | - |
 | `suite:test_calc§11. 그래프 시리즈 무결성` | 11. 그래프 시리즈 무결성 | PASS | - |
@@ -47,7 +47,7 @@
 | `suite:test_calc§구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)` | 개방구멍(Heywood)·핀 하중 Kt 폐형식과 중첩·전역 상한 | PASS | - |
 | `suite:test_calc§좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1)` | 좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1) | PASS | - |
 | `suite:test_calc§하중 케이스 — 정지 수직하중 하나로는 부족하다 (2026-08-15 신설)` | 하중 케이스 — 정지 수직하중 하나로는 부족하다 (2026-08-15 신설) | PASS | - |
-| `suite:test_fea` | 2D 평면 프레임 해석기 검증 — 전 케이스 해석해(닫힌 해) 대조 | PASS | 57.7s |
+| `suite:test_fea` | 2D 평면 프레임 해석기 검증 — 전 케이스 해석해(닫힌 해) 대조 | PASS | 56.5s |
 | `suite:test_fea§1  축력 — δ = P·L/(A·E)` | 1  축력 — δ = P·L/(A·E) | PASS | - |
 | `suite:test_fea§2  외팔보 · 끝단 집중하중` | 2  외팔보 · 끝단 집중하중 | PASS | - |
 | `suite:test_fea§3  외팔보 · 등분포하중` | 3  외팔보 · 등분포하중 | PASS | - |
@@ -58,7 +58,7 @@
 | `suite:test_fea§8  원환 지름방향 하중 — 기하 근사 수렴` | 8  원환 지름방향 하중 — 기하 근사 수렴 | PASS | - |
 | `suite:test_fea§9  방어 — 잘못된 모델은 조용히 답을 내지 않는다` | 9  방어 — 잘못된 모델은 조용히 답을 내지 않는다 | PASS | - |
 | `suite:test_fea§유한폭 띠판 + 구멍 — 무한판으로는 못 보던 것 (2026-08-15 신설, D-26)` | 유한폭 띠판 메시가 Heywood 해를 재현하는가 + 폐형식이 FEA 를 감싸는가 | PASS | - |
-| `suite:test_parts` | 부품 8종 · TPU 트레드 검증 | PASS | 2.4s |
+| `suite:test_parts` | 부품 8종 · TPU 트레드 검증 | PASS | 2.5s |
 | `suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산` | 1. 휠 허브 커플러 — D컷 지압 손계산 | PASS | - |
 | `suite:test_parts§10. 스티어링 암 + 애커먼` | 10. 스티어링 암 + 애커먼 | PASS | - |
 | `suite:test_parts§11. 핸들 허브 — 강재 스템 처방` | 11. 핸들 허브 — 강재 스템 처방 | PASS | - |
@@ -73,7 +73,7 @@
 | `suite:test_parts§9. 조향 너클 — 약축이 지배한다` | 9. 조향 너클 — 약축이 지배한다 | PASS | - |
 | `suite:test_parts§트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17)` | 트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17) | PASS | - |
 | `suite:test_parts§헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16)` | 헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16) | PASS | - |
-| `suite:test_wheel` | 메시·판·좌표변환·휠 생성기·밴드 굽힘 검증 (FEA 교차검증 포함) | PASS | 18.6s |
+| `suite:test_wheel` | 메시·판·좌표변환·휠 생성기·밴드 굽힘 검증 (FEA 교차검증 포함) | PASS | 18.9s |
 | `suite:test_wheel§1. 메시 프리미티브 — 해석해 대조` | 1. 메시 프리미티브 — 해석해 대조 | PASS | - |
 | `suite:test_wheel§10. 설계 스윕` | 10. 설계 스윕 | PASS | - |
 | `suite:test_wheel§11. docs/05 §4 손계산 동기화 — 문서 숫자가 코드와 어긋나지 않게` | 11. docs/05 §4 손계산 동기화 — 문서 숫자가 코드와 어긋나지 않게 | PASS | - |
@@ -524,7 +524,7 @@
 | 검사 | `suite:test_parts§8. TPU 트레드 — σ-ε 앵커 · 접지 · 발열 · 계면 (조사 스펙 F 절)` → PASS |
 | 증거 | `web/tpu.py` (발열 모델) · `docs/09-gap-closure-2026-08.md` (§4 tanδ 앵커 0.18–0.20) |
 
-> **정직한 한계**: 2026-08-15 에 **첫 정량 앵커**(FDM TPU 격자 tanδ 0.18–0.20 @1 Hz)를 확보했다. 그러나 측정 주파수 0.1–10 Hz vs 실제 주행 수십 Hz 의 **불일치가 미해결**이고, 95A 경도 데이터는 여전히 0건이다. Goodrich flexometer(ASTM D623) TPU 데이터는 부재 확정.
+> **정직한 한계**: 2026-08-15 에 **첫 정량 앵커**(FDM TPU 격자 tanδ 0.18–0.20 @1 Hz)를 확보했다. 그러나 측정 주파수 0.1–10 Hz vs 실제 주행 수십 Hz 의 **불일치가 미해결**이고, 95A 경도 데이터는 여전히 0건이다. Goodrich flexometer(ASTM D623) TPU 데이터는 부재 확정. | 2026-08-16: 경도 일치 첫 DMA(Elkhoury 2026, FDM 95A) 확보 — 30°C tanδ 0.10–0.11@10Hz. 모델 앵커(격자 0.18–0.20)는 그보다 1.5~2배 높아 발열 방향으로 보수임이 실측으로 확인됨. 10–100 Hz 직접 실측은 여전히 0건(open 유지).
 
 #### `req~lateral-overturn~1`
 

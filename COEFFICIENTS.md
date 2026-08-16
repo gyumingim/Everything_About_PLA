@@ -4,7 +4,7 @@
 > 재유도한다. 손으로 고치지 마라 — 다음 실행에 덮어써진다. 값을 바꾸려면 코드를,
 > 근거를 바꾸려면 **그 상수의 주석**을 고쳐라.
 
-계수 **208개** · 문헌 데이터표 **29개** · 모듈 12개.
+계수 **208개** · 문헌 데이터표 **30개** · 모듈 12개.
 
 ## 근거등급 분포
 
@@ -254,22 +254,22 @@
 | `tpu.E_SECANT` | 46 | 미분류 | 27 | ── 채택 물성 (반대심문 통과) ──────────────────────────────────────────── /  |
 | `tpu.E_SECANT_PARALLEL` | 40.2 | 미분류 | 28 | 평행 하중 하한 (인필 [0/0] Y) |
 | `tpu.HARDNESS_STRAIN_RATIO_82A` | 2.2 | 미분류 | 32 | 데이터의 솔리드 이식 — 둘 다 추정 / 같은 응력에서 82A 가 95A 의 2.2배 눌림 |
-| `tpu.INTERFACE_INTERLOCK` | 1.32 | 주의 | 50 | 계면 (PLA-TPU) / MPa — 인터로킹 시 (+371 %, ⚠️2차 인용) |
-| `tpu.INTERFACE_SHEAR_MIN` | 0.37 | 문헌 | 49 | 계면 (PLA-TPU) / MPa — 직접 계면 최약 실측 (PMC8585249, ISO 1922) |
+| `tpu.INTERFACE_INTERLOCK` | 1.32 | 주의 | 58 | 계면 (PLA-TPU) / MPa — 인터로킹 시 (+371 %, ⚠️2차 인용) |
+| `tpu.INTERFACE_SHEAR_MIN` | 0.37 | 문헌 | 57 | 계면 (PLA-TPU) / MPa — 직접 계면 최약 실측 (PMC8585249, ISO 1922) |
 | `tpu.MULLINS_DERATE` | 0.7 | 주의 | 30 | 반복하중 강성 감가. ⚠️초록 근거(−24~−29 %) + 격자 |
-| `tpu.MU_BRAKE_DRY` | 0.24 | 주의 | 51 | 건조 목재 하한 (Yadav 2025, ⚠️40A 캐스팅 PU 이식) |
-| `tpu.MU_BRAKE_WET` | 0.13 | 미분류 | 52 | 습윤 PVC 하한 |
-| `tpu.MU_DEMAND` | 0.57 | 미분류 | 53 | 계면 수요 산정용 상한 (μs/μk 1.17–1.19 반영) |
+| `tpu.MU_BRAKE_DRY` | 0.24 | 주의 | 59 | 건조 목재 하한 (Yadav 2025, ⚠️40A 캐스팅 PU 이식) |
+| `tpu.MU_BRAKE_WET` | 0.13 | 미분류 | 60 | 습윤 PVC 하한 |
+| `tpu.MU_DEMAND` | 0.57 | 미분류 | 61 | 계면 수요 산정용 상한 (μs/μk 1.17–1.19 반영) |
 | `tpu.NU` | 0.5 | 근거없음 | 29 | 포아송비 — 비압축 가정. ⚠️실제 0.46–0.48 (임의) |
 | `tpu.PLATEAU_20PCT[70A]` | 0.06 | 미분류 | 36 | 트레드 인필 20 % 플래토 응력 [MPa] — 이보다 접지압이 크면 즉시 밀도화 |
 | `tpu.PLATEAU_20PCT[82A]` | 0.1 | 미분류 | 36 | 트레드 인필 20 % 플래토 응력 [MPa] — 이보다 접지압이 크면 즉시 밀도화 |
 | `tpu.PLATEAU_20PCT[88A]` | 0.16 | 미분류 | 36 | 트레드 인필 20 % 플래토 응력 [MPa] — 이보다 접지압이 크면 즉시 밀도화 |
 | `tpu.PLATEAU_20PCT[95A]` | 0.24 | 미분류 | 36 | 트레드 인필 20 % 플래토 응력 [MPa] — 이보다 접지압이 크면 즉시 밀도화 |
-| `tpu.PLA_TG_C` 🔒 | 60 | 미분류 | 46 | 판정선: 트레드 열이 밴드로 전도되면 PLA 크리프 가속 |
+| `tpu.PLA_TG_C` 🔒 | 60 | 미분류 | 54 | 판정선: 트레드 열이 밴드로 전도되면 PLA 크리프 가속 |
 | `tpu.ROLL_B_MM` | 1.194 | 주의 | 39 | 발열 관련 / 구름마찰 팔 길이 b [mm]. ⚠️캐스팅 PU 85A 이식 |
-| `tpu.TPU_HDT_UNVERIFIED_C` | 50.3 | 주의 | 45 | ⚠️스니펫만 — 검증 보류. 맞다면 보행속도도 경계 |
-| `tpu.TPU_MAX_SERVICE_C` | 100 | 주의 | 44 | 32@3.14 만 실측(PMC9182718), 나머지는 ⚠️스케일 / 제조사 상한 (Ultimaker TDS) |
-| `tpu.TPU_SOFTEN_C` | 158 | 주의 | 43 | 32@3.14 만 실측(PMC9182718), 나머지는 ⚠️스케일 / TMA 연화 개시 [°C] (PMC7694035) |
+| `tpu.TPU_HDT_UNVERIFIED_C` | 50.3 | 주의 | 53 | ⚠️스니펫만 — 검증 보류. 맞다면 보행속도도 경계 |
+| `tpu.TPU_MAX_SERVICE_C` | 100 | 주의 | 52 | 32@3.14 만 실측(PMC9182718), 나머지는 ⚠️스케일 / 제조사 상한 (Ultimaker TDS) |
+| `tpu.TPU_SOFTEN_C` | 158 | 주의 | 51 | 32@3.14 만 실측(PMC9182718), 나머지는 ⚠️스케일 / TMA 연화 개시 [°C] (PMC7694035) |
 
 ### `web/wheel.py` (19개)
 
@@ -332,9 +332,10 @@
 | `fea.KT_GATE_COARSE` | 2행 | `web/fea.py:886` |
 | `fea.KT_GATE_MESH` | 2행 | `web/fea.py:885` |
 | `fea.KT_MESH_SERIES` | 3행 | `web/fea.py:900` |
-| `tpu.H_CONV` | 3행 | `web/tpu.py:41` |
+| `tpu.H_CONV` | 3행 | `web/tpu.py:49` |
 | `tpu.K_FDM` | 2행 | `web/tpu.py:40` |
 | `tpu.SIGMA_ANCHORS` | 4행 | `web/tpu.py:26` |
+| `tpu.TAND_95A_SOLID_10HZ` | 2행 | `web/tpu.py:48` |
 | `wheel.SPAN_DOMAIN_N` | 5행 | `web/wheel.py:1258` |
 | `wheel.SPAN_DOMAIN_OD` | 8행 | `web/wheel.py:1255` |
 | `wheel.SPAN_DOMAIN_P` | 3행 | `web/wheel.py:1257` |

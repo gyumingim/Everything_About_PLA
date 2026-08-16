@@ -1,0 +1,103 @@
+{
+ "results": [
+  {
+   "gap": "tan delta (loss factor) of Shore 95A TPU, ideally FDM-printed, at 10-100 Hz and 20-40 C (rolling tread hysteresis heating at ~4 m/s). Repo previously had only 1 Hz FDM lattice data (0.18-0.20), other hardnesses, and a non-peer-reviewed BASF chart read.",
+   "verdict": "NEW_DATA",
+   "sources": [
+    {
+     "cite": "Elkhoury K, Shohayeb B, Chen G-L, Noorbakhsh Noshahri E, Zuazola J, Wang DO, Gupta N, Vijayavenkataraman S. Filament Extrusion-Based Conductive TPU Composite Scaffolds Enable Superior Neuronal Growth and Synaptic Maturation In Vitro. Engineering in Life Sciences 26 (2026), e70078. doi:10.1002/elsc.70078, PMCID PMC13112004, CC-BY.",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13112004/",
+     "access": "full text read — Wiley landing page is HTTP 402, but Europe PMC PDF downloaded and read in full, including Figure 1 panels rendered at 300 dpi (chart read)",
+     "value": "FFF-printed Recreus TPU Shore 95A (Bambu Lab X1 Carbon, 100% rectilinear infill, no walls, 0.2 mm layers, 250 C nozzle; specimens 50x10x4 mm). DMA: Anton Paar MCR 702, dual cantilever, strain control, 15 um max displacement, isothermal frequency sweeps 0.1-10 Hz (log-spaced) at 30-120 C in 5 C steps. Chart read of Fig. 1 (TPU panel): tan delta at 30 C rises with frequency, ~0.065 @0.1 Hz, ~0.09 @1 Hz, ~0.10-0.11 @10 Hz (30 C curve is topmost at 10 Hz); 35-40 C ~0.065-0.095; all temperatures 30-120 C cluster 0.06-0.10. E' at 30 C ~36 MPa @0.1 Hz to ~45 MPa @10 Hz; E'' at 30 C ~2.3 to ~4.8 MPa. Cross-check E''/E' = 0.064-0.107, consistent with the tan delta panel. Paper text confirms trends qualitatively but tabulates no tan delta numbers — figure read only."
+    },
+    {
+     "cite": "Covestro, 'Mechanical properties of Desmopan and Texin' (technical article)",
+     "url": "https://solutions.covestro.com/en/highlights/articles/theme/product-technology/mechanical-properties-tpu",
+     "access": "full page read",
+     "value": ""
+    },
+    {
+     "cite": "Neubauer M, Pohl M, Kucher M, Bohm R, Hoschler K, Modler N. DMA of TPU Films and the Modelling of Their Viscoelastic Properties for Noise Reduction in Jet Engines. Polymers 14(23):5285 (2022). doi:10.3390/polym14235285, PMC9740051.",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9740051/",
+     "access": "identified via search only this session — already in repo docs/09 section 4 as the Elastollan 1170A (~70A) source",
+     "value": "No new value taken (repo already has it; hardness ~70A, not 95A). NOTE: repo cites this as 'Meyer et al.' — actual first author is Neubauer; citation should be corrected."
+    }
+   ],
+   "summary": "NEW_DATA closing the 95A-hardness half of the gap and most of the frequency half. Elkhoury 2026 (Eng Life Sci, CC-BY, full PDF read via Europe PMC after Wiley 402) provides the first peer-reviewed DMA of FDM/FFF-printed Shore 95A TPU (Recreus, 100% infill) with explicit frequency sweeps 0.1-10 Hz at 30-120 C: tan delta at 30 C ~0.065 (0.1 Hz) -> ~0.09 (1 Hz) -> ~0.10-0.11 (10 Hz), rising with frequency; E' 36->45 MPa and E'' 2.3->4.8 MPa at 30 C over the same sweep; internally consistent (E''/E' matches the tan delta panel). Values are chart reads from Figure 1 (the text gives trends only, no tables) — mark as chart-read but from a directly-read CC-BY source, unlike the repo's BASF chart read. Implications for the repo: (1) solid 95A tan delta anchor of ~0.10 at 10 Hz / 30 C, notably LOWER than the 1 Hz FDM lattice value 0.18-0.20 (PMC8433625) the heating model currently anchors on — lattice geometry inflates apparent damping; (2) measured frequency slope (+~0.04 per two decades at 30 C) combined with the repo's Coatings 16:436 WLF coefficients supports shifting to the 10-100 Hz rolling band, suggesting tan delta ~0.11-0.13 there (extrapolation, not measurement); (3) 10-100 Hz direct measurement for 95A remains NOT FOUND — the sweep stops at 10 Hz. Housekeeping: repo's 'Meyer et al., PMC9740051' citation is actually Neubauer et al., Polymers 14(23):5285. Covestro Desmopan page checked: no quantitative DMA values (NOT FOUND). No other new 95A DMA sources surfaced; remaining searches converged on papers the repo already holds. Downloaded PDF at /tmp/claude-1000/-home-karma/b8585855-9356-4c0d-bd1f-d2b64497994a/scratchpad/elsc70078.pdf with figure crops fig1c_tpu.png and fig1ab_tpu.png."
+  },
+  {
+   "gap": "(1) Elsevier annealing-vs-PLA-creep paper 10.1016/j.euromechsol.2025.105813 (non-OA after 18 attempts per docs/09 §6-2, excluded per docs/99 §205); (2) D-05: directly measured nonlinear-creep onset stress for FDM PLA (repo extrapolates 4.8 MPa Kohlrausch test to 10 MPa)",
+   "verdict": "PARTIAL",
+   "sources": [
+    {
+     "cite": "Kumar S., Maheshwari S., Sinha A., Alam Z., Singh S.S. (2025) 'Enhancing the creep resistance of 3D-printed polylactic acid at varied operating temperatures by heat treatment: An experimental and numerical analysis', Eur. J. Mech. A/Solids 115:105813",
+     "url": "https://www.sciencedirect.com/science/article/pii/S0997753825002475",
+     "access": "paywalled — ScienceDirect 403 to bots; Crossref/OpenAlex/Semantic Scholar metadata read only. NEW negative evidence: Crossref license array lists ONLY Elsevier TDM + STM Article Sharing Framework licenses, no CC-BY — confirming docs/99's Elsevier-API openaccess:false; the CC-BY flag in Unpaywall/OpenAlex/S2 is an aggregator error. No SSRN preprint, no Internet Archive Scholar copy (explicit zero results), no institutional AAM. STILL_BLOCKED",
+     "value": ""
+    },
+    {
+     "cite": "Aniskevich A., Joffe R., Tarasovs S. et al. (2026) 'Methodology for Predicting the Long-Term Deformability of 3D-Printed Polymer Structures', Mechanics of Composite Materials 61(6):1143-1168",
+     "url": "https://link.springer.com/article/10.1007/s11029-026-10331-z",
+     "access": "abstract only — paywalled (EUR 39.95); DiVA repository has the record but no fulltext deposit. NEW candidate for D-05, not previously in repo",
+     "value": "Abstract-level only: 3D-printed PLA (UltiMaker), tension+compression+torsion creep, short-term (hours) to >1000 h; 'creep behavior of both specimen sets was described using a shared retardation spectrum but different instantaneous moduli' within 'the linear viscoelastic range'; no nonlinearity onset stress visible in abstract. STILL_BLOCKED for full text"
+    },
+    {
+     "cite": "Anon. (2026) 'Analysis of the viscoelastic properties of 3D-printed PLA/PHB', Progress in Additive Manufacturing, 10.1007/s40964-025-01474-x",
+     "url": "https://link.springer.com/article/10.1007/s40964-025-01474-x",
+     "access": "abstract only — paywalled (EUR 39.95). Ruled out for D-05: stress-relaxation (6-parameter Prony), not creep; no stress levels in abstract. NOT relevant",
+     "value": ""
+    },
+    {
+     "cite": "Anon. (2025) 'Accelerated creep prediction in 3D printed PETG components using the stepped iso-stress method', Engineering Failure Analysis (S1350630725008611)",
+     "url": "https://www.sciencedirect.com/science/article/abs/pii/S1350630725008611",
+     "access": "abstract snippet via search only — paywalled. Ruled out: PETG not PLA; method (SSM, 10/15% UTS steps, 3/5 h dwells, validated vs 1-month creep) is the exact protocol D-05 needs but applied to the wrong material. NOT_FOUND for PLA",
+     "value": ""
+    },
+    {
+     "cite": "Jhao et al. (2022) 'Thermo-Mechanical and Creep Behaviour of PLA/TPU Blends', Polymers 14(23):5276, PMC9738534",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9738534/",
+     "access": "full text read (OA, PMC) — ALREADY in repo (docs/03 §, docs/99 D3, flagged 'FDM 아님'); re-read only to extract a detail 99-sources does not record",
+     "value": "Neat molded (NOT FDM) PLA steady-state creep rate follows power law in stress with exponent n=1.73 (TPU n=1.17), activation energy 97.7 kJ/mol, 10-40 C, 40-min tests — i.e. even bulk PLA creep RATE is mildly nonlinear in stress; supplementary context for D-05 only, not a substitute for FDM measurement"
+    }
+   ],
+   "summary": "Elsevier annealing paper: STILL_BLOCKED via every legitimate route, including four NEW ones beyond docs/09's 18 (Crossref full-text links — require Elsevier API key; Internet Archive Scholar — zero results; SSRN/preprint search — no preprint exists; DiVA — no deposit). New corroborating evidence that it will never flip: Crossref's authoritative license array contains only TDM/STM-sharing licenses, no CC-BY, matching docs/99's Elsevier-API openaccess:false. The repo's existing verdict ('어닐링에 의존하지 말 것', snippet values excluded) stands; recommend keeping it on the excluded list. D-05: no new 2025-2026 OA measurement of FDM PLA creep at multiple stress levels found — the gap remains real, not an access failure. One NEW paywalled candidate worth logging for future access: Aniskevich/Joffe/Tarasovs 2026, Mech. Compos. Mater. 61(6):1143-1168 (3D-printed PLA, tension/compression/torsion creep to >1000 h, shared retardation spectrum, linear-range framing — the Riga/Lulea group; abstract read, full text EUR 39.95, no repository deposit yet). Two candidates ruled out (PLA/PHB relaxation-only; PETG stepped iso-stress). The 10 MPa design-stress cap and the docs/09 warning that linear extrapolation may underestimate deflection near 10 MPa remain unchallenged and unquantified."
+  },
+  {
+   "gap": "D-08: raster-angle × layer-height tensile strength matrix for PURE PLA (repo only had a carbon-fiber composite matrix)",
+   "verdict": "PARTIAL",
+   "sources": [
+    {
+     "cite": "Megersa G.K., Sitek W., Nowak A.J., Tomašić N. (2024) \"Investigation of the Influence of Fused Deposition Modeling 3D Printing Process Parameters on Tensile Properties of Polylactic Acid Parts Using the Taguchi Method\", Materials 17(23):5951, doi:10.3390/ma17235951, CC BY",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11643830/",
+     "access": "full text read (PMC HTML incl. run table)",
+     "value": "Neat PLA (Filament PM 'PLA silver'), ISO 527-2 type 5A, 1 mm/min, 3 specimens/run. Taguchi L9: layer 0.16/0.20/0.24 mm x raster 0/90, 30/-60, 45/-45 deg x orientation (flat/on-edge/upright) x temp 200/210/220 C. UTS (MPa) / E (GPa) per run: R1 0.16-flat-0/90-200: 53.25/3.24; R2 0.16-edge-30/-60-210: 44.57/2.93; R3 0.16-up-45/-45-220: 19.79/2.35; R4 0.2-flat-30/-60-220: 51.74/3.25; R5 0.2-edge-45/-45-200: 43.96/2.81; R6 0.2-up-0/90-210: 16.41/2.22; R7 0.24-flat-45/-45-210: 51.77/3.27; R8 0.24-edge-0/90-220: 40.65/2.72; R9 0.24-up-30/-60-200: 21.80/2.38. CAVEAT: L9 fractional — raster x layer confounded with orientation/temp; layer range 0.16-0.24 not 0.1-0.3."
+    },
+    {
+     "cite": "Molina A., Acosta-Sullcahuamán J. (2025) \"Effect of the Process Parameters on the Mechanical Properties of 3D-Printed Specimens Fabricated by Material Extrusion 3D Printing\", Eng. Proc. 83:1, doi:10.3390/engproc2025083001, CC BY",
+     "url": "https://mdpi-res.com/d_attachment/engproc/engproc-83-00001/article_deploy/engproc-83-00001.pdf",
+     "access": "full text read (10-page PDF via mdpi-res.com CDN route from docs/09 §6-1)",
+     "value": "Neat PLA (MakerBot white), 100% infill, 1 shell, 0.48 mm width, 110 mm/s, ASTM D638-14 type V, 5 mm/min. OFAT not crossed: layer sweep 0.10/0.15/0.20/0.25/0.30 mm at fixed 0 deg/230 C — UTS drops only 4.3 MPa from 0.1 to 0.3 mm (fig: ~60.5 -> ~55.5 MPa); raster sweep [0]/[45]/[90]/[0/90]/[45/-45]/[0/45/90]/[0/45/90/135] at fixed 0.2 mm/230 C — 0 deg highest (~59.5), 90 deg lowest (~53.5 MPa, fig-read); nozzle sweep peak 61.2 MPa at 250 C (text). Exact per-point values are in scatter figures, not a table."
+    },
+    {
+     "cite": "Ramírez-Prieto J.S., Martínez-Yáñez J.S., González-Hernández A.G. (2025) \"Effect of raster angle on the tensile and flexural strength of 3D printed PLA+ parts\", AIMS Materials Science 12(2):363-379, doi:10.3934/matersci.2025019",
+     "url": "https://www.aimspress.com/aimspress-data/aimsmates/2025/2/PDF/matersci-12-02-019.pdf",
+     "access": "full text read (publisher PDF)",
+     "value": "eSun PLA+ (92-96% PLA + 2-4% CaCO3) — same material class as this project. Fixed layer 0.2 mm, 100% infill, 220 C, 50 mm/s, ASTM D638-22 type IV, 5 mm/min, n=5: UTS 0/0 deg = 38.2±2.5; 0/90 = 35.8±3.1; 45/-45 = 31.5±1.0 MPa. Flexural (D790-17): 78.0±1 / 52.1±1.3 / 40.7±1.3 MPa; E_flex 2491/1844/1206 MPa. Raster axis only — no layer-height variation."
+    },
+    {
+     "cite": "\"Effects of Raster Angle, Printing Speed, and Layer Height on Mechanical Properties of FDM-Printed PLA Samples for Biomedical Applications\", J. Mater. Eng. Perform. (2025), doi:10.1007/s11665-025-11812-3",
+     "url": "https://link.springer.com/article/10.1007/s11665-025-11812-3",
+     "access": "paywalled — abstract only; Unpaywall confirms is_oa=false/closed; Springer PDF route returns bot challenge",
+     "value": ""
+    },
+    {
+     "cite": "\"A comprehensive study of tensile properties of 3D-printed PLA parts based on statistical analysis and multi-response optimization of printing parameters\", Int. J. Adv. Manuf. Technol. (2025), doi:10.1007/s00170-025-16243-x — 2^3 full factorial: layer thickness x printing angle x printing speed",
+     "url": "https://link.springer.com/article/10.1007/s00170-025-16243-x",
+     "access": "paywalled — abstract only; Unpaywall confirms is_oa=false/closed",
+     "value": ""
+    }
+   ],
+   "summary": "D-08 verdict PARTIAL. No clean 2023-2026 open-access full-factorial raster(0/45/90) x layer(0.1-0.3) tensile matrix for neat PLA was found — that exact object may still be a literature gap in OA. But three fully-read new sources narrow it: (1) Megersa 2024 (Materials 17:5951, PMC11643830, CC BY) is the first neat-PLA design meeting the repo's bar — layer thickness AND raster angle in one L9 run table with actual UTS per run (16.41-53.25 MPa); caveat: fractional design confounds raster x layer with orientation/temperature, and layer span is 0.16-0.24 mm. Flat-orientation rows (53.25/51.74/51.77 MPa at three different layer-raster combos) suggest both factors are weak in-plane. (2) Molina 2025 (Eng Proc 83:1, CC BY, via the repo's mdpi-res CDN trick) decouples the two axes on one printer/material: for neat PLA at 100% infill, layer 0.1->0.3 mm costs only 4.3 MPa UTS, and raster 0->90 deg costs ~6 MPa (~59.5->~53.5); values are figure-read, table absent. (3) Ramírez-Prieto 2025 (AIMS) gives raster-axis UTS for eSun PLA+ — the project's actual material — 38.2/35.8/31.5 MPa at 0/0, 0/90, 45/-45 (0.2 mm layer): a directly usable anisotropy ratio of 0.82 (45/-45 vs 0/0) in tension and 0.52 in flexure. Two 2025 Springer papers that likely contain the clean crossed matrix (JMEP 11812-3: raster x speed x layer, abstract max 44.56 MPa at 0 deg/0.10 mm; IJAMT 16243-x: 2^3 full factorial) are confirmed closed access via Unpaywall — abstract numbers NOT adopted per repo doctrine. Practical synthesis the repo may use: two independent fully-read sources agree layer height is a weak factor for neat PLA in-plane strength (4-5 MPa across 0.1-0.3 mm), so the missing crossed matrix likely has low interaction content; the dominant axis is raster/orientation, now quantified for PLA+ itself."
+  }
+ ]
+}

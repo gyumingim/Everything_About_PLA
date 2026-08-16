@@ -9,19 +9,19 @@
 
 | 노드 | 수 | 엣지 | 수 |
 |---|---|---|---|
-| const (모듈수준 UPPER 대입) | 135 | defines (module→const) | 135 |
+| const (모듈수준 UPPER 대입) | 136 | defines (module→const) | 136 |
 | module (web/*.py, 테스트 제외) | 12 | member_of (const→quantity) | 15 |
 | req (requirements.json) | 36 | retires (quantity→폐기값) | 4 |
 | check (checks + result_probe) | 73 | verifies (req→check) | 49 |
 | quantity (registry 등가클래스) | 12 | evidences (req→const\|module\|artifact) | 91 |
 | doc (스캔한 .md) | 20 | ran (check→validation_runs) | 72 |
-| fact (문서 앵커 유도값) | 12 | artifact (매니페스트 / 실재) | 12 / 11 |
+| fact (문서 앵커 유도값) | 12 | artifact (매니페스트 / 실재) | 12 / 12 |
 
-정적평가 커버리지 **96.3%** (130/135) — `ast.literal_eval` 단독 91.9% 대비 +4.4%p. 그중 수치 스칼라 74개.
+정적평가 커버리지 **96.3%** (131/136) — `ast.literal_eval` 단독 91.9% 대비 +4.4%p. 그중 수치 스칼라 74개.
 
-실행 5.621s (파싱 0.727s + 평가 0.002s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 5.654s (파싱 0.726s + 평가 0.002s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `64bed52dd8a07ab8c9782d54880f2f137cf7c2c051a5194a63ab7c3474d6d2ce`
+`content_sha256` = `7a70b45547b5df828c963e527a8377e685d02f383902c8de2bd5cd6e68da0340`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라
