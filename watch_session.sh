@@ -13,6 +13,14 @@ while true; do
   echo "── 진행 중 백그라운드 (regen: $(pgrep -f regen.py | wc -l)개 · 최신 로그: ${L##*/}) ──"
   [ -n "$L" ] && tail -6 "$L"
   echo ""
+  W=$(ls -td /home/karma/.claude/projects/-home-karma/b8585855-9356-4c0d-bd1f-d2b64497994a/subagents/workflows/wf_* 2>/dev/null | head -1)
+  if [ -n "$W" ]; then
+    NA=$(ls "$W"/agent-*.jsonl 2>/dev/null | wc -l)
+    ND=$(grep -c '"type":"result"' "$W/journal.jsonl" 2>/dev/null || echo 0)
+    echo "── 멀티에이전트 워크플로 (최신: ${W##*/}) ──"
+    echo "  에이전트 ${NA}명 기동 · 완료 ${ND}명  (상세: Claude Code 에서 /workflows)"
+    echo ""
+  fi
   echo "── .autopilot.log 꼬리 ──────────────────────────────────────"
   tail -4 .autopilot.log 2>/dev/null
   echo ""
