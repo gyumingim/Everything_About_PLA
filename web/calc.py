@@ -75,7 +75,11 @@ def load_cases(mass_kg: float = None, wheelbase: float = VEH_WHEELBASE,
         mass_kg = DESIGN_MASS_KG * 4.0     # 휠 1개 설계질량 × 4륜
     if mu_dry is None or mu_wet is None:
         import tpu
-        mu_dry = tpu.MU_BRAKE_DRY if mu_dry is None else mu_dry
+        # **구조 수요는 마찰 상한을 쓴다.** 이 함수의 결과는 부품이 받는 힘이다 —
+        # 마찰이 클수록 힘이 크므로 상한(MU_DEMAND)이 보수다. 하한(MU_BRAKE_*)은
+        # "설 수 있는가"(제동 능력) 질문의 보수 방향이고, 초판이 그것을 여기
+        # 잘못 썼다 — 제동·선회·조합 수요가 전부 과소였다(D-48, 감사 확정).
+        mu_dry = tpu.MU_DEMAND if mu_dry is None else mu_dry
         mu_wet = tpu.MU_BRAKE_WET if mu_wet is None else mu_wet
     if dyn is None:
         dyn = DYN_FACTOR
@@ -101,18 +105,27 @@ def load_cases(mass_kg: float = None, wheelbase: float = VEH_WHEELBASE,
         "축별 정적 분담. 전축 %.0f N/륜 · 후축 %.0f N/륜" % (n_front, n_rear))
 
     # ── braking (건조·습윤) ───────────────────────────────────────────
+    # **양축을 다 본다.** 초판은 전축만 봤다 — 후륜 편중(front_fraction < 0.5)
+    # 이면 제동 중에도 후축이 더 무겁고, 그 바퀴가 지배한다(D-48, 최대 −32 %).
     for tag, mu in (("dry", mu_dry), ("wet", mu_wet)):
         dW = W * mu * cg_height / wheelbase          # 후→전 이동량(총)
         n_f = (W * front_fraction + dW) / 2.0
+        n_r = (W * (1.0 - front_fraction) - dW) / 2.0
+        n_w = max(n_f, n_r)
         add("braking_%s" % tag, "제동(%s)" % ("건조" if tag == "dry" else "습윤"),
-            n_f, mu * n_f, 0.0,
-            "a_x = %.3f g · 하중이동 %.0f N (총하중의 %.1f %%) → 전륜 %.0f N/륜"
-            % (mu, dW, 100.0 * dW / W, n_f))
+            n_w, mu * n_w, 0.0,
+            "a_x = %.3f g · 하중이동 %.0f N → 전륜 %.0f / 후륜 %.0f N — "
+            "%s축이 지배" % (mu, dW, n_f, max(n_r, 0.0),
+                            "전" if n_f >= n_r else "후"))
 
     # ── cornering ─────────────────────────────────────────────────────
     ay = min(mu_dry, ssf)
     dW_y = W * ay * cg_height / track            # 안→바깥 이동량(총)
-    n_out = (W / 2.0 + dW_y) / 2.0               # 바깥쪽 2륜이 나눠 받는다
+    # 가로 이동은 축별 롤강성 배분을 모르므로 **반씩** 나눈다(대칭 가정).
+    # 초판은 축 분담까지 50/50 으로 하드코딩해 front_fraction 을 무시했다 —
+    # 무거운 축의 바깥 바퀴가 지배한다(D-48).
+    heavy = max(front_fraction, 1.0 - front_fraction)
+    n_out = W * heavy / 2.0 + dW_y / 2.0
     add("cornering", "선회", n_out, 0.0, ay * n_out,
         "a_y = min(μ %.3f, SSF %.3f) = %.3f g · %s 가 먼저 온다 · "
         "하중이동 %.0f N → 바깥 %.0f N/륜"
@@ -122,7 +135,9 @@ def load_cases(mass_kg: float = None, wheelbase: float = VEH_WHEELBASE,
     a_c = mu_dry / math.sqrt(2.0)
     dW_x = W * a_c * cg_height / wheelbase
     dW_yc = W * a_c * cg_height / track
-    n_c = (W * front_fraction + dW_x) / 2.0 + dW_yc / 2.0
+    n_cf = (W * front_fraction + dW_x) / 2.0 + dW_yc / 2.0
+    n_cr = (W * (1.0 - front_fraction) - dW_x) / 2.0 + dW_yc / 2.0
+    n_c = max(n_cf, n_cr)
     add("combined", "제동+선회 동시", n_c, a_c * n_c, a_c * n_c,
         "마찰 타원에서 각 성분 μ/√2 = %.3f g · 세로 %.0f + 가로 %.0f N 이동"
         % (a_c, dW_x, dW_yc))
@@ -133,6 +148,12 @@ def load_cases(mass_kg: float = None, wheelbase: float = VEH_WHEELBASE,
 
     worst_key = max(cases, key=lambda k: cases[k]["N"])
     worst_tan = max(cases, key=lambda k: cases[k]["F_tangential"])
+    # **지속 케이스 최악** — bump 를 뺀 최댓값. bump 는 `정적 × DYN_FACTOR` 라
+    # 이미 동하중 배수가 들어 있다. 부품은 이 값을 받아 **자기가 DYN 을 한 번**
+    # 곱한다 — 초판은 부품이 `worst`(=bump, 이미 ×2)에 ×2 를 또 곱해
+    # **정적의 4배**로 설계되고 있었다(D-48, 감사 확정).
+    sus_key = max((k for k in cases if k != "bump"),
+                  key=lambda k: cases[k]["N"])
     return {
         "cases": cases,
         "vehicle": {"mass_kg": mass_kg, "W_total": W, "wheelbase": wheelbase,
@@ -140,6 +161,7 @@ def load_cases(mass_kg: float = None, wheelbase: float = VEH_WHEELBASE,
                     "front_fraction": front_fraction,
                     "mu_dry": mu_dry, "mu_wet": mu_wet, "dyn": dyn},
         "worst": dict(cases[worst_key], key=worst_key),
+        "worst_sustained": dict(cases[sus_key], key=sus_key),
         "worst_tangential": dict(cases[worst_tan], key=worst_tan),
         "rollover_before_slide": ssf < mu_dry,
         "cg_for_rollover": track / (2.0 * mu_dry),

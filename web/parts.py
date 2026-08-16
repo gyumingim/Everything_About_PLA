@@ -1116,7 +1116,9 @@ def steering_knuckle(load: float = None,
     """
     import tpu as _tpu
     if load is None:
-        load = calc.load_cases()["worst"]["N"]
+        # **지속 최악**을 받는다. `worst` 는 bump(= 정적 × DYN)라 아래에서
+        # DYN 을 또 곱하면 정적의 4배가 된다 — 실제로 그랬다(D-48).
+        load = calc.load_cases()["worst_sustained"]["N"]
     if load <= 0 or arm <= 0:
         raise ValueError("하중·암 길이는 양수")
     for b_ in (axle_bolt, kingpin_bolt, arm_bolt):
@@ -1504,7 +1506,9 @@ def steering_arm(force: float = None,
     dyn = calc.DYN_FACTOR if dynamic else 1.0
     basis = []
     if load is None:
-        load = calc.load_cases()["worst"]["N"]
+        # **지속 최악**을 받는다. `worst` 는 bump(= 정적 × DYN)라 아래에서
+        # DYN 을 또 곱하면 정적의 4배가 된다 — 실제로 그랬다(D-48).
+        load = calc.load_cases()["worst_sustained"]["N"]
     if force is None:
         force = _tpu.MU_DEMAND * load * scrub / arm_r
         _note(basis, "force", round(force, 1),

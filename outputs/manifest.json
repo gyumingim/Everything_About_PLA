@@ -2,9 +2,9 @@
  "_note": "derived cache - regenerated every run; NOT a source of truth",
  "artifacts": {
   "out/bearing_housing.stl": {
-   "bytes": 76084,
+   "bytes": 80484,
    "generator": "parts_export.py",
-   "sha256": "e3d8360779f907b887496937f2dc20ea0e24cdbe937ff8be2368e973e1089be4"
+   "sha256": "53bdee967e61773ab9b64ec7abcf893782d43834971538c4bc4f53cbdbc2aa72"
   },
   "out/disc_adapter.stl": {
    "bytes": 117284,

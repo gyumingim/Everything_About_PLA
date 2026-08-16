@@ -14,16 +14,16 @@
 | bearing_housing | 베어링 하우징 | 8 | 268 | 2144 | 28.9 | PLA |
 | motor_mount | 모터 마운트 | 1 | 86 | 86 | 1.2 | PLA |
 | spur_gear | 평기어 m6 z20 | 2 | 330 | 660 | 8.9 | PLA |
-| steering_knuckle | 조향 너클 | 2 | 228 | 457 | 6.2 | PLA |
-| steering_arm | 스티어링 암 | 2 | 48 | 96 | 1.4 | PLA |
+| steering_knuckle | 조향 너클 | 2 | 224 | 447 | 6.0 | PLA |
+| steering_arm | 스티어링 암 | 2 | 47 | 94 | 1.3 | PLA |
 | handlebar_hub | 핸들 허브 | 1 | 61 | 61 | 0.8 | PLA |
 | disc_adapter | 브레이크 디스크 어댑터 | 2 | 84 | 168 | 2.3 | PLA |
 | wheel_pla | 휠 (PLA: 허브+스포크+밴드) | 4 | 1054 | 4217 | 56.4 | PLA |
 | wheel_tread | 휠 트레드 (TPU) | 4 | 69 | 276 | 3.9 | TPU |
 
-**총 필라멘트 8241 g · 총 인쇄 110.9 h** (≈ 4.6 일 연속 가동)
+**총 필라멘트 8229 g · 총 인쇄 110.7 h** (≈ 4.6 일 연속 가동)
 
-PLA 7964 g · TPU 276 g.
+PLA 7952 g · TPU 276 g.
 
 ⚠️ 시간·질량은 **1차 근사**다(`PRINT_PLAN.md` 의 한계 서술 참조). ±30 % 는 예사다.
 

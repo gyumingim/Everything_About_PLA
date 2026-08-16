@@ -201,12 +201,12 @@
     "declared": [
      79.6,
      40,
-     59.9
+     58.7
     ],
     "measured": [
      79.6,
      40.0,
-     59.9
+     58.7
     ],
     "ok": true,
     "tol": 0.1,
@@ -216,7 +216,7 @@
    "bed_note": "그대로",
    "file": "out/steering_knuckle.stl",
    "header_count_ok": true,
-   "hours": 3.0773479275603397,
+   "hours": 3.016365961910585,
    "key": "steering_knuckle",
    "label": "조향 너클",
    "manifold_detail": {
@@ -224,19 +224,19 @@
     "nonmanifold": 0,
     "winding": 0
    },
-   "mass_g": 228.2864832969732,
+   "mass_g": 223.7131285866767,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
     79.6,
     40.0,
-    59.9
+    58.7
    ],
    "spec": {},
    "structural_pass": true,
    "triangles": 564,
-   "volume_mm3": 184102.00265884935,
+   "volume_mm3": 180413.8133763522,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "하중 = 최악 케이스 981.0 N (D-16)"
@@ -246,12 +246,12 @@
     "declared": [
      87.0,
      27,
-     16.8
+     16.3
     ],
     "measured": [
      87.0,
      27.0,
-     16.8
+     16.3
     ],
     "ok": true,
     "tol": 0.1,
@@ -261,7 +261,7 @@
    "bed_note": "그대로",
    "file": "out/steering_arm.stl",
    "header_count_ok": true,
-   "hours": 0.6758446661964936,
+   "hours": 0.6567223042309704,
    "key": "steering_arm",
    "label": "스티어링 암",
    "manifold_detail": {
@@ -269,19 +269,19 @@
     "nonmanifold": 0,
     "winding": 0
    },
-   "mass_g": 48.185265910339275,
+   "mass_g": 46.75118055026248,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
     87.0,
     27.0,
-    16.8
+    16.3
    ],
    "spec": {},
    "structural_pass": true,
    "triangles": 292,
-   "volume_mm3": 38859.08541156393,
+   "volume_mm3": 37702.564959889096,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "하중 = 최악 케이스"

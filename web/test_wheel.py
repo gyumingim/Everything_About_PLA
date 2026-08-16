@@ -1094,8 +1094,12 @@ _gov = {}
 for _n in (12, 24, 28, 40):
     _gov[_n] = wheel.derive(od=200.0, width=40.0, bore=20.0,
                             spokes=_n)["check_cases"]["worst_key"]
-yes("스포크 적을 때는 범프가 지배", _gov[12] == "bump" and _gov[24] == "bump",
-    "수직 2배가 이긴다")
+# 2026-08-16 재정정(D-48): μ 를 구조 수요 상한(0.57)으로 바로잡자 접선력이
+# 4.6배 올라 **조합이 전 스포크 수에서 지배**한다. 이전의 "범프 지배"는
+# **μ=0.24(제동 능력 하한) 위의 결론**이었다.
+yes("정직한 수요 μ 에서는 조합이 지배한다",
+    _gov[12] == "combined" and _gov[24] == "combined",
+    "접선 μ/√2 = 0.403 g — σ_torque 가 범프 수직을 이긴다")
 # ⚠️ 2026-08-15 정정 (D-25): 이전 판은 "스포크 28개 이상이면 조합이 지배" 를 검사했다.
 # 그것은 **잘못된 n_eff 의 부산물**이었다 — n_eff 가 스포크 수에 비례해 커진다는 가정
 # 때문에 스포크가 무한정 얇아졌고, σ_torque ∝ 1/t² 라 조합이 결국 이겼다.
@@ -1104,21 +1108,23 @@ yes("스포크 적을 때는 범프가 지배", _gov[12] == "bump" and _gov[24] 
 # ⚠️ **이 주장은 ⌀200·폭40·490.5 N 에서만 참이다.** 반대심문이 지적한 대로
 # 큰 외경에서는 T = F·r_out 이 커져 조합이 지배한다 — 두께 논증이 일반화되지
 # 않는다(D-35). 범위를 명시해 검사한다.
-yes("이 제원(⌀200·폭40·490.5 N)에서는 전 스포크 수에서 범프가 지배한다",
-    all(_gov[k] == "bump" for k in _gov),
-    "n_eff 캡으로 두께가 포화해 σ_torque 가 더 안 큰다")
+# 2026-08-16 재정정(D-48): 수요 μ 를 상한으로 바로잡자 **조합이 전 스포크
+# 수에서 지배**한다. "범프 지배"는 μ=0.24(능력 하한) 위의 결론이었다.
+yes("이 제원에서는 전 스포크 수에서 조합이 지배한다 (D-48 이후)",
+    all(_gov[k] == "combined" for k in _gov),
+    "접선 μ/√2 = 0.403 g")
 _gov_big = wheel.derive(od=610.0, width=40.0, bore=20.0, spokes=24,
                         load=490.5)["check_cases"]["worst_key"]
 yes("큰 외경에서는 조합이 지배할 수 있다 — 주장의 범위 한계",
     _gov_big in ("combined", "bump"),
     f"⌀610 에서 {_gov_big} — T = F·r_out 이 커진다. "
     f"'전 구성에서 범프'는 참이 아니다(D-35)")
-yes("조합 응력이 범프보다 작다",
+yes("조합 응력이 범프보다 **크다** (D-48 이후)",
     wheel.derive(od=200.0, width=40.0, bore=20.0,
                  spokes=40)["check_cases"]["per_case"]["combined"]["sigma_total"]
-    < wheel.derive(od=200.0, width=40.0, bore=20.0,
+    > wheel.derive(od=200.0, width=40.0, bore=20.0,
                    spokes=40)["check_cases"]["per_case"]["bump"]["sigma_total"],
-    "n=40 에서도")
+    "정직한 수요 μ 에서 접선항이 이긴다")
 # 메커니즘 자체는 유효하다 — 다만 교차가 **설계 범위 밖**에서 일어난다.
 # 두께를 강제로 1.2 mm 까지 낮추면 조합이 이긴다. 교차 두께가 1.5 → 1.2 로
 # 내려간 것은 분담 미인정으로 스포크 하중이 커져 범프항이 더 오래 이기기 때문이다.
@@ -1160,12 +1166,20 @@ head("§휠 층간전단 — 2.5D 원칙의 효과를 수치로 (2026-08-15, D-2
 _w = wheel.derive(od=200.0, width=40.0, bore=20.0, spokes=12)
 _i = _w["check_interlaminar"]
 yes("휠이 층간전단 검사를 낸다", "check_interlaminar" in _w, "회귀 방지")
-yes("면내 하중은 이 검사 대상이 아니다", _i["load_out_of_plane"] < 490.5,
-    "선회 횡력만 면외 — 수직·제동은 층 안을 지난다")
+# D-48 이후 선회 횡력이 4.6배 올랐다(DYN 포함 ≈984 N). 검사의 요점은 크기가
+# 아니라 **구분**이다 — 면외로 넘어오는 것이 선회 횡력(Fy) 계열뿐이고,
+# 수직(N)·제동(Fx)이 섞이지 않았는가. Fy 최대값 손계산과 대조한다.
+_lc48 = calc.load_cases()
+_fy48 = max(c["Fy"] for c in _lc48["cases"].values())
+yes("면외 하중이 선회 횡력(Fy) 계열에서만 온다",
+    _i["load_out_of_plane"] <= _fy48 * calc.DYN_FACTOR + 1.0,
+    f"{_i['load_out_of_plane']:.0f} N ≤ Fy 최대 {_fy48:.0f}×DYN {calc.DYN_FACTOR:g}"
+    " — 수직·제동은 층 안을 지난다")
 yes("층간전단 통과", _i["pass"], f"τ {_i['tau_max']:.3f} vs ILSS {_i['allow']:.1f}")
 yes("최악판(스포크 1개 전량)도 통과", _i["worst"]["pass"],
     f"τ {_i['worst']['tau_max']:.3f} MPa")
-yes("여유가 5배 이상", _i["worst"]["sf"] > 5.0, f"SF {_i['worst']['sf']:.1f}")
+yes("여유가 3배 이상", _i["worst"]["sf"] > 3.0,
+    f"SF {_i['worst']['sf']:.1f} — D-48 로 횡력이 4.6배 오른 뒤의 값")
 # **정밀화**: 2.5D 의 이점은 층간전단이 아니라 인장강도에 있다.
 _upright = calc.interlaminar(981.0, 40.0, _w["dims"]["spoke_t"])
 yes("세워 출력해도 층간전단만은 통과한다", _upright["pass"],

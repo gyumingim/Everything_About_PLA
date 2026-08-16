@@ -575,7 +575,9 @@ head("§헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오
 # **이 결함은 어떤 검사도 잡지 못했다.** 검사들이 하중을 명시적으로 넘겨줘서
 # 기본값이 틀린 것을 볼 기회가 없었다. 기본값 자체를 검사한다.
 _lc = calc.load_cases()
-_worst = _lc["worst"]["N"]
+# **지속 최악** — worst(bump)는 이미 DYN 이 든 값이라 부품이 DYN 을 또
+# 곱하면 정적의 4배가 된다(D-48).
+_worst = _lc["worst_sustained"]["N"]
 chk("load_cases 정지 = 헌법 휠1개 하중", _lc["cases"]["static"]["N"],
     calc.DESIGN_LOAD_N, 1e-9, "N", "HANDOFF §1-4")
 yes("최악 케이스는 정지보다 무겁다", _worst > calc.DESIGN_LOAD_N,
