@@ -365,10 +365,17 @@ def build_md(recs):
     A("")
     A("### 사양 근거")
     A("")
-    A(_md_table([[r["key"], r["why"],
-                  r.get("prescription") or ("PLA 단독" if r.get("mode") in (None, "pla_direct")
-                                            else str(r.get("mode")))]
-                 for r in recs], ["부품", "하중·토크 근거", "구매 처방"]))
+    # 트레드는 TPU 인데 기본 분기가 "PLA 단독" 을 찍고 있었다(D-60) —
+    # 재료 칸은 아니지만 TPU 부품에 PLA 라 적힌 표는 슬라이서 앞에서
+    # 재료를 헷갈리게 한다. 트레드 처방을 직접 명시한다.
+    def _rx(r):
+        if r["key"] == "wheel_tread":
+            return ("**TPU 95A · 인필 100 % 필수** — 격자면 인터로킹 리브 "
+                    "용량 22배 감소(D-56)")
+        return r.get("prescription") or ("PLA 단독" if r.get("mode") in (None, "pla_direct")
+                                         else str(r.get("mode")))
+    A(_md_table([[r["key"], r["why"], _rx(r)] for r in recs],
+                ["부품", "하중·토크 근거", "구매 처방"]))
     A("")
     A("**전 부품의 하중·토크가 헌법값(휠 1개 490.5 N)에서 유도된다.** 임의값이 있으면")
     A("`DEFECTS_LOG` D-16·D-17 이 났던 부류이므로 PDG 게이트가 감시한다.")
@@ -390,6 +397,10 @@ def build_md(recs):
     A("  모사하지 않는다. **±30 % 는 예사로 틀린다** — 부품 간 상대 비교와 총량")
     A("  감각용으로만 써라. 정확한 값은 슬라이서가 낸다.")
     A("- **질량은 100 % 채움 기준**이다. 구조 부재라 인필을 낮추면 검사 전제가 깨진다.")
+    A("- 🚫 **wheel_tread 는 특히 인필 100 % 필수** — TPU 는 슬라이서가 "
+      "저인필을 기본으로 잡는 경우가 많은데, 격자로 뽑으면 인터로킹 리브 "
+      "지압 용량이 **22배** 떨어진다(σ10 % 5.4 → 플래토 0.24 MPa, D-56). "
+      "완충은 TPU 재료 탄성이 맡는다 — 인필로 만들지 마라.")
     A("- 베드 %.0f×%.0f×%.0f 는 이 저장소에 실물 3mf 가 있는 기종 기준이다."
       % (BED_X, BED_Y, BED_Z))
     A("  프린터가 다르면 `parts_export.py` 의 `BED_*` 상수만 바꾸면 된다.")
