@@ -104,8 +104,12 @@ def _specs():
          dict(bearing="6001", load=worst, bolt="M5", n_bolts=4),
          "6001 · 하중 = 최악 케이스 %.1f N · M5×4 (기본 2본은 마운트 볼트 지압 "
          "17.2 MPa 로 초과했다)" % worst),
+        # NEMA17→23 (2026-08-18): 플랜지 탭이 17 은 M3, 23 은 M5 — 체결류를
+        # M5+M12 2종으로 통일하라는 사용자 지시에 17 은 예외를 만든다. 모터
+        # 자체는 미구매·파라메트릭이라 사용자가 17 을 고르면 마운트만 다시
+        # 뽑으면 된다(그때 M3 는 모터 종속 규격으로 되돌아온다).
         ("motor_mount", "모터 마운트", P.motor_mount, P.build_motor_mount,
-         dict(motor="NEMA17"), "NEMA17 · 토크 = 트랙션 캡"),
+         dict(motor="NEMA23"), "NEMA23 · 토크 = 트랙션 캡 · 플랜지 M5(통일)"),
         ("spur_gear", "평기어 m6 z20", P.spur_gear, P.build_spur_gear,
          dict(module=6.0, z=20, bore_d=IF.AXLE_D),
          "m6 — 트랙션 캡에서 성립하는 최소 모듈(D-17) · 보어 ⌀%.0f = 구동축"

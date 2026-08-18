@@ -1534,7 +1534,7 @@ def _size_knuckle(W, F_brake, L_lat, w_leg, w_plate, geom_kw,
 def steering_knuckle(load: float = None,
                      wheel_od: float = 200.0, wheel_w: float = 40.0,
                      axle_bolt: str = "M12", kingpin_bolt: str = "M12",
-                     joint_bolt: str = "M6", arm_bolt: str = "M6",
+                     joint_bolt: str = "M5", arm_bolt: str = "M5",
                      w_leg: float = 140.0, w_plate: float = 114.0,
                      steer_lever: float = 48.0,
                      mu_brake: float = None,
@@ -1662,7 +1662,8 @@ def steering_knuckle(load: float = None,
             "표준 ⌀24 로 좌면압 충분, D-61)",
             f"{joint_bolt} 볼트 ×8 + 너트 ×8 + 와셔 ×8 — T슬롯 조인트 "
             f"(상부 2×2 + 하부 2×2). 길이 ≈ 판두께 + {KP_POCKET_Z0:.0f} + "
-            f"너트 ≈ **{t_crown + KP_POCKET_Z0 + 8:.0f} mm** (M6×40 표준)",
+            f"너트 ≈ **{t_crown + KP_POCKET_Z0 + 8:.0f} mm** "
+            f"({joint_bolt} 표준 길이 중 이 값 이상)",
             f"{arm_bolt} 볼트 ×1 + 나일론 록너트 (스티어링 암 핀 — 2력 "
             f"링크라 핀 하나가 맞다. 회전 유격 없게)"],
         "print_note": "세 피스 전부 눕혀 출력(2.5D). 레그는 **하부 장부 단차면이 "
@@ -2107,7 +2108,7 @@ def ackermann(wheelbase: float, track: float, steer_outer_deg: float) -> dict:
 
 def steering_arm(force: float = None,
                  load: float = None, scrub: float = 20.0, arm_r: float = 40.0,
-                 length: float = 60.0, bolt: str = "M4",
+                 length: float = 60.0, bolt: str = "M5",
                  thickness: float = None, width: float = None,
                  layer_h: float = 0.2, dynamic: bool = True) -> dict:
     """스티어링 암 치수 유도 + 구조 검사.
@@ -2180,7 +2181,7 @@ def steering_arm(force: float = None,
         "auto_thickness": auto_t,
         "basis": basis,
         "buy": [f"{bolt} 볼트 ×2 + 나일론 록너트 ×2 (회전 조인트 — 꽉 조이지 마라)",
-                "타이로드: M6 로드엔드 ×2 + 강봉 — 구매. PLA 긴 봉 금지"],
+                f"타이로드: {bolt} 로드엔드 ×2 + 강봉 — 구매. PLA 긴 봉 금지"],
         "print_note": "눕혀 출력. 볼트축 ⊥ 층",
     }
 

@@ -543,7 +543,7 @@ for _pc9, _tk9 in (("leg", "t_leg"), ("crown", "t_crown"), ("heel", "t_heel")):
     try:
         _gg9 = parts._knuckle_geom(
             wheel_od=200.0, wheel_w=40.0, axle_bolt="M12",
-            kingpin_bolt="M12", joint_bolt="M6", arm_bolt="M6",
+            kingpin_bolt="M12", joint_bolt="M5", arm_bolt="M5",
             ground_clear=15.0, layer_h=0.2, w_leg=d9["w_leg"],
             w_plate=d9["w_plate"], **_tt9)
         _cc9 = parts.check_knuckle(
@@ -957,6 +957,17 @@ yes("나일론 록너트가 평너트와 분리된다",
 yes("스터브 축볼트가 평볼트와 분리된다",
     any(k[1] == "스터브 축볼트(부분나사)" for k in _roll),
     "생크 ⌀12 가 6001 내륜 직결 — 전산나사 대체 불가(D-61)")
+
+# **나사 규격 통일 (사용자 확정 2026-08-18)** — 차량 체결류는 M5+M12 2종만.
+# M3 는 NEMA17 모터 플랜지 탭(모터 종속 규격)으로 한시 예외 — 배치 64 의
+# DC 모터 마운트(M5)가 들어오면 소멸한다. 새 규격이 늘면 여기서 잡힌다.
+_sizes40 = {k[0] for k in _roll}
+yes("체결류 규격 ⊆ {M5, M12} (+ 모터 종속 M3 한시)",
+    _sizes40 <= {"M5", "M12", "M3"},
+    f"실측 {sorted(_sizes40)} — 통일 위반이 늘면 FAIL")
+_m3n40 = sum(v for k, v in _roll.items() if k[0] == "M3")
+yes("M3 는 모터 플랜지 4개뿐 (한시 예외)", _m3n40 <= 4,
+    f"{_m3n40}개 — NEMA17 탭 규격. DC 마운트 전환 시 0 이어야 한다")
 yes("부속품은 집계에서 **빠진다**",
     not any("부속" in k[1] for k in _roll),
     "구매한 조립품에 딸려 온다 — 넣으면 사용자가 더 산다")

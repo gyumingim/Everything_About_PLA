@@ -1,7 +1,7 @@
 # HANDOFF — PLA/TPU 비공기압 휠 프로젝트
 
 **갱신**: 2026-08-18 (배치 62 — 너클 질량 실측 최적화) ·
-**검증 <!-- pdg:fact tests.total -->1185<!-- /pdg -->건 통과 · 전 게이트 strict exit 0**
+**검증 <!-- pdg:fact tests.total -->1187<!-- /pdg -->건 통과 · 전 게이트 strict exit 0**
 **이 문서 하나만 읽고 바로 다음 일을 할 수 있게** 쓴 자족 문서다.
 사전 정보 없이 들어와도 된다. 원본은 `docs/00~09`, `STATUS.md`, `HARNESS.md`.
 
@@ -87,7 +87,7 @@
 
 게이트 **G1→G10** · FEA 포락(성분별+지배 케이스) · 스플라인 물림 기하 검사 ·
 스팬 도메인 감시 · 진짜 워터타이트(죽은 코드였다, D-47) + 핀치 검사 ·
-경고 소비 게이트 · 검증 **607 → <!-- pdg:fact tests.total -->1185<!-- /pdg -->건**.
+경고 소비 게이트 · 검증 **607 → <!-- pdg:fact tests.total -->1187<!-- /pdg -->건**.
 
 ## 사야 할 것이 바뀌었다
 
@@ -140,8 +140,8 @@
 
 | | 값 |
 |---|---|
-| 필라멘트 | **<!-- pdg:fact bom.total_g -->9219<!-- /pdg --> g** |
-| 인쇄 시간 | **<!-- pdg:fact bom.total_h -->124.0<!-- /pdg --> h** (일수 환산은 ÷24 — 손으로 적으면 스테일해진다) |
+| 필라멘트 | **<!-- pdg:fact bom.total_g -->8276<!-- /pdg --> g** |
+| 인쇄 시간 | **<!-- pdg:fact bom.total_h -->111.3<!-- /pdg --> h** (일수 환산은 ÷24 — 손으로 적으면 스테일해진다) |
 | 체결류 | 집계는 BOM.md §2 가 진실 (손으로 옮겨 적은 건수가 두 번 스테일했다) |
 | 강재 강제 | 허브커플러 · 핸들허브 (PLA D컷 토크 상한 초과) |
 
@@ -525,7 +525,7 @@ PLA 는 1370 MPa 로 13배 이상이다. **PLA 스포크는 부드럽게 좌굴�
 | **무결성 하네스** | `web/pdg/`(그래프 게이트 G1~G10) · `regen.py`(9단계) · `validation.py`(REQ) |
 | **제조 패키지** | `parts_export.py` · `bom.py` → `PRINT_PLAN` · `BOM` · `ASSEMBLY` |
 | **인터페이스 계약** | `web/interfaces.py` — 부품 간 치수 정합 |
-| 검증 | **<!-- pdg:fact tests.total -->1185<!-- /pdg -->건** (calc <!-- pdg:fact tests.calc -->396<!-- /pdg --> · wheel <!-- pdg:fact tests.wheel -->355<!-- /pdg --> · parts <!-- pdg:fact tests.parts -->298<!-- /pdg --> · fea <!-- pdg:fact tests.fea -->136<!-- /pdg -->) |
+| 검증 | **<!-- pdg:fact tests.total -->1187<!-- /pdg -->건** (calc <!-- pdg:fact tests.calc -->396<!-- /pdg --> · wheel <!-- pdg:fact tests.wheel -->355<!-- /pdg --> · parts <!-- pdg:fact tests.parts -->300<!-- /pdg --> · fea <!-- pdg:fact tests.fea -->136<!-- /pdg -->) |
 
 > 다음에 할 일은 **§13-5** 에 있다. 이 절과 중복되지 않게 한 곳에만 둔다.
 
@@ -605,6 +605,6 @@ docs/08 은 배치 48, TPU 는 배치 51 이 대체했다.
 ## 13-6. 한 줄 요약
 
 > **문헌과 계산만으로 사람이 타는 3D 프린팅 바퀴와 차량 부품을 설계한다.
-> 휠 + 부품 8종 + TPU 트레드 생성기가 전부 동작하고 검증 <!-- pdg:fact tests.total -->1185<!-- /pdg -->건을 통과했다.
+> 휠 + 부품 8종 + TPU 트레드 생성기가 전부 동작하고 검증 <!-- pdg:fact tests.total -->1187<!-- /pdg -->건을 통과했다.
 > 실물 시험은 사용자가 할 수 없으므로 영구 공백이며, 남은 일은
 > 계산으로 채울 수 있는 영역(하중 케이스·미검증 문헌)을 좁히는 것이다.**

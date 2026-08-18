@@ -24,12 +24,12 @@
   "out/knuckle_crown.stl": {
    "bytes": 55084,
    "generator": "parts_export.py",
-   "sha256": "a7a1c98fcde4c979fea28407ad19d72491c5abfced9a9d19ca1bff6a8871e4be"
+   "sha256": "20009e1762c003a89228c36be58fb9980080b142c65376d6ee4ce8d45b797bd2"
   },
   "out/knuckle_heel.stl": {
    "bytes": 32484,
    "generator": "parts_export.py",
-   "sha256": "0bf4428aab597d94ef4f3964ef58be63b30abeb5e4d5ef66c43ada15971f7473"
+   "sha256": "9efb7739938f486838553bc0ff8b3d2cbc00b5bfabe6cd8d1277fcfc8668b552"
   },
   "out/knuckle_leg.stl": {
    "bytes": 38684,

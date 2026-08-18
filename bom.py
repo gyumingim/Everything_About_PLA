@@ -40,7 +40,9 @@ import wheel as W                # noqa: E402
 # 구성이 확정되면 여기만 고친다. 다른 곳에 수량을 적지 않는다(단일 선언).
 QTY = {
     "wheel_pla": 4, "wheel_tread": 4,
-    "bearing_housing": 8,          # 휠당 2개(양쪽 지지)
+    "bearing_housing": 4,          # 후륜 구동축 지지 전용(2륜×양쪽). 전륜은
+    #                                D-61 스터브축부터 베어링이 휠 안에 있어
+    #                                하우징이 불필요하다(8→4, 사용자 승인 08-18)
     "steering_knuckle": 2,         # 전륜만 — 구매·조립 단위(인쇄는 아래 피스)
     "knuckle_leg": 4,              # 너클당 2 (포크 4피스, D-62)
     "knuckle_crown": 2, "knuckle_heel": 2,

@@ -105,14 +105,14 @@
   {
    "bbox_match": {
     "declared": [
-     137.4,
-     51.4,
-     10.8
+     166.14,
+     80.14,
+     4.3
     ],
     "measured": [
-     137.4,
-     51.4,
-     10.8
+     166.14,
+     80.14,
+     4.3
     ],
     "ok": true,
     "tol": 0.1,
@@ -122,7 +122,7 @@
    "bed_note": "그대로",
    "file": "out/motor_mount.stl",
    "header_count_ok": true,
-   "hours": 1.185112444667062,
+   "hours": 0.8769000162584589,
    "key": "motor_mount",
    "label": "모터 마운트",
    "manifold_detail": {
@@ -131,24 +131,24 @@
     "pinched_vertices": 0,
     "winding": 0
    },
-   "mass_g": 86.37790481029526,
+   "mass_g": 63.26345209930638,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
-    137.4,
-    51.4,
-    10.8
+    166.14,
+    80.14,
+    4.3
    ],
    "spec": {
-    "motor": "NEMA17"
+    "motor": "NEMA23"
    },
    "structural_pass": true,
-   "triangles": 976,
-   "volume_mm3": 69659.60065346392,
+   "triangles": 1152,
+   "volume_mm3": 51018.912983311595,
    "watertight_indep": true,
    "watertight_self": true,
-   "why": "NEMA17 · 토크 = 트랙션 캡"
+   "why": "NEMA23 · 토크 = 트랙션 캡 · 플랜지 M5(통일)"
   },
   {
    "bbox_match": {
@@ -203,14 +203,14 @@
   {
    "bbox_match": {
     "declared": [
-     99.6,
-     40,
-     28.8
+     93.0,
+     33,
+     34.2
     ],
     "measured": [
-     99.6,
-     40.0,
-     28.8
+     93.0,
+     33.0,
+     34.2
     ],
     "ok": true,
     "tol": 0.1,
@@ -220,7 +220,7 @@
    "bed_note": "그대로",
    "file": "out/steering_arm.stl",
    "header_count_ok": true,
-   "hours": 1.89497404367966,
+   "hours": 1.739028887025305,
    "key": "steering_arm",
    "label": "스티어링 암",
    "manifold_detail": {
@@ -229,26 +229,26 @@
     "pinched_vertices": 0,
     "winding": 0
    },
-   "mass_g": 139.61411740056485,
+   "mass_g": 127.91897918824014,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
-    99.6,
-    40.0,
-    28.8
+    93.0,
+    33.0,
+    34.2
    ],
    "spec": {
     "arm_r": 48.0,
-    "bolt": "M6",
-    "scrub": 63.65
+    "bolt": "M5",
+    "scrub": 62.95
    },
    "structural_pass": true,
-   "triangles": 356,
-   "volume_mm3": 112592.03016174585,
+   "triangles": 324,
+   "volume_mm3": 103160.46708729044,
    "watertight_indep": true,
    "watertight_self": true,
-   "why": "타이로드 힘 = 너클 조향 커플에서 유도 (스크럽 63.6 · 레버 48 · M6)"
+   "why": "타이로드 힘 = 너클 조향 커플에서 유도 (스크럽 63.0 · 레버 48 · M5)"
   },
   {
    "bbox_match": {
@@ -348,13 +348,13 @@
    "bbox_match": {
     "declared": [
      140.0,
-     218.8,
-     31.4
+     224.2,
+     30.7
     ],
     "measured": [
      140.0,
-     218.8,
-     31.4
+     224.2,
+     30.7
     ],
     "ok": true,
     "tol": 0.1,
@@ -364,7 +364,7 @@
    "bed_note": "그대로",
    "file": "out/knuckle_leg.stl",
    "header_count_ok": true,
-   "hours": 12.84174915604929,
+   "hours": 12.754380964780701,
    "key": "knuckle_leg",
    "label": "너클 레그 (너클당 ×2)",
    "manifold_detail": {
@@ -373,35 +373,35 @@
     "pinched_vertices": 0,
     "winding": 0
    },
-   "mass_g": 960.5697063077478,
+   "mass_g": 954.0175113299217,
    "mate_ok": true,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
     140.0,
-    218.8,
-    31.4
+    224.2,
+    30.7
    ],
    "spec": {},
    "structural_pass": true,
    "triangles": 772,
-   "volume_mm3": 774652.9889578611,
+   "volume_mm3": 769368.9607499369,
    "watertight_indep": true,
    "watertight_self": true,
-   "why": "포크 4피스(D-62/63) · t 레그 31.4 · 크라운 28.8 · 힐 26.0 · 스크럽 63.6 · M12 액슬 이중전단"
+   "why": "포크 4피스(D-62/63) · t 레그 30.7 · 크라운 34.2 · 힐 25.9 · 스크럽 63.0 · M12 액슬 이중전단"
   },
   {
    "bbox_match": {
     "declared": [
      114.0,
-     166.55,
-     28.8
+     165.15,
+     34.2
     ],
     "measured": [
      114.0,
-     166.55,
-     28.8
+     165.15,
+     34.2
     ],
     "ok": true,
     "tol": 0.1,
@@ -411,7 +411,7 @@
    "bed_note": "그대로",
    "file": "out/knuckle_crown.stl",
    "header_count_ok": true,
-   "hours": 7.436070698009137,
+   "hours": 8.80364488660538,
    "key": "knuckle_crown",
    "label": "너클 크라운",
    "manifold_detail": {
@@ -420,35 +420,35 @@
     "pinched_vertices": 0,
     "winding": 0
    },
-   "mass_g": 555.1697692113348,
+   "mass_g": 657.7312689999477,
    "mate_ok": true,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
     114.0,
-    166.55,
-    28.8
+    165.15,
+    34.2
    ],
    "spec": {},
    "structural_pass": true,
-   "triangles": 1100,
-   "volume_mm3": 447717.5558155926,
+   "triangles": 964,
+   "volume_mm3": 530428.4427418933,
    "watertight_indep": true,
    "watertight_self": true,
-   "why": "포크 4피스(D-62/63) · t 레그 31.4 · 크라운 28.8 · 힐 26.0 · 스크럽 63.6 · M12 액슬 이중전단"
+   "why": "포크 4피스(D-62/63) · t 레그 30.7 · 크라운 34.2 · 힐 25.9 · 스크럽 63.0 · M12 액슬 이중전단"
   },
   {
    "bbox_match": {
     "declared": [
      114.0,
-     79.15,
-     26.0
+     78.45,
+     25.9
     ],
     "measured": [
      114.0,
-     79.15,
-     26.0
+     78.45,
+     25.9
     ],
     "ok": true,
     "tol": 0.1,
@@ -458,7 +458,7 @@
    "bed_note": "그대로",
    "file": "out/knuckle_heel.stl",
    "header_count_ok": true,
-   "hours": 3.237369117689439,
+   "hours": 3.2149572375374986,
    "key": "knuckle_heel",
    "label": "너클 힐",
    "manifold_detail": {
@@ -467,23 +467,23 @@
     "pinched_vertices": 0,
     "winding": 0
    },
-   "mass_g": 240.28730445494298,
+   "mass_g": 238.60652102057222,
    "mate_ok": true,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
     114.0,
-    79.15,
-    26.0
+    78.45,
+    25.9
    ],
    "spec": {},
    "structural_pass": true,
-   "triangles": 648,
-   "volume_mm3": 193780.08423785726,
+   "triangles": 616,
+   "volume_mm3": 192424.6137262679,
    "watertight_indep": true,
    "watertight_self": true,
-   "why": "포크 4피스(D-62/63) · t 레그 31.4 · 크라운 28.8 · 힐 26.0 · 스크럽 63.6 · M12 액슬 이중전단"
+   "why": "포크 4피스(D-62/63) · t 레그 30.7 · 크라운 34.2 · 힐 25.9 · 스크럽 63.0 · M12 액슬 이중전단"
   },
   {
    "bbox_match": {
