@@ -197,7 +197,9 @@ class Viewer {
     const w = c.clientWidth, h = c.clientHeight;
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     gl.viewport(0, 0, c.width, c.height);
-    const bg = getComputedStyle(document.body).backgroundColor.match(/\\d+/g);
+    // /\\d+/ 는 리터럴 '\d' 를 찾는 정규식이라 항상 null 이었다(배경이 테마와
+    // 무관하게 흰색으로 떨어지던 잠복 버그, 2026-08-18 도면집 작업에서 발견).
+    const bg = getComputedStyle(document.body).backgroundColor.match(/\d+/g);
     gl.clearColor(bg ? bg[0] / 255 : 1, bg ? bg[1] / 255 : 1, bg ? bg[2] / 255 : 1, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (!this.count) return;
