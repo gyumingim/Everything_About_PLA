@@ -14,14 +14,14 @@
 | req (requirements.json) | 36 | retires (quantity→폐기값) | 4 |
 | check (checks + result_probe) | 73 | verifies (req→check) | 49 |
 | quantity (registry 등가클래스) | 12 | evidences (req→const\|module\|artifact) | 91 |
-| doc (스캔한 .md) | 20 | ran (check→validation_runs) | 73 |
+| doc (스캔한 .md) | 20 | ran (check→validation_runs) | 72 |
 | fact (문서 앵커 유도값) | 12 | artifact (매니페스트 / 실재) | 15 / 13 |
 
 정적평가 커버리지 **96.6%** (140/145) — `ast.literal_eval` 단독 92.4% 대비 +4.1%p. 그중 수치 스칼라 81개.
 
-실행 6.908s (파싱 1.062s + 평가 0.003s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 6.931s (파싱 1.052s + 평가 0.003s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `618ce6a92872e2e79fb239062b82b8b7573aa702c538bf38e3c63058784ae7ae`
+`content_sha256` = `961960384b402471a338e0b63876406a6e5f239c2619960b6efed0afc445aed2`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라
@@ -60,9 +60,9 @@
 | pla.E_tensile | 2388.8 | `const:data.E_TENSILE` |
 | pla.creep_limit | 10 | `const:data.CREEP#limit` |
 | tests.calc | 396 | `run:suite:test_calc.passed` |
-| tests.fea | 75 | `run:suite:test_fea.passed` |
+| tests.fea | 136 | `run:suite:test_fea.passed` |
 | tests.parts | 298 | `run:suite:test_parts.passed` |
-| tests.total | 1124 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
+| tests.total | 1185 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
 | tests.wheel | 355 | `run:suite:test_wheel.passed` |
 
 ## 위반 상세 (파일::라인)

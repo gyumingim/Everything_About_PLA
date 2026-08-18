@@ -69,6 +69,13 @@
   "result": "PASS",
   "script": "web/test_fea.py"
  },
+ "suite:test_fea§너클 프레임 교차검증 — calc.plane_frame vs fea.Frame (2026-08-18, 배치 61)": {
+  "desc": "너클 프레임 교차검증 — calc.plane_frame vs fea.Frame (2026-08-18, 배치 61)",
+  "failed": 0,
+  "passed": 61,
+  "result": "PASS",
+  "script": "web/test_fea.py"
+ },
  "suite:test_fea§유한폭 띠판 + 구멍 — 무한판으로는 못 보던 것 (2026-08-15 신설, D-26)": {
   "desc": "유한폭 띠판 + 구멍 — 무한판으로는 못 보던 것 (2026-08-15 신설, D-26)",
   "failed": 0,

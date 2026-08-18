@@ -1214,10 +1214,12 @@ def _knuckle_frame(g, t_leg, t_crown, t_heel, w_leg, w_plate, W, L_lat):
     supports = {0: (True, False, False), 6: (True, True, False)}
     env = None
     cases = []
+    case_loads = []
     for sgn in (+1.0, -1.0):
         M_half = sgn * L_lat * g["R_w"] / 2.0
         loads = {2: (sgn * L_lat / 2.0, W / 2.0, M_half),
                  4: (sgn * L_lat / 2.0, W / 2.0, M_half)}
+        case_loads.append(loads)
         r = calc.plane_frame(nodes, members, loads, supports)
         cases.append(r)
         if env is None:
@@ -1240,6 +1242,11 @@ def _knuckle_frame(g, t_leg, t_crown, t_heel, w_leg, w_plate, W, L_lat):
             env["disp"] = max(env["disp"], max(math.hypot(d[0], d[1]) for d in r["disp"]))
             env["residual"] = max(env["residual"], r["residual"])
     env["nodes"] = nodes
+    # 모델 자체를 노출한다 — test_fea 가 **같은 모델**을 fea.Frame(numpy 독립
+    # 구현)으로 다시 풀어 두 솔버를 교차검증한다. 모델을 두 곳에서 두 번
+    # 만들면 그때부터는 솔버가 아니라 모델 차이를 재게 된다.
+    env["model"] = {"members": members, "supports": supports,
+                    "case_loads": case_loads}
     return env, cases
 
 

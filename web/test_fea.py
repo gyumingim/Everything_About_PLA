@@ -398,9 +398,74 @@ for _r in _s["rows"]:
         f"실제 {_r['true_peak']:.2f}@θ{_r['theta_deg']:.0f}° vs "
         f"최댓값합 {_r['sum_of_maxima']:.2f} (접촉각 {_r['arc_deg']:.0f}°)")
 
+# ══════════════════════════════════════════════════════════════════════
+head("§너클 프레임 교차검증 — calc.plane_frame vs fea.Frame (2026-08-18, 배치 61)")
+# `calc.plane_frame`(순수 파이썬 가우스 소거)의 닫힌 해 검증은 **단순 기하**만
+# 커버한다. 여기서는 **실제 배포 너클의 프레임 모델**(부정정 · 경사 없음이지만
+# 강재/PLA 혼합 부재 · 절점모멘트 하중)을 fea.Frame(numpy, 완전 독립 구현)으로
+# 다시 풀어 변위·반력·부재력을 대조한다 — 두 솔버가 같은 모델에서 갈리면
+# 어느 한쪽의 구현 결함이다. 모델은 parts 가 노출한 것을 **그대로** 쓴다
+# (두 번 만들면 솔버가 아니라 모델 차이를 재게 된다).
+import parts as _pk                                            # noqa: E402
+_sk = _pk.steering_knuckle()
+_dk, _gk = _sk["dims"], _sk["geom"]
+_envk, _casesk = _pk._knuckle_frame(
+    _gk, _dk["t_leg"], _dk["t_crown"], _dk["t_heel"], _dk["w_leg"],
+    _dk["w_plate"], _sk["loads"]["W_eff"], _sk["loads"]["L_lat"])
+_mdl = _envk["model"]
+_nodesk = _envk["nodes"]
+
+for _ci, (_ldk, _rck) in enumerate(zip(_mdl["case_loads"], _casesk)):
+    _fr = fea.Frame()
+    for _x, _y in _nodesk:
+        _fr.node(_x, _y)
+    for _m in _mdl["members"]:
+        _fr.beam(_m["n"][0], _m["n"][1], _m["E"], _m["A"], _m["I"])
+    for _nd, (_bx, _by, _br) in _mdl["supports"].items():
+        _fr.fix(_nd, u=_bx, v=_by, rot=_br)
+    for _nd, (_fx, _fy, _mz) in _ldk.items():
+        _fr.load(_nd, fx=_fx, fy=_fy, mz=_mz)
+    _res = _fr.solve()
+
+    _tag = f"케이스 {'+L' if _ci == 0 else '-L'}"
+    # 변위 — 전 절점 3 자유도. 상대오차 1e-9 급(같은 선형계, 산술 차이만)
+    _dmax = max(abs(v) for d3 in _rck["disp"] for v in d3)
+    for _ni in range(len(_nodesk)):
+        _u1, _v1, _t1 = _rck["disp"][_ni]
+        _u2, _v2, _t2 = _res.disp(_ni)
+        chk(f"{_tag} 절점 {_ni} 변위 일치",
+            max(abs(_u1 - _u2), abs(_v1 - _v2), abs(_t1 - _t2)), 0.0,
+            _dmax * 1e-9 + 1e-12, "mm", "두 독립 솔버")
+    # 반력
+    for _nd in _mdl["supports"]:
+        _r1 = _rck["reactions"][_nd]
+        _r2 = _res.reaction(_nd)
+        chk(f"{_tag} 절점 {_nd} 반력 일치",
+            max(abs(a - b) for a, b in zip(_r1, _r2)), 0.0,
+            _sk["loads"]["W_eff"] * 1e-9 + 1e-9, "N", "두 독립 솔버")
+    # 부재력 — 축력(부호 포함)·최대 모멘트·전단 크기
+    for _ei, _f1 in enumerate(_rck["forces"]):
+        _ax2 = _res.axial(_ei)
+        _mm2 = _res.moment_max(_ei)
+        _ef2 = _res.end_forces(_ei)
+        _sh2 = max(abs(_ef2[1]), abs(_ef2[4]))
+        chk(f"{_tag} 부재 {_ei} 축력 일치", _f1["axial"], _ax2,
+            abs(_ax2) * 1e-9 + 1e-6, "N", "인장 양 규약 동일")
+        chk(f"{_tag} 부재 {_ei} 최대모멘트 일치", _f1["m_max"], _mm2,
+            abs(_mm2) * 1e-9 + 1e-6, "N·mm", "양단 |M| 최대")
+        chk(f"{_tag} 부재 {_ei} 전단 일치", _f1["shear"], _sh2,
+            abs(_sh2) * 1e-9 + 1e-6, "N", "양단 |V| 최대")
+
+# 정직한 한계 — 두 솔버 모두 Euler-Bernoulli(전단변형 무시)를 공유한다.
+# 레그 스팬/두께 ≈ 3 의 깊은 부재라 응력은 `deep_beam_factor` 가 따로 보정한다
+# (check_knuckle). 이 교차검증이 확인하는 것은 물리가 아니라 **구현**이다.
+_span_lh = (_gk["z_cm"] - _gk["z_a"]) / _dk["t_leg"]
+yes("깊은 부재임을 아는 채로 대조한다 (L/h < 10)", _span_lh < 10.0,
+    f"레그 L/h {_span_lh:.1f} — 응력 보정은 check_knuckle 의 deep_beam_factor 몫")
+
 sections.dump("test_fea")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")
 if FAIL:
     print("\n※ 실패 항목이 있습니다. 수정 전까지 이 해석기의 결과를 신뢰하지 마십시오.")
     sys.exit(1)
-print("\n전부 통과. 모든 기대값은 해석해(닫힌 해)와 대조한 것입니다.")
+print("\n전부 통과. 기대값은 해석해(닫힌 해) 또는 독립 구현 교차대조입니다.")
