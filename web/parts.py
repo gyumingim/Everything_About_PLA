@@ -975,6 +975,10 @@ def spur_gear(module: float, z: int, face_w: float = None,
     d_pitch = module * z
     Wt = 2 * T / d_pitch                    # 접선력 = T / (d/2)
 
+    # 언더컷 등 calc.gear 경고 수집 — 명시 치폭 경로에서도 최종 g 에서
+    # 끌어올린다(초판은 자동 경로에서만 채워 명시 경로가 UnboundLocal 이었다
+    # — 그 경로가 한 번도 실행된 적 없던 잠복 버그, 배치 65 에서 발견).
+    _gear_warn = []
     auto_w = face_w is None
     if auto_w:
         # Lewis: σ = Wt/(b·m·Y) ≤ 10  →  b ≥ Wt/(10·m·Y)
@@ -991,6 +995,9 @@ def spur_gear(module: float, z: int, face_w: float = None,
               "Shigley Table 14-2 · 허용 Dogan 2022")
 
     g = calc.gear(T, z, module, face_w, "spur", 45.0)
+    for _w in g.get("warn", ()):
+        if _w not in _gear_warn:
+            _gear_warn.append(_w)
 
     warn = []
     if z < 17:
@@ -1163,12 +1170,17 @@ def gearbox(motor_rpm: float = GB_MOTOR_RPM,
     motor_bore/motor_dcut : 모터축 ⌀·D컷 깊이 ⚠️실물 확인 후 확정
     """
     import tpu as _tpu   # noqa: F401  (μ 는 트랙션 캡 안에서 쓰인다)
-    cap = calc.traction_torque_cap()["T_wheel"]          # N·mm — 물리 상한
+    # 트랙션 캡은 **휠 1개** 기준(load_n = 헌법값/휠)이다. 구동축엔 후륜
+    # **2륜**이 걸리므로 축 상한 = 2×캡 — 배치 64 초판이 1×로 설계해 DYN 이
+    # 우연히 메꾸고 있었다(D-66, D-48 과 같은 '상쇄가 숨김' 부류).
+    N_DRIVEN = 2                                         # 후륜 2륜 (bom QTY 정합)
+    cap1 = calc.traction_torque_cap()["T_wheel"]         # N·mm — 휠 1개 상한
+    cap = cap1 * N_DRIVEN                                # 구동축 합계 상한
     r1 = GB_Z_GEAR / GB_Z_PINION
     ratio = r1 * r1
     T_out = cap                                          # 출력(구동축) 단
     T_mid = cap / r1                                     # 중간축 단
-    T_in = cap / ratio                                   # 모터축 단 (퓨즈 기준)
+    T_in = cap / ratio                                   # 모터축 단 (리미터 기준)
     P_rated = GB_MOTOR_W
     w_rated = motor_rpm * 2 * math.pi / 60.0
     T_motor_rated = P_rated / w_rated * 1000.0           # N·mm — P = Tω
@@ -1187,6 +1199,21 @@ def gearbox(motor_rpm: float = GB_MOTOR_RPM,
     g_p1 = spur_gear(GB_M1, GB_Z_PINION, torque=T_in,
                      bore_d=motor_bore, dcut_depth=motor_dcut,
                      layer_h=layer_h)
+    # 모터 피니언 D컷 전달 용량 — hub_coupler 와 같은 지압 모델. Lewis 치폭
+    # 으로 모자라면 **D컷이 치폭을 지배**한다(치폭 ∝ 용량이라 키우면 된다).
+    def _dcut_cap(face):
+        r_ = motor_bore / 2.0
+        flat_h = r_ - motor_dcut
+        w_flat = 2.0 * math.sqrt(max(r_ ** 2 - flat_h ** 2, 0.0))
+        r_c = r_ - motor_dcut / 2.0
+        return data.CREEP["limit"] * r_c * w_flat * face
+    T_in_eff = T_in * calc.DYN_FACTOR
+    need = T_in_eff * calc.SIZING_SF_TARGET
+    if _dcut_cap(g_p1["dims"]["face_w"]) < need:
+        f_req = math.ceil(need / _dcut_cap(1.0) * 10) / 10
+        g_p1 = spur_gear(GB_M1, GB_Z_PINION, torque=T_in, face_w=f_req,
+                         bore_d=motor_bore, dcut_depth=motor_dcut,
+                         layer_h=layer_h)
     g_g1 = spur_gear(GB_M1, GB_Z_GEAR, torque=T_mid, bore_d=GB_UNIT_BORE,
                      layer_h=layer_h)
     g_p2 = spur_gear(GB_M2, GB_Z_PINION, torque=T_mid, bore_d=GB_UNIT_BORE,
@@ -1288,17 +1315,17 @@ def gearbox(motor_rpm: float = GB_MOTOR_RPM,
     tests.append(item("케이스 볼트 지압 (M5×4)", sig_case, sig_allow,
                       f"{F_shaft:.0f}/4 ÷ (5×{t_plate:g})", sizing=False))
 
-    # 모터 D컷 퓨즈 — 정상 최대(캡 역산)는 상한 안, 잼 시 먼저 미끄러진다
-    dcut_row = next((t for t in g_p1["check"]["tests"] if "D컷" in t["name"]),
-                    None)
-    fuse_ok = dcut_row["pass"] if dcut_row else True
-    tests.append({"name": "모터 D컷 = 기계 퓨즈 (정상 최대에서 통과)",
-                  "value": round(T_in * calc.DYN_FACTOR / 1000, 2),
-                  "limit": 2.3, "pass": fuse_ok,
-                  "state": "ok" if fuse_ok else "bad", "sf": 0.0,
-                  "sizing": False,
-                  "desc": "잼(비정상)에선 여기가 먼저 미끄러져 상류 보호 — "
-                          "의도된 최약 링크. 스톨 토크는 공칭 미상 ⚠️"})
+    # 모터 D컷 — **실계산 지압 용량 대조**(초판은 pass 가 하드코딩된 공회전
+    # 검사였다, D-66). 정상 최대(축 슬립 상한 역산)에 SF 1.2 를 요구하고,
+    # 잼(비정상 록)에선 모터 스톨이 이걸 넘으며 미끄러진다 — 상류 보호 퓨즈.
+    T_dcap = _dcut_cap(g_p1["dims"]["face_w"])
+    tests.append(item("모터 D컷 지압 (전달 용량·리미터)",
+                      T_in_eff / 1000.0, T_dcap / 1000.0,
+                      f"수요 {T_in_eff / 1000:.2f} vs 용량 "
+                      f"{T_dcap / 1000:.2f} N·m (⌀{motor_bore:g} D컷 "
+                      f"{motor_dcut:g} × 치폭 {g_p1['dims']['face_w']:g}) — "
+                      f"잼 시 먼저 미끄러지는 의도된 최약 링크. 스톨 공칭 미상⚠️",
+                      higher_better=False))
 
     chk = {"pass": all(t["pass"] for t in tests), "tests": tests,
            "caveat": "PLA 기어 마모 수명 미검증(실사용 데이터 0) — 단발성 "

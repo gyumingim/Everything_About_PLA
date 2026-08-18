@@ -681,10 +681,11 @@ chk("바퀴 rpm = 모터/비율", d13["rpm_wheel"], 2750.0 / d13["ratio"], 0.05,
     "rpm", "정격 기준 ⚠️모터 공칭")
 chk("지면 속도 = πD·rpm/60", d13["v_ground"],
     math.pi * 0.2 * d13["rpm_wheel"] / 60.0, 5e-3, "m/s", "운동학 정의")
-# 토크 사슬 — 전 단 설계 기준이 트랙션 캡에서 나온다 (D-17)
-_cap13 = calc.traction_torque_cap()["T_wheel"]
-chk("출력단 설계 토크 = 트랙션 캡", d13["T_out_Nm"], _cap13 / 1000, 5e-3,
-    "N·m", "모터가 세도 바퀴가 먼저 미끄러진다 (저장값 2dp 반올림)")
+# 토크 사슬 — 전 단 설계 기준이 트랙션 캡에서 나온다 (D-17). 캡은 **휠 1개**
+# 기준이고 구동축엔 후륜 2륜이 걸린다 — ×2 를 빠뜨린 초판을 D-66 이 잡았다.
+_cap13 = calc.traction_torque_cap()["T_wheel"] * 2
+chk("출력단 설계 토크 = 축 합계 캡 (2륜)", d13["T_out_Nm"], _cap13 / 1000,
+    5e-3, "N·m", "모터가 세도 바퀴 둘이 먼저 미끄러진다 — D-66")
 chk("모터 정격 토크 = P/ω", d13["T_motor_rated_Nm"],
     250.0 / (2750 * 2 * math.pi / 60) , 1e-3, "N·m", "P = Tω 물리 정의")
 # 물림률 — 표준 중심거리에서 20° 물림률의 알려진 성질로 반증:
@@ -702,10 +703,18 @@ yes("전 검사 통과", c13["pass"],
 yes("치폭 단조: s2 피니언 > s1 피니언 (토크 3.3배)",
     d13["F_p2"] > d13["F_p1"],
     f"{d13['F_p1']:g} → {d13['F_p2']:g} — Lewis 가 토크를 반영한다")
-# D컷 퓨즈 — 정상 최대(캡 역산)는 PLA D컷 상한 안
-chk("모터단 토크 = 캡/총비", _cap13 / d13["ratio"] / 1000 * calc.DYN_FACTOR,
-    next(t["value"] for t in c13["tests"] if "퓨즈" in t["name"]), 5e-3,
-    "N·m", "잼 시 먼저 미끄러지는 의도된 최약 링크")
+# D컷 리미터 — 실계산 지압 용량 대조(초판은 pass 하드코딩 공회전, D-66).
+# 손계산: 용량 = 10 MPa × r_c × w_flat × 치폭 (hub_coupler 와 같은 모델)
+_dr13 = next(t for t in c13["tests"] if "D컷 지압" in t["name"])
+chk("D컷 수요 = 축캡/총비 × DYN", _dr13["value"],
+    _cap13 / d13["ratio"] / 1000 * calc.DYN_FACTOR, 5e-3, "N·m", "D-66")
+_r13 = 8.0 / 2
+_wf13 = 2 * math.sqrt(_r13 ** 2 - (_r13 - 1.0) ** 2)
+chk("D컷 용량 손계산", _dr13["limit"],
+    10.0 * (_r13 - 0.5) * _wf13 * d13["F_p1"] / 1000, 5e-3, "N·m",
+    "σ_allow·r_c·w_flat·F — 지압 모델")
+yes("D컷 용량이 수요를 SF≥1.2 로 이긴다",
+    _dr13["limit"] >= _dr13["value"] * 1.199, f"SF {_dr13['sf']:.2f}")
 yes("마모 미검증을 숨기지 않는다", "마모" in c13["caveat"], "정직한 천장")
 yes("모터 실물 확인 요구를 명시", any("실물" in b for b in s13["buy"]),
     "축 ⌀·D컷·장착은 가정")

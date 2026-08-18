@@ -40,7 +40,7 @@
 | `calc.VEH_WHEELBASE` | 800 | 근거없음 | `web/calc.py:37` | 차량 제원은 **이 프로젝트에서 확정된 적이 없다.** 아래 기본값은 HANDOFF §13-5 가 / 예시로 든 값이며 ⚠️근 |
 | `fea.DOF_PER_NODE` | 3 | 없음 | `web/fea.py:43` | *(주석 없음)* |
 | `parts.BEARING_FIT` | 0.15 | 근거없음 | `web/parts.py:406` | 시트 구멍 = 외경 + 이 값. ⚠️근거없음(클리어런스 끼움 관행) |
-| `parts.ISO_ROTOR_N` | 6 | 없음 | `web/parts.py:2740` | *(주석 없음)* |
+| `parts.ISO_ROTOR_N` | 6 | 없음 | `web/parts.py:2767` | *(주석 없음)* |
 | `tpu.NU` | 0.5 | 근거없음 | `web/tpu.py:29` | 포아송비 — 비압축 가정. ⚠️실제 0.46–0.48 (임의) |
 
 이 목록을 줄이는 방법은 두 가지뿐이다: **출처를 찾아 주석에 적거나**,
@@ -238,28 +238,28 @@
 | `parts.BEARINGS[6204.w]` | 14 | 규격 | 404 | 표준 딥그루브 볼베어링 (호칭: 내경 × 외경 × 폭) |
 | `parts.BEARING_FIT` | 0.15 | 근거없음 | 406 | 시트 구멍 = 외경 + 이 값. ⚠️근거없음(클리어런스 끼움 관행) |
 | `parts.E_D_MIN` 🔒 | 3 | 유도 | 62 | 하중방향 끝면거리 e/D 의 **하한**. `calc.LAYOUT_MIN` 이 ASTM D5961-13 §2.1 을 / |
-| `parts.E_STEEL` | 200000 | 미분류 | 1548 | 인쇄: 세 피스 전부 눕혀 한 번 압출(2.5D). 레그 하부 장부만 두께 방향 / **2단**(D-47 다층 합집합) |
-| `parts.GB_CD_EXTRA` | 0.3 | 미분류 | 1121 | 중심거리 가산 [mm]. 인벌류트는 중심거리가 늘어도 |
-| `parts.GB_FLANGE_BC` | 45 | 주의 | 1128 | 강재 플랜지 볼트원 ⚠️구매품 공칭(로봇용 표준) |
-| `parts.GB_FLANGE_PILOT` | 22 | 주의 | 1129 | 플랜지 파일럿 보어 ⚠️구매품 공칭 |
-| `parts.GB_M1` | 3 | 미분류 | 1120 | 단별 모듈 — Lewis(치폭 자동)가 유효성을 정한다 |
-| `parts.GB_M2` | 4 | 미분류 | 1120 | 단별 모듈 — Lewis(치폭 자동)가 유효성을 정한다 |
-| `parts.GB_MOTOR_BC` | 60 | 주의 | 1130 | 모터 장착 볼트원 ⚠️가정 — 실물 확인 필수 |
-| `parts.GB_MOTOR_PASS` | 25 | 주의 | 1131 | 모터 축 보스 통과 구멍 ⚠️가정 — 실물 확인 필수 |
-| `parts.GB_MOTOR_RPM` | 2750 | 주의 | 1125 | 물림이 성립(압력각·백래시만 변함 — 인벌류트 기하 / 성질). 값 자체는 FDM 외형 공차 여유 ⚠️근거: / 구멍  |
-| `parts.GB_MOTOR_W` | 250 | 주의 | 1126 | 물림이 성립(압력각·백래시만 변함 — 인벌류트 기하 / 성질). 값 자체는 FDM 외형 공차 여유 ⚠️근거: / 구멍  |
-| `parts.GB_UNIT_BORE` | 28 | 미분류 | 1127 | 6001 외경 — 전륜 휠 보어와 동일 계면(D-61) |
-| `parts.GB_WALL_MIN` | 6 | 미분류 | 1132 | 시트 바깥 살 최소 (KP_WALL_MIN 과 같은 관행 계열) |
-| `parts.GB_Z_GEAR` | 56 | 미분류 | 1119 | (56/17)² = 10.85:1 · m4 z56 팁 232 < 베드 256 |
-| `parts.GB_Z_PINION` | 17 | 미분류 | 1118 | · PLA 기어 마모 수명은 검사하지 못한다(실사용 데이터 0) — 단발성 / 사용(대회·시연 몇 시간)이 전제다. 그 |
-| `parts.ISO_ROTOR_BCD` | 44 | 규격 | 2738 | 브레이크 토크 상한 = 바퀴가 잠기는 토크 = μ_타이어·W·R_휠. / 그 이상은 어차피 못 쓴다 — 이걸 설계 토크 |
-| `parts.ISO_ROTOR_N` | 6 | 없음 | 2740 |  |
-| `parts.KP_POCKET_Z0` | 8 | 미분류 | 1553 | 판 가장자리 → 너트 포켓까지 깊이 |
-| `parts.KP_PRY` | 1.5 | 주의 | 1556 | 조인트 볼트 프라잉 계수 (VDI 2230 간이 — ⚠️근거얇음: |
-| `parts.KP_SLOT_EXTRA` | 6 | 미분류 | 1554 | 포켓 위 볼트 끝 여유 |
-| `parts.KP_TAB_CLEAR` | 0.25 | 미분류 | 1552 | 장부-슬롯 편측 유격 [mm] — INTERLOCK_CLEAR 계열 |
-| `parts.KP_TAB_LEN` | 24 | 미분류 | 1549 | mm — 장부 x 길이 |
-| `parts.KP_WALL_MIN` | 6 | 미분류 | 1555 | 슬롯 바깥벽 최소 두께 |
+| `parts.E_STEEL` | 200000 | 미분류 | 1575 | 인쇄: 세 피스 전부 눕혀 한 번 압출(2.5D). 레그 하부 장부만 두께 방향 / **2단**(D-47 다층 합집합) |
+| `parts.GB_CD_EXTRA` | 0.3 | 미분류 | 1128 | 중심거리 가산 [mm]. 인벌류트는 중심거리가 늘어도 |
+| `parts.GB_FLANGE_BC` | 45 | 주의 | 1135 | 강재 플랜지 볼트원 ⚠️구매품 공칭(로봇용 표준) |
+| `parts.GB_FLANGE_PILOT` | 22 | 주의 | 1136 | 플랜지 파일럿 보어 ⚠️구매품 공칭 |
+| `parts.GB_M1` | 3 | 미분류 | 1127 | 단별 모듈 — Lewis(치폭 자동)가 유효성을 정한다 |
+| `parts.GB_M2` | 4 | 미분류 | 1127 | 단별 모듈 — Lewis(치폭 자동)가 유효성을 정한다 |
+| `parts.GB_MOTOR_BC` | 60 | 주의 | 1137 | 모터 장착 볼트원 ⚠️가정 — 실물 확인 필수 |
+| `parts.GB_MOTOR_PASS` | 25 | 주의 | 1138 | 모터 축 보스 통과 구멍 ⚠️가정 — 실물 확인 필수 |
+| `parts.GB_MOTOR_RPM` | 2750 | 주의 | 1132 | 물림이 성립(압력각·백래시만 변함 — 인벌류트 기하 / 성질). 값 자체는 FDM 외형 공차 여유 ⚠️근거: / 구멍  |
+| `parts.GB_MOTOR_W` | 250 | 주의 | 1133 | 물림이 성립(압력각·백래시만 변함 — 인벌류트 기하 / 성질). 값 자체는 FDM 외형 공차 여유 ⚠️근거: / 구멍  |
+| `parts.GB_UNIT_BORE` | 28 | 미분류 | 1134 | 6001 외경 — 전륜 휠 보어와 동일 계면(D-61) |
+| `parts.GB_WALL_MIN` | 6 | 미분류 | 1139 | 시트 바깥 살 최소 (KP_WALL_MIN 과 같은 관행 계열) |
+| `parts.GB_Z_GEAR` | 56 | 미분류 | 1126 | (56/17)² = 10.85:1 · m4 z56 팁 232 < 베드 256 |
+| `parts.GB_Z_PINION` | 17 | 미분류 | 1125 | · PLA 기어 마모 수명은 검사하지 못한다(실사용 데이터 0) — 단발성 / 사용(대회·시연 몇 시간)이 전제다. 그 |
+| `parts.ISO_ROTOR_BCD` | 44 | 규격 | 2765 | 브레이크 토크 상한 = 바퀴가 잠기는 토크 = μ_타이어·W·R_휠. / 그 이상은 어차피 못 쓴다 — 이걸 설계 토크 |
+| `parts.ISO_ROTOR_N` | 6 | 없음 | 2767 |  |
+| `parts.KP_POCKET_Z0` | 8 | 미분류 | 1580 | 판 가장자리 → 너트 포켓까지 깊이 |
+| `parts.KP_PRY` | 1.5 | 주의 | 1583 | 조인트 볼트 프라잉 계수 (VDI 2230 간이 — ⚠️근거얇음: |
+| `parts.KP_SLOT_EXTRA` | 6 | 미분류 | 1581 | 포켓 위 볼트 끝 여유 |
+| `parts.KP_TAB_CLEAR` | 0.25 | 미분류 | 1579 | 장부-슬롯 편측 유격 [mm] — INTERLOCK_CLEAR 계열 |
+| `parts.KP_TAB_LEN` | 24 | 미분류 | 1576 | mm — 장부 x 길이 |
+| `parts.KP_WALL_MIN` | 6 | 미분류 | 1582 | 슬롯 바깥벽 최소 두께 |
 | `parts.NEMA[NEMA17.n]` | 4 | 규격 | 665 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
 | `parts.NEMA[NEMA17.pilot]` | 22 | 규격 | 665 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
 | `parts.NEMA[NEMA17.square]` | 31 | 규격 | 665 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
@@ -269,9 +269,9 @@
 | `parts.NEMA[NEMA34.n]` | 4 | 규격 | 667 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
 | `parts.NEMA[NEMA34.pilot]` | 73 | 규격 | 667 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
 | `parts.NEMA[NEMA34.square]` | 69.6 | 규격 | 667 | NEMA 표준 마운트 패턴 (정사각 볼트 배치, 대변 s / 파일럿 ⌀ / 볼트) |
-| `parts.PLA_CP` | 1800 | 미분류 | 2743 | 정지 에너지 검토용 / J/(kg·K) — PLA 비열(문헌 통상값 1200–2100의 중간) |
+| `parts.PLA_CP` | 1800 | 미분류 | 2770 | 정지 에너지 검토용 / J/(kg·K) — PLA 비열(문헌 통상값 1200–2100의 중간) |
 | `parts.PRESSURE_ANGLE` | 20 | 규격 | 883 | 인벌류트:  P(t) = r_b · (cos t + t·sin t,  sin t − t·cos t) / 반각:      |
-| `parts.WASHER_FENDER_OD` | 25 | 규격 | 2495 | 펜더와셔 외경 [mm] — M6 좌면이 모자랄 때의 처방(D-31). 구 너클 킹핀이 썼고, / 새 너클은 M12 표준 |
+| `parts.WASHER_FENDER_OD` | 25 | 규격 | 2522 | 펜더와셔 외경 [mm] — M6 좌면이 모자랄 때의 처방(D-31). 구 너클 킹핀이 썼고, / 새 너클은 M12 표준 |
 
 ### `web/tpu.py` (19개)
 
@@ -358,8 +358,8 @@
 | `fea.KT_GATE_COARSE` | 2행 | `web/fea.py:886` |
 | `fea.KT_GATE_MESH` | 2행 | `web/fea.py:885` |
 | `fea.KT_MESH_SERIES` | 3행 | `web/fea.py:900` |
-| `parts.KP_BOLT_X` | 2행 | `web/parts.py:1551` |
-| `parts.KP_TAB_X` | 2행 | `web/parts.py:1550` |
+| `parts.KP_BOLT_X` | 2행 | `web/parts.py:1578` |
+| `parts.KP_TAB_X` | 2행 | `web/parts.py:1577` |
 | `tpu.H_CONV` | 3행 | `web/tpu.py:49` |
 | `tpu.K_FDM` | 2행 | `web/tpu.py:40` |
 | `tpu.SIGMA_ANCHORS` | 4행 | `web/tpu.py:26` |

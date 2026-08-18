@@ -41,9 +41,9 @@ FDM 이 구멍을 작게 뽑는 것을 미리 상쇄한 값이다 — **드릴�
 | handlebar_hub | 축이 Z 방향이 되게 눕혀 출력 — 볼트축 ⊥ 층, 오버행 0 | 61 g · 0.8 h ×1 |
 | disc_adapter | 눕혀 출력. 볼트축 ⊥ 층. ⚠️ 로터 발열이 어댑터로 전도된다 — 아래 brake_energy 참조 | 84 g · 1.2 h ×2 |
 | gearbox | 전 피스 눕혀 출력(2.5D). 기어유닛은 대기어 면이 베드 — 위층 피니언이 안쪽으로 좁아져 서포트 0. 기어 이빨에 그리스 도포 후 조립 | 0 g · 0.0 h ×1 |
-| gearbox_pinion | gearbox 절 참조(피스 공통) | 27 g · 0.4 h ×1 |
-| gearbox_unit | gearbox 절 참조(피스 공통) | 293 g · 3.9 h ×1 |
-| gearbox_outgear | gearbox 절 참조(피스 공통) | 730 g · 9.8 h ×1 |
+| gearbox_pinion | gearbox 절 참조(피스 공통) | 68 g · 0.9 h ×1 |
+| gearbox_unit | gearbox 절 참조(피스 공통) | 585 g · 7.8 h ×1 |
+| gearbox_outgear | gearbox 절 참조(피스 공통) | 1454 g · 19.4 h ×1 |
 | gearbox_plate_motor | gearbox 절 참조(피스 공통) | 596 g · 8.0 h ×1 |
 | gearbox_plate_far | gearbox 절 참조(피스 공통) | 605 g · 8.1 h ×1 |
 | steering_knuckle | 세 피스 전부 눕혀 출력(2.5D). 레그는 **하부 장부 단차면이 베드**에 닿는 방향 — 그래야 서포트 0. 볼트축 전부 층에 수직 | 0 g · 0.0 h ×2 |

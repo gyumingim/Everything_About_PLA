@@ -30,7 +30,7 @@
  "suite:test_parts§13. PLA 기어박스 — 2단 고정 감속기 (2026-08-18, 사용자 확정)": {
   "desc": "13. PLA 기어박스 — 2단 고정 감속기 (2026-08-18, 사용자 확정)",
   "failed": 0,
-  "passed": 21,
+  "passed": 23,
   "result": "PASS",
   "script": "web/test_parts.py"
  },

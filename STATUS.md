@@ -13,9 +13,9 @@
 |---|---|---|
 | `web/test_calc.py` | **<!-- pdg:fact tests.calc -->396<!-- /pdg -->** | 계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트) |
 | `web/test_wheel.py` | **<!-- pdg:fact tests.wheel -->355<!-- /pdg -->** | 메시·판·변환·휠 생성기 |
-| `web/test_parts.py` | **<!-- pdg:fact tests.parts -->321<!-- /pdg -->** | 부품 8종 · TPU 트레드 |
+| `web/test_parts.py` | **<!-- pdg:fact tests.parts -->323<!-- /pdg -->** | 부품 8종 · TPU 트레드 |
 | `web/test_fea.py` | **<!-- pdg:fact tests.fea -->136<!-- /pdg -->** | 2D 프레임·CST 해석기 — **해석해(닫힌 해) 대조 + 너클 실기하 양솔버 교차대조** |
-| **합계** | **<!-- pdg:fact tests.total -->1208<!-- /pdg -->** | 전부 손계산·문헌표값·해석해·독립 STL 파서와 대조 |
+| **합계** | **<!-- pdg:fact tests.total -->1210<!-- /pdg -->** | 전부 손계산·문헌표값·해석해·독립 STL 파서와 대조 |
 
 | 설계 헌법값 | 값 | 진실원천 |
 |---|---|---|

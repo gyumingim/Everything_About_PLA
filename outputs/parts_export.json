@@ -392,12 +392,12 @@
     "declared": [
      56.683857930069955,
      56.90868181477435,
-     11.3
+     28.2
     ],
     "measured": [
      56.683,
      56.908,
-     11.3
+     28.2
     ],
     "ok": true,
     "tol": 0.1,
@@ -407,7 +407,7 @@
    "bed_note": "그대로",
    "file": "out/gearbox_pinion.stl",
    "header_count_ok": true,
-   "hours": 0.3940049824184802,
+   "hours": 0.9334165729523193,
    "key": "gearbox_pinion",
    "label": "기어박스 모터 피니언 (D컷 퓨즈)",
    "manifold_detail": {
@@ -416,19 +416,19 @@
     "pinched_vertices": 0,
     "winding": 0
    },
-   "mass_g": 27.048642457470407,
+   "mass_g": 67.50192257187378,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
     56.68,
     56.91,
-    11.3
+    28.2
    ],
    "spec": {},
    "structural_pass": true,
    "triangles": 6608,
-   "volume_mm3": 21813.421336669682,
+   "volume_mm3": 54437.03433215627,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "2단 10.9:1 · m3/m4 z17:56 · 바퀴 253 rpm (2.6 m/s) · 토크 기준 = 트랙션 캡(D-17)"
@@ -438,12 +438,12 @@
     "declared": [
      174.0,
      174.0,
-     29.099999999999998
+     58.1
     ],
     "measured": [
      174.0,
      174.0,
-     29.1
+     58.1
     ],
     "ok": true,
     "tol": 0.1,
@@ -453,7 +453,7 @@
    "bed_note": "그대로",
    "file": "out/gearbox_unit.stl",
    "header_count_ok": true,
-   "hours": 3.9336289122528525,
+   "hours": 7.829150503260867,
    "key": "gearbox_unit",
    "label": "기어박스 중간 기어유닛 (2단 압출)",
    "manifold_detail": {
@@ -462,19 +462,19 @@
     "pinched_vertices": 0,
     "winding": 0
    },
-   "mass_g": 292.50344700018513,
+   "mass_g": 584.6488678221493,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
     174.0,
     174.0,
-    29.1
+    58.1
    ],
    "spec": {},
    "structural_pass": true,
    "triangles": 35872,
-   "volume_mm3": 235889.87661305253,
+   "volume_mm3": 471491.02243721724,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "2단 10.9:1 · m3/m4 z17:56 · 바퀴 253 rpm (2.6 m/s) · 토크 기준 = 트랙션 캡(D-17)"
@@ -484,12 +484,12 @@
     "declared": [
      232.0,
      232.0,
-     15.2
+     30.3
     ],
     "measured": [
      232.0,
      232.0,
-     15.2
+     30.3
     ],
     "ok": true,
     "tol": 0.1,
@@ -499,7 +499,7 @@
    "bed_note": "그대로",
    "file": "out/gearbox_outgear.stl",
    "header_count_ok": true,
-   "hours": 9.76069134192264,
+   "hours": 19.424053329211933,
    "key": "gearbox_outgear",
    "label": "기어박스 출력 대기어 (플랜지 결합)",
    "manifold_detail": {
@@ -508,19 +508,19 @@
     "pinched_vertices": 0,
     "winding": 0
    },
-   "mass_g": 729.505159325757,
+   "mass_g": 1454.210924234915,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
     232.0,
     232.0,
-    15.2
+    30.3
    ],
    "spec": {},
    "structural_pass": true,
    "triangles": 22720,
-   "volume_mm3": 588310.6123594814,
+   "volume_mm3": 1172750.7453507378,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "2단 10.9:1 · m3/m4 z17:56 · 바퀴 253 rpm (2.6 m/s) · 토크 기준 = 트랙션 캡(D-17)"
