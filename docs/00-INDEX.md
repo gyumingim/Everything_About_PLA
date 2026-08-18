@@ -20,6 +20,7 @@
 | [07-dataset.md](07-dataset.md) | 계산기 데이터셋 기준 문서 (web/data.py 의 원본) |
 | **[08-design-guide.md](08-design-guide.md)** | **FDM 제품설계 가이드 330건 · 출처 115개.** ⚠️ 반대심문 미완 |
 | **[09-gap-closure-2026-08.md](09-gap-closure-2026-08.md)** | **2026-08-15 공백 재조사.** TPU 마찰 실측 확보(기존 μ 0.5 폐기) · 크리프 Findley/Burgers **문헌 부재 확정** · HDT 50.3 °C 출처 추적 · tan δ 앵커 |
+| **[10-gear-tribology.md](10-gear-tribology.md)** | **2026-08-18 기어박스 공백 조사.** FDM PLA 기어 마모 실측(조건부 충분 A급 — 치 100% 인필·선하중 ≤10 N/mm·저속) · 윤활 반전(석유계 그리스가 PLA 피로수명 −76% — 실리콘/PAO만 허용) · 백래시(진행 중) |
 | [99-sources.md](99-sources.md) | 출처 대장 (URL / OA여부 / 신뢰등급 / 접근 실패 기록) |
 
 > ⚠️ **1차 조사(01–05)의 일부 결론이 2차 조사(06)에서 수정되었다.**
