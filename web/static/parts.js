@@ -56,6 +56,16 @@ const FORMS = {
       { key: "piece", label: "STL 피스 (leg×2·crown·heel)", select: ["leg", "crown", "heel"], value: "leg" },
     ],
   },
+  gearbox: {
+    /* 2단 고정 감속기(배치 64). 기어는 z17:z56 ×2 = 10.85:1 고정 — 모듈·잇수는
+       베드·언더컷 제약의 유일 조합대라 폼에 노출하지 않는다. */
+    label: "PLA 기어박스", fields: [
+      { key: "motor_rpm", label: "모터 정격 회전수", unit: "rpm", value: 2750, step: 50 },
+      { key: "motor_bore", label: "모터축 지름(실물 확인)", unit: "mm", value: 8, step: 0.5 },
+      { key: "motor_dcut", label: "모터축 D컷 깊이", unit: "mm", value: 1, step: 0.25 },
+      { key: "piece", label: "STL 피스", select: ["unit", "pinion", "outgear", "plate_motor", "plate_far"], value: "unit" },
+    ],
+  },
   steering_arm: {
     label: "스티어링 암", fields: [
       { key: "load", label: "휠 수직하중", unit: "N", value: 245.25, step: 10 },

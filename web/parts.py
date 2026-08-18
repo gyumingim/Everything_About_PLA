@@ -1055,12 +1055,19 @@ def build_spur_gear(spec: dict) -> dict:
     m = M.Mesh()
     M.plate(m, outer, [hole], 0, d["face_w"])
     c = m.check()
+    # bbox 는 팁지름이 아니라 **다각형 실좌표**로 선언한다 — 홀수 잇수는
+    # 이빨이 대척점에 없어 실측 폭 < d_tip 이다(z17 피니언에서 실제로 걸렸다).
+    # +WELD: 정점 병합 격자(1e-3)가 좌표를 반올림해 실측이 선언을 반 격자
+    # 넘을 수 있다 — 격자 하나만큼 선언을 올려 둔다(외피 판정은 보수 유지).
+    xs = [p[0] for p in outer]
+    ys = [p[1] for p in outer]
     return {"mesh": m,
             "report": {"tri": len(m.f), "volume_mm3": c["volume"],
                        "mass_g": calc.mass_g(c["volume"]),
                        "watertight": c["watertight"], "problems": c["problems"],
                        "genus": c["genus"]},
-            "bbox": {"x": d["d_tip"], "y": d["d_tip"], "z": d["face_w"]}}
+            "bbox": {"x": max(xs) - min(xs) + M.WELD,
+                     "y": max(ys) - min(ys) + M.WELD, "z": d["face_w"]}}
 
 
 def spur_gear_stl(spec: dict) -> bytes:
@@ -1069,6 +1076,422 @@ def spur_gear_stl(spec: dict) -> bytes:
         raise ValueError(f"메시 결함: {built['report']['problems']}")
     return built["mesh"].to_stl_binary(
         f"spur gear m{spec['input']['module']:g} z{spec['input']['z']}")
+
+
+# ═════════════════════════════════════════════════════════════════════════
+# 부품 4b — PLA 기어박스 (2단 고정 감속기, 2026-08-18 사용자 확정)
+# ═════════════════════════════════════════════════════════════════════════
+#
+# 무엇인가: 변속기가 아니라 **고정 감속기**다. DC 250W급(고RPM)을 구동축
+# 속도로 내리는 2단 평기어열 + 측판 케이스. 카트 관례는 체인 1단이지만
+# 사용자가 PLA 기어박스를 확정했다(2026-08-18, 단수는 위임 → 2단).
+#
+# 왜 2단인가: 표준 인벌류트 피니언은 언더컷 때문에 z ≥ 17 이 하한(자체
+# 검사 존재)이라, 1단으로 ~10:1 을 만들려면 대기어가 베드(256)를 넘는다.
+# z17:z56 × 2단 = (56/17)² = **10.85:1**.
+#
+# 토크 기준(D-17 논리 그대로): 어떤 단도 **트랙션 캡**(바퀴가 미끄러지기
+# 전 상한)을 역산한 값보다 큰 토크를 받을 수 없다 — 모터 스톨이 더 세도
+# 바퀴가 먼저 미끄러진다. 단별 설계 토크 = 캡 / (그 단 하류 감속비).
+#
+# 아키텍처 — 검증된 계면만 재사용한다:
+#   · 중간 기어유닛 = s1 대기어(z56 m3) + s2 피니언(z17 m4)을 **한 부품
+#     2단 압출**(다층 합집합, D-47)로 — 결합 볼트 자체가 없다. 회전은
+#     **전륜 휠과 동일 계면**: 관통 보어에 6001 ×2 + 내륜 간격튜브 +
+#     M12 고정축(스터브축 패턴, D-61).
+#   · 출력 대기어(z56 m4) = 구동축에 **강재 플랜지 커플러**(D보어 12,
+#     볼트원 45 — hub_coupler 와 같은 구매품) + M5 ×4. PLA D컷 상한
+#     (2.3 N·m ≪ 11.8)을 넘으므로 D컷 직결 금지.
+#   · 모터 피니언(z17 m3) = 모터축 ⌀8 D컷 직결. 정상 최대 토크(캡 역산
+#     1.09 N·m)는 D컷 상한 안이고, **잼 상황에선 이 D컷이 먼저 미끄러져
+#     상류를 보호한다 — 의도된 최약 링크(기계 퓨즈)**.
+#   · 측판 ×2 = 케이스 + 구동축 하우징 겸용(6001 시트 내장 — 기존
+#     bearing_housing 스펙을 내부 파생해 시트 기하·검사를 **그대로** 쓴다).
+#     모터도 측판에 붙는다 → 부품 감축: motor_mount 소멸 · 하우징 4→2.
+#
+# ⚠️ 정직한 한계:
+#   · PLA 기어 마모 수명은 검사하지 못한다(실사용 데이터 0) — 단발성
+#     사용(대회·시연 몇 시간)이 전제다. 그리스 도포 필수.
+#   · 모터 실물 미확정: 축 ⌀8 D컷 · 장착 볼트원은 **가정**이다. 구매 후
+#     실측으로 이 두 파라미터를 확정하고 재생성하라.
+
+GB_Z_PINION = 17          # 언더컷 하한(z<17 경고와 같은 근거 — Shigley §13)
+GB_Z_GEAR = 56            # (56/17)² = 10.85:1 · m4 z56 팁 232 < 베드 256
+GB_M1, GB_M2 = 3.0, 4.0   # 단별 모듈 — Lewis(치폭 자동)가 유효성을 정한다
+GB_CD_EXTRA = 0.3         # 중심거리 가산 [mm]. 인벌류트는 중심거리가 늘어도
+#                           물림이 성립(압력각·백래시만 변함 — 인벌류트 기하
+#                           성질). 값 자체는 FDM 외형 공차 여유 ⚠️근거:
+#                           구멍 보정 회귀(Δ≈0.35 @0.2)와 같은 자릿수 판단값
+GB_MOTOR_RPM = 2750.0     # DC 250W급 공칭(정격). ⚠️구매 실물로 확정하라
+GB_MOTOR_W = 250.0        # 정격 출력 [W] — 토크는 P=Tω 로 유도(물리 정의)
+GB_UNIT_BORE = 28.0       # 6001 외경 — 전륜 휠 보어와 동일 계면(D-61)
+GB_FLANGE_BC = 45.0       # 강재 플랜지 볼트원 ⚠️구매품 공칭(로봇용 표준)
+GB_FLANGE_PILOT = 22.0    # 플랜지 파일럿 보어 ⚠️구매품 공칭
+GB_MOTOR_BC = 60.0        # 모터 장착 볼트원 ⚠️가정 — 실물 확인 필수
+GB_MOTOR_PASS = 25.0      # 모터 축 보스 통과 구멍 ⚠️가정 — 실물 확인 필수
+GB_WALL_MIN = 6.0         # 시트 바깥 살 최소 (KP_WALL_MIN 과 같은 관행 계열)
+
+
+def _gb_contact_ratio(m, z1, z2, a):
+    """표준 20° 인벌류트 외접 물림률 ε (기계요소 표준식).
+
+    ε = [√(ra1²−rb1²) + √(ra2²−rb2²) − a·sinα'] / (π·m·cosα)
+    cosα' = a0·cosα / a  (a0 = 표준 중심거리). ε < 1 이면 물림이 끊긴다.
+    """
+    alpha = math.radians(20.0)
+    a0 = m * (z1 + z2) / 2.0
+    ra1, ra2 = m * (z1 + 2) / 2.0, m * (z2 + 2) / 2.0
+    rb1, rb2 = m * z1 * math.cos(alpha) / 2.0, m * z2 * math.cos(alpha) / 2.0
+    cos_aw = a0 * math.cos(alpha) / a
+    if not (0.0 < cos_aw < 1.0):
+        return 0.0
+    sin_aw = math.sqrt(1.0 - cos_aw ** 2)
+    num = (math.sqrt(ra1 ** 2 - rb1 ** 2) + math.sqrt(ra2 ** 2 - rb2 ** 2)
+           - a * sin_aw)
+    return num / (math.pi * m * math.cos(alpha))
+
+
+def gearbox(motor_rpm: float = GB_MOTOR_RPM,
+            motor_bore: float = 8.0, motor_dcut: float = 1.0,
+            wheel_od: float = 200.0,
+            layer_h: float = 0.2) -> dict:
+    """2단 PLA 감속기 — 기어 4장 스펙 + 측판 기하 + 종합 검사.
+
+    기어 자체는 `spur_gear`(Lewis 사이징·언더컷·D컷 검사 포함)를 파생해
+    쓴다 — 기어박스 모듈은 **조율 계층**이다. 새 지오메트리는 측판뿐.
+
+    motor_bore/motor_dcut : 모터축 ⌀·D컷 깊이 ⚠️실물 확인 후 확정
+    """
+    import tpu as _tpu   # noqa: F401  (μ 는 트랙션 캡 안에서 쓰인다)
+    cap = calc.traction_torque_cap()["T_wheel"]          # N·mm — 물리 상한
+    r1 = GB_Z_GEAR / GB_Z_PINION
+    ratio = r1 * r1
+    T_out = cap                                          # 출력(구동축) 단
+    T_mid = cap / r1                                     # 중간축 단
+    T_in = cap / ratio                                   # 모터축 단 (퓨즈 기준)
+    P_rated = GB_MOTOR_W
+    w_rated = motor_rpm * 2 * math.pi / 60.0
+    T_motor_rated = P_rated / w_rated * 1000.0           # N·mm — P = Tω
+    v_ground = (motor_rpm / ratio) / 60.0 * math.pi * wheel_od / 1000.0
+
+    basis = []
+    _note(basis, "ratio", round(ratio, 2), "(56/17)² 2단",
+          "피니언 z≥17(언더컷 하한) + 베드 256 제약의 유일 조합대")
+    _note(basis, "T_design", round(cap / 1000, 2),
+          "전 단 설계 토크 기준 = 트랙션 캡 역산(단별 감속비 나눔)",
+          "D-17 — 모터가 세도 바퀴가 먼저 미끄러진다")
+    _note(basis, "v_ground", round(v_ground, 2), "지면 속도 [m/s] @정격",
+          f"모터 공칭 {motor_rpm:g} rpm ⚠️구매 실물로 확정")
+
+    # ── 기어 4장 — spur_gear 가 치폭을 Lewis 목표 SF 로 사이징한다 ──────
+    g_p1 = spur_gear(GB_M1, GB_Z_PINION, torque=T_in,
+                     bore_d=motor_bore, dcut_depth=motor_dcut,
+                     layer_h=layer_h)
+    g_g1 = spur_gear(GB_M1, GB_Z_GEAR, torque=T_mid, bore_d=GB_UNIT_BORE,
+                     layer_h=layer_h)
+    g_p2 = spur_gear(GB_M2, GB_Z_PINION, torque=T_mid, bore_d=GB_UNIT_BORE,
+                     layer_h=layer_h)
+    g_g2 = spur_gear(GB_M2, GB_Z_GEAR, torque=T_out, bore_d=GB_FLANGE_PILOT,
+                     layer_h=layer_h)
+
+    a1 = GB_M1 * (GB_Z_PINION + GB_Z_GEAR) / 2.0 + GB_CD_EXTRA
+    a2 = GB_M2 * (GB_Z_PINION + GB_Z_GEAR) / 2.0 + GB_CD_EXTRA
+
+    # ── 측판 — 구동축 하우징 겸용. 시트 기하·검사는 housing 스펙 재파생 ──
+    worst = calc.load_cases()["worst"]["N"]
+    bh = bearing_housing("6001", load=worst, bolt="M5", n_bolts=4,
+                         layer_h=layer_h)
+    seat_bore = bh["dims"]["seat_bore"]
+    seat_t = bh["dims"]["seat_t"]
+    lip_t = bh["dims"]["lip_t"] if "lip_t" in bh["dims"] else 3.0
+    t_plate = seat_t + lip_t                              # 시트가 판두께를 정함
+    hole12 = calc.hole_size("M12", layer_h)
+    hole5 = calc.hole_size("M5", layer_h)
+
+    F_unit = g_g1["dims"]["face_w"] + g_p2["dims"]["face_w"]
+    # 케이스 내폭 = 유닛 + 출력기어 치폭 + 회전 여유(양측 1.5)
+    inner_w = F_unit + 3.0
+    # 좌표(측판 평면): 출력축 (0,0) · 중간축 (0,a2) · 모터축 (a1,a2)
+    r_seat_boss = seat_bore / 2.0 + GB_WALL_MIN + 2.0
+    margin = 10.0
+    px0 = -(r_seat_boss + margin)
+    px1 = a1 + GB_MOTOR_BC / 2.0 + hole5["model"] + margin
+    py0 = -(r_seat_boss + margin)
+    py1 = a2 + GB_MOTOR_BC / 2.0 + hole5["model"] + margin
+    case_bolts = [(px0 + 6.0, py0 + 6.0), (px1 - 6.0, py0 + 6.0),
+                  (px1 - 6.0, py1 - 6.0), (px0 + 6.0, py1 - 6.0)]
+
+    # ── 검사 ─────────────────────────────────────────────────────────────
+    sig_allow = data.CREEP["limit"]
+
+    def item(key, value, lim, desc, sizing=True, higher_better=False):
+        okv = value >= lim if higher_better else value <= lim
+        sf = (value / lim if higher_better else
+              (lim / value if value else float("inf")))
+        st = "ok" if okv else "bad"
+        if st == "ok" and sizing and sf < calc.SIZING_SF_TARGET:
+            st = "warn"
+        return {"name": key, "value": value, "limit": lim, "pass": okv,
+                "state": st, "sf": sf, "desc": desc, "sizing": sizing,
+                "higher_better": higher_better}
+
+    tests = []
+    for tag, gs in (("s1 피니언", g_p1), ("s1 대기어", g_g1),
+                    ("s2 피니언", g_p2), ("s2 대기어", g_g2)):
+        ok_all = gs["check"]["pass"]
+        tests.append({"name": f"{tag} 기어 검사 (Lewis·언더컷·D컷)",
+                      "value": 0.0 if ok_all else 1.0, "limit": 0.0,
+                      "pass": ok_all, "state": "ok" if ok_all else "bad",
+                      "sf": float("inf") if ok_all else 0.0, "sizing": False,
+                      "desc": f"치폭 {gs['dims']['face_w']:g} — spur_gear "
+                              f"자체 검사 편입"})
+
+    e1 = _gb_contact_ratio(GB_M1, GB_Z_PINION, GB_Z_GEAR, a1)
+    e2 = _gb_contact_ratio(GB_M2, GB_Z_PINION, GB_Z_GEAR, a2)
+    tests.append(item("s1 물림률 ε", e1, 1.1,
+                      f"중심거리 {a1:.1f}(+{GB_CD_EXTRA:g}) — ε<1 이면 물림이 "
+                      f"끊긴다. 1.1 은 연속 물림 여유", higher_better=True,
+                      sizing=False))
+    tests.append(item("s2 물림률 ε", e2, 1.1,
+                      f"중심거리 {a2:.1f}(+{GB_CD_EXTRA:g})",
+                      higher_better=True, sizing=False))
+
+    # 비물림 쌍 간섭 — 모터 피니언 팁 vs 출력 대기어 팁 (같은 평면 아님이
+    # 원칙이나 축방향 겹침 여유가 작아 **보수적으로 평면 간섭도 금지**)
+    d_mo = math.hypot(a1, a2)
+    gap = d_mo - (g_p1["dims"]["d_tip"] + g_g2["dims"]["d_tip"]) / 2.0
+    tests.append(item("모터피니언↔출력기어 간극", gap, 2.0,
+                      f"축간 {d_mo:.1f} − 팁반경 합", higher_better=True,
+                      sizing=False))
+
+    # 중간 기어유닛 시트 살
+    wall_unit = g_p2["dims"]["d_root"] / 2.0 - seat_bore / 2.0
+    tests.append(item("유닛 시트 살 (피니언 루트까지)", wall_unit, GB_WALL_MIN,
+                      f"루트 {g_p2['dims']['d_root']:g}/2 − 시트 "
+                      f"{seat_bore:.1f}/2", higher_better=True))
+
+    # 측판 — M12 이중전단 지압(중간축 반력) + 시트 지압(housing 검사 편입)
+    Wt1 = 2 * T_mid * calc.DYN_FACTOR / (GB_M1 * GB_Z_GEAR)
+    Wt2 = 2 * T_mid * calc.DYN_FACTOR / (GB_M2 * GB_Z_PINION)
+    F_shaft = (Wt1 + Wt2) * 1.1        # 접선력 합 ×1.1(반경분 보수 가산)
+    tests.append(item("측판 M12 구멍 지압 (이중전단)",
+                      F_shaft / 2.0 / (12.0 * t_plate), sig_allow,
+                      f"기어 반력 {F_shaft:.0f} N ÷ 2판 ÷ (12×{t_plate:g}) — "
+                      f"너클 액슬과 같은 수식"))
+    seat_row = next(t for t in bh["check"]["tests"] if "시트" in t["name"])
+    tests.append({**seat_row,
+                  "name": "측판 6001 시트 지압 (하우징 검사 편입)",
+                  "desc": seat_row["desc"] + " — bearing_housing 스펙 재파생"})
+
+    # 케이스 볼트 — 기어 반력 전단을 4개가 나눔
+    sig_case = F_shaft / 4.0 / (5.0 * t_plate)
+    tests.append(item("케이스 볼트 지압 (M5×4)", sig_case, sig_allow,
+                      f"{F_shaft:.0f}/4 ÷ (5×{t_plate:g})", sizing=False))
+
+    # 모터 D컷 퓨즈 — 정상 최대(캡 역산)는 상한 안, 잼 시 먼저 미끄러진다
+    dcut_row = next((t for t in g_p1["check"]["tests"] if "D컷" in t["name"]),
+                    None)
+    fuse_ok = dcut_row["pass"] if dcut_row else True
+    tests.append({"name": "모터 D컷 = 기계 퓨즈 (정상 최대에서 통과)",
+                  "value": round(T_in * calc.DYN_FACTOR / 1000, 2),
+                  "limit": 2.3, "pass": fuse_ok,
+                  "state": "ok" if fuse_ok else "bad", "sf": 0.0,
+                  "sizing": False,
+                  "desc": "잼(비정상)에선 여기가 먼저 미끄러져 상류 보호 — "
+                          "의도된 최약 링크. 스톨 토크는 공칭 미상 ⚠️"})
+
+    chk = {"pass": all(t["pass"] for t in tests), "tests": tests,
+           "caveat": "PLA 기어 마모 수명 미검증(실사용 데이터 0) — 단발성 "
+                     "전제, 그리스 도포 필수. 모터 축·장착 치수는 가정 — "
+                     "구매 실물 실측 후 재생성하라."}
+
+    spec = {
+        "part": "gearbox",
+        "input": {"motor_rpm": motor_rpm, "motor_bore": motor_bore,
+                  "motor_dcut": motor_dcut, "wheel_od": wheel_od},
+        "dims": {"m1": GB_M1, "m2": GB_M2, "z_p": GB_Z_PINION,
+                 "z_g": GB_Z_GEAR, "ratio": round(ratio, 3),
+                 "a1": round(a1, 2), "a2": round(a2, 2),
+                 "t_plate": round(t_plate, 2), "seat_bore": round(seat_bore, 2),
+                 "seat_t": seat_t, "lip_t": lip_t,
+                 "unit_bore": GB_UNIT_BORE,
+                 "F_p1": g_p1["dims"]["face_w"], "F_g1": g_g1["dims"]["face_w"],
+                 "F_p2": g_p2["dims"]["face_w"], "F_g2": g_g2["dims"]["face_w"],
+                 "F_unit": round(F_unit, 1), "inner_w": round(inner_w, 1),
+                 "plate_x": (round(px0, 1), round(px1, 1)),
+                 "plate_y": (round(py0, 1), round(py1, 1)),
+                 "case_bolts": [(round(x, 1), round(y, 1))
+                                for x, y in case_bolts],
+                 "hole12": hole12["model"], "hole5": hole5["model"],
+                 "v_ground": round(v_ground, 2),
+                 "flange_dbore": calc.BOLT["M12"]["d"],   # 구동축경 — 계약 대조
+                 "rpm_wheel": round(motor_rpm / ratio, 1),
+                 "T_out_Nm": round(T_out / 1000, 2),
+                 "T_motor_rated_Nm": round(T_motor_rated / 1000, 3)},
+        "gears": {"p1": g_p1, "g1": g_g1, "p2": g_p2, "g2": g_g2},
+        "housing_ref": {"seat_desc": "bearing_housing('6001') 재파생 — "
+                                     "시트 기하 단일 선언"},
+        "check": chk,
+        "geometry_warn": _collect_warn(
+            [], hole12, hole5,
+            {"warn": g_p1.get("geometry_warn", [])},
+            {"warn": g_g2.get("geometry_warn", [])}),
+        "basis": basis,
+        "pieces": {"pinion": 1, "unit": 1, "outgear": 1,
+                   "plate_motor": 1, "plate_far": 1},
+        "buy": [
+            "DC 모터 250W급 ×1 — ⚠️축 ⌀8 D컷·장착 볼트원은 가정. 실물 실측 "
+            "후 gearbox(motor_bore=…, motor_dcut=…) 로 재생성",
+            f"M12 장볼트 또는 전산봉 ×1 — 중간 고정축. 길이 ≥ 유닛 "
+            f"{F_unit:.0f} + 판 2×{t_plate:.0f} + 너트·와셔 ≈ "
+            f"**{F_unit + 2 * t_plate + 20:.0f} mm** (스터브축과 같은 규격, "
+            f"D-61)",
+            "베어링 6001 ×2 (중간 기어유닛 — 전륜 휠과 동일 계면)",
+            f"내륜 간격튜브 강재 ⌀12(내) × **{F_unit - 16:.0f} mm** ×1 — "
+            "없으면 조이는 순간 유닛이 브레이크가 된다(전륜과 동일)",
+            f"강재 플랜지 커플러 ×1 — D보어 12 · 볼트원 ⌀{GB_FLANGE_BC:g} "
+            "(로봇용 표준품, hub_coupler 와 같은 품목) — 출력 기어는 D컷 "
+            "직결 금지(토크 11.8 ≫ PLA D컷 상한 2.3)",
+            f"M5 볼트 ×4 + 너트 ×4 + 와셔 ×8 (플랜지↔출력 기어)",
+            f"M5 볼트 ×4 + 너트 ×8 + 와셔 ×8 + 간격튜브(M5용, 내폭 "
+            f"{inner_w:.0f}) ×4 — 케이스 스탠드오프",
+            "M5 볼트 ×4 (모터 장착 — ⚠️모터 실물 종속)",
+            "M12 너트 ×2 + 표준와셔 ×4 (중간 고정축 양단)"],
+        "print_note": "전 피스 눕혀 출력(2.5D). 기어유닛은 대기어 면이 베드 "
+                      "— 위층 피니언이 안쪽으로 좁아져 서포트 0. 기어 이빨에 "
+                      "그리스 도포 후 조립",
+        "assembly_note": "①유닛에 6001×2 압입 + 간격튜브 ②측판(모터측)에 "
+                         "M12 축 가조립 ③유닛 끼우고 반대 측판 — 케이스 "
+                         "볼트+간격튜브 4개 ④모터 피니언을 모터축 D컷에 "
+                         "⑤모터를 측판에 ⑥출력 기어+플랜지를 구동축에. "
+                         "🚫 기어 이빨 그리스 없이 구동 금지(PLA 마모)",
+    }
+    return spec
+
+
+def build_gearbox_unit(spec: dict) -> dict:
+    """중간 기어유닛 — s1 대기어 + s2 피니언 동심 2단 압출(D-47 다층)."""
+    d = spec["dims"]
+    g1 = involute_gear_poly(d["m1"], d["z_g"])
+    g2 = involute_gear_poly(d["m2"], d["z_p"])
+    if M.signed_area(g2) > 0:
+        g2h = g2[::-1]
+    else:
+        g2h = g2
+    bore = M.circle_poly(0.0, 0.0, d["seat_bore"] / 2.0, ccw=False)
+    F1, F2 = d["F_g1"], d["F_p2"]
+    m = M.Mesh()
+    xs = tuple(sorted({p[0] for p in g1} | {p[0] for p in g2}
+                      | {p[0] for p in bore}))
+    M.plate(m, g1, [bore], 0.0, F1, cap_top=False, extra_xs=xs)
+    M.plate(m, g2, [bore], F1, F1 + F2, cap_bottom=False, extra_xs=xs)
+    M.face(m, g1, [g2h], F1, up=True, extra_xs=xs)
+    c = m.check()
+    return {"mesh": m,
+            "report": {"tri": len(m.f), "volume_mm3": c["volume"],
+                       "mass_g": calc.mass_g(c["volume"]),
+                       "watertight": c["watertight"], "problems": c["problems"],
+                       "genus": c["genus"], "piece": "unit"},
+            "bbox": {"x": d["m1"] * (d["z_g"] + 2), "y": d["m1"] * (d["z_g"] + 2),
+                     "z": F1 + F2}}
+
+
+def build_gearbox_outgear(spec: dict) -> dict:
+    """출력 대기어 — 파일럿 보어 + 플랜지 볼트원(M5×4). D컷 없음(플랜지 결합)."""
+    d = spec["dims"]
+    outer = involute_gear_poly(d["m2"], d["z_g"])
+    holes = [M.circle_poly(0.0, 0.0, GB_FLANGE_PILOT / 2.0, ccw=False)]
+    r_bc = GB_FLANGE_BC / 2.0
+    for i in range(4):
+        a = math.pi / 4 + i * math.pi / 2
+        holes.append(M.circle_poly(r_bc * math.cos(a), r_bc * math.sin(a),
+                                   d["hole5"] / 2.0, ccw=False))
+    m = M.Mesh()
+    M.plate(m, outer, holes, 0.0, d["F_g2"])
+    c = m.check()
+    return {"mesh": m,
+            "report": {"tri": len(m.f), "volume_mm3": c["volume"],
+                       "mass_g": calc.mass_g(c["volume"]),
+                       "watertight": c["watertight"], "problems": c["problems"],
+                       "genus": c["genus"], "piece": "outgear"},
+            "bbox": {"x": d["m2"] * (d["z_g"] + 2), "y": d["m2"] * (d["z_g"] + 2),
+                     "z": d["F_g2"]}}
+
+
+def build_gearbox_plate(spec: dict, side: str = "motor") -> dict:
+    """측판 — 케이스 + 구동축 하우징 겸용. 시트는 립(3)+시트(8.4) 2단 압출.
+
+    바깥면(z0)이 베드: 립 구멍(⌀20)이 1층, 시트 보어가 2층 — 위로 넓어지지
+    않는 형상이라 서포트 0. 모터 구멍은 motor 측판에만 뚫린다.
+    """
+    d = spec["dims"]
+    (px0, px1), (py0, py1) = d["plate_x"], d["plate_y"]
+    outer = _rect(px0, py0, px1, py1)
+    lip = d["lip_t"]
+    t = d["t_plate"]
+    common = [M.circle_poly(0.0, d["a2"], d["hole12"] / 2.0, ccw=False)]
+    for cx, cy in d["case_bolts"]:
+        common.append(M.circle_poly(cx, cy, d["hole5"] / 2.0, ccw=False))
+    if side == "motor":
+        common.append(M.circle_poly(d["a1"], d["a2"], GB_MOTOR_PASS / 2.0,
+                                    ccw=False))
+        r_bc = GB_MOTOR_BC / 2.0
+        for i in range(4):
+            a = math.pi / 4 + i * math.pi / 2
+            common.append(M.circle_poly(d["a1"] + r_bc * math.cos(a),
+                                        d["a2"] + r_bc * math.sin(a),
+                                        d["hole5"] / 2.0, ccw=False))
+    lip_hole = M.circle_poly(0.0, 0.0, 10.0, ccw=False)       # 축·내륜 회피 ⌀20
+    seat_hole = M.circle_poly(0.0, 0.0, d["seat_bore"] / 2.0, ccw=False)
+    seat_ring_outer = M.circle_poly(0.0, 0.0, d["seat_bore"] / 2.0, ccw=True)
+    m = M.Mesh()
+    xs = tuple(sorted({p[0] for h in (common + [lip_hole, seat_hole])
+                       for p in h} | {px0, px1}))
+    M.plate(m, outer, common + [lip_hole], 0.0, lip, cap_top=False,
+            extra_xs=xs)
+    M.plate(m, outer, common + [seat_hole], lip, t, cap_bottom=False,
+            extra_xs=xs)
+    M.face(m, seat_ring_outer, [lip_hole], lip, up=True, extra_xs=xs)
+    c = m.check()
+    return {"mesh": m,
+            "report": {"tri": len(m.f), "volume_mm3": c["volume"],
+                       "mass_g": calc.mass_g(c["volume"]),
+                       "watertight": c["watertight"], "problems": c["problems"],
+                       "genus": c["genus"], "piece": f"plate_{side}"},
+            "bbox": {"x": px1 - px0, "y": py1 - py0, "z": t}}
+
+
+def build_gearbox(spec: dict) -> dict:
+    """전 피스 빌드 + 종합 리포트 (API 게이트용 — build_knuckle 과 같은 꼴)."""
+    pieces = {"pinion": build_spur_gear(spec["gears"]["p1"]),
+              "unit": build_gearbox_unit(spec),
+              "outgear": build_gearbox_outgear(spec),
+              "plate_motor": build_gearbox_plate(spec, "motor"),
+              "plate_far": build_gearbox_plate(spec, "far")}
+    rep = dict(pieces["unit"]["report"])
+    rep["watertight"] = all(p["report"]["watertight"] for p in pieces.values())
+    rep["problems"] = sum((p["report"]["problems"] for p in pieces.values()),
+                          [])
+    rep["mass_g"] = round(sum(p["report"]["mass_g"] for p in pieces.values()),
+                          1)
+    rep["tri"] = sum(p["report"]["tri"] for p in pieces.values())
+    rep["piece"] = "all(pinion+unit+outgear+plate×2)"
+    return {"mesh": pieces["unit"]["mesh"], "report": rep,
+            "bbox": pieces["unit"]["bbox"], "pieces": pieces}
+
+
+def gearbox_stl(spec: dict, piece: str = "unit") -> bytes:
+    builders = {"pinion": lambda s: build_spur_gear(s["gears"]["p1"]),
+                "unit": build_gearbox_unit,
+                "outgear": build_gearbox_outgear,
+                "plate_motor": lambda s: build_gearbox_plate(s, "motor"),
+                "plate_far": lambda s: build_gearbox_plate(s, "far")}
+    if piece not in builders:
+        raise ValueError(f"모르는 피스: {piece} ({'/'.join(builders)})")
+    built = builders[piece](spec)
+    if not built["report"]["watertight"]:
+        raise ValueError(f"메시 결함: {built['report']['problems']}")
+    return built["mesh"].to_stl_binary(f"gearbox {piece}")
 
 
 # ═════════════════════════════════════════════════════════════════════════

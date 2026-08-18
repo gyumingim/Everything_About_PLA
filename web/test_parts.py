@@ -669,6 +669,64 @@ yes("끌기 제동 금지 경고", any("끌기" in w for w in e12["warn"]), "내
 
 
 
+# ══════════════════════════════════════════════════════════════════════
+head("13. PLA 기어박스 — 2단 고정 감속기 (2026-08-18, 사용자 확정)")
+
+s13 = parts.gearbox()
+d13, c13 = s13["dims"], s13["check"]
+# 비율·속도 — 손계산
+chk("총 감속비 = (56/17)²", d13["ratio"], (56.0 / 17.0) ** 2, 1e-3, "",
+    "z17 언더컷 하한 × 베드 256 제약")
+chk("바퀴 rpm = 모터/비율", d13["rpm_wheel"], 2750.0 / d13["ratio"], 0.05,
+    "rpm", "정격 기준 ⚠️모터 공칭")
+chk("지면 속도 = πD·rpm/60", d13["v_ground"],
+    math.pi * 0.2 * d13["rpm_wheel"] / 60.0, 5e-3, "m/s", "운동학 정의")
+# 토크 사슬 — 전 단 설계 기준이 트랙션 캡에서 나온다 (D-17)
+_cap13 = calc.traction_torque_cap()["T_wheel"]
+chk("출력단 설계 토크 = 트랙션 캡", d13["T_out_Nm"], _cap13 / 1000, 5e-3,
+    "N·m", "모터가 세도 바퀴가 먼저 미끄러진다 (저장값 2dp 반올림)")
+chk("모터 정격 토크 = P/ω", d13["T_motor_rated_Nm"],
+    250.0 / (2750 * 2 * math.pi / 60) , 1e-3, "N·m", "P = Tω 물리 정의")
+# 물림률 — 표준 중심거리에서 20° 물림률의 알려진 성질로 반증:
+# ① 중심거리를 늘리면 ε 는 **감소**한다 ② 표준 a0 에서 z17:z56 은 1.6대(교과서)
+_e_std = parts._gb_contact_ratio(3.0, 17, 56, 3.0 * 73 / 2)
+_e_ext = parts._gb_contact_ratio(3.0, 17, 56, 3.0 * 73 / 2 + parts.GB_CD_EXTRA)
+yes("중심거리 가산 → 물림률 감소 (인벌류트 성질)", _e_ext < _e_std,
+    f"{_e_std:.3f} → {_e_ext:.3f}")
+yes("표준 중심거리 ε 가 1.5~1.8 (20° 평기어 통상범위)",
+    1.5 < _e_std < 1.8, f"{_e_std:.3f} — Shigley §13 통상값 대역")
+yes("가산 후에도 연속 물림 (ε ≥ 1.1)", _e_ext >= 1.1, f"{_e_ext:.3f}")
+# 기어 4장이 각자 검사를 통과하고, 치폭은 단별 토크에 단조 (큰 토크 → 넓은 치폭)
+yes("전 검사 통과", c13["pass"],
+    " · ".join(t["name"] for t in c13["tests"] if not t["pass"]) or "OK")
+yes("치폭 단조: s2 피니언 > s1 피니언 (토크 3.3배)",
+    d13["F_p2"] > d13["F_p1"],
+    f"{d13['F_p1']:g} → {d13['F_p2']:g} — Lewis 가 토크를 반영한다")
+# D컷 퓨즈 — 정상 최대(캡 역산)는 PLA D컷 상한 안
+chk("모터단 토크 = 캡/총비", _cap13 / d13["ratio"] / 1000 * calc.DYN_FACTOR,
+    next(t["value"] for t in c13["tests"] if "퓨즈" in t["name"]), 5e-3,
+    "N·m", "잼 시 먼저 미끄러지는 의도된 최약 링크")
+yes("마모 미검증을 숨기지 않는다", "마모" in c13["caveat"], "정직한 천장")
+yes("모터 실물 확인 요구를 명시", any("실물" in b for b in s13["buy"]),
+    "축 ⌀·D컷·장착은 가정")
+# 빌드 — 5피스 워터타이트 + 독립 재파싱
+b13 = parts.build_gearbox(s13)
+yes("5피스 전부 워터타이트", b13["report"]["watertight"],
+    " / ".join(b13["report"]["problems"]) or "OK")
+for _pc13 in ("pinion", "unit", "outgear", "plate_motor", "plate_far"):
+    _stl13 = parts.gearbox_stl(s13, _pc13)
+    _t13, _d13 = parse_stl(_stl13)
+    yes(f"{_pc13} STL 독립 재파싱", len(_t13) == _d13 and len(_t13) > 0,
+        f"{len(_t13)} 삼각형")
+try:
+    parts.gearbox_stl(s13, "chain")
+    yes("모르는 피스는 거부", False, "조용한 기본값 금지")
+except ValueError as _e13:
+    yes("모르는 피스는 거부", "모르는" in str(_e13), str(_e13)[:40])
+# 유닛 기하 — 시트 살·베어링 계면이 전륜과 같은 규격
+chk("유닛 보어 = 6001 외경 시트", s13["gears"]["g1"]["input"]["bore_d"],
+    28.0, 1e-9, "mm", "전륜 휠과 동일 계면 (D-61)")
+
 head("§헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16)")
 # **이 결함은 어떤 검사도 잡지 못했다.** 검사들이 하중을 명시적으로 넘겨줘서
 # 기본값이 틀린 것을 볼 기회가 없었다. 기본값 자체를 검사한다.
@@ -783,6 +841,7 @@ _sp = {k: g(**kw) for (k, _l, g, _b, kw, _w2) in PE._specs()}
 # 커플러 볼트원 계약은 **후륜**(보어 20) 대상이다 — 전륜(보어 28)은 커플러가
 # 없고 베어링 압입이라 그 계약 자체가 없다(D-61 결정 ⑤).
 _sp["steering_knuckle"] = PE.knuckle_spec()   # 4피스 1조 — 익스포터와 같은 스펙
+_sp["gearbox"] = PE.gearbox_spec()            # 5피스 1조 (배치 64)
 _sp["wheel_pla"] = _W.derive(od=200.0, width=40.0, bore=20.0, spokes=12)
 _rep = IF.report(_sp)
 yes("전 계약 통과", _rep["pass"], f"{_rep['ok']}/{_rep['n']} · 불일치 {_rep['bad']}")
@@ -800,8 +859,9 @@ _bad2 = IF._e_over_d_ok(110.0, "M5", 20.0, 110.0)
 yes("옛 어댑터 볼트원 ⌀110 은 살 경계에 정확히 놓였다", not _bad2["ok"],
     f"바깥 여유 {_bad2['e_outer']:.1f} mm — 볼트가 재료 밖으로 나간다")
 # 기어 보어가 축과 같은가 (옛 ⌀8 은 ⌀12 축에 안 들어갔다)
-yes("기어 보어 = 구동축", _sp["spur_gear"]["input"]["bore_d"] == IF.AXLE_D,
-    f"⌀{IF.AXLE_D:.0f} — 옛 기본값 ⌀8 은 안 들어갔다")
+yes("기어박스 플랜지 D보어 = 구동축",
+    _sp["gearbox"]["dims"]["flange_dbore"] == IF.AXLE_D,
+    f"⌀{IF.AXLE_D:.0f} — 기어 단품 시절 옛 기본값 ⌀8 은 안 들어갔다(D-20)")
 
 
 head("§STL 뷰어 라우트 — 자족 WebGL (2026-08-15 신설, W6-V1)")
@@ -818,7 +878,7 @@ yes("전 부품이 파일 경로를 갖는다", all(p.get("file") for p in _rep[
 yes("전 부품이 검사 결과를 갖는다",
     all("watertight_indep" in p and "bed_fit" in p for p in _rep["parts"]),
     "화면 칩이 숫자 검사를 옮긴다")
-_f = _main.stl_file("spur_gear.stl")
+_f = _main.stl_file("hub_coupler.stl")
 yes("STL 을 media_type 과 함께 낸다", _f.media_type == "model/stl", "model/stl")
 yes("뷰어 페이지가 존재한다", _main.viewer_page().path.name == "viewer.html", "/viewer")
 
@@ -959,15 +1019,12 @@ yes("스터브 축볼트가 평볼트와 분리된다",
     "생크 ⌀12 가 6001 내륜 직결 — 전산나사 대체 불가(D-61)")
 
 # **나사 규격 통일 (사용자 확정 2026-08-18)** — 차량 체결류는 M5+M12 2종만.
-# M3 는 NEMA17 모터 플랜지 탭(모터 종속 규격)으로 한시 예외 — 배치 64 의
-# DC 모터 마운트(M5)가 들어오면 소멸한다. 새 규격이 늘면 여기서 잡힌다.
+# 배치 64: 모터가 기어박스 측판 직결(M5)로 바뀌며 NEMA17 종속 M3 도 소멸 —
+# 예외 없는 완전 통일이다. 새 규격이 하나라도 늘면 여기서 잡힌다.
 _sizes40 = {k[0] for k in _roll}
-yes("체결류 규격 ⊆ {M5, M12} (+ 모터 종속 M3 한시)",
-    _sizes40 <= {"M5", "M12", "M3"},
+yes("체결류 규격 = {M5, M12} 완전 통일 (예외 0)",
+    _sizes40 <= {"M5", "M12"},
     f"실측 {sorted(_sizes40)} — 통일 위반이 늘면 FAIL")
-_m3n40 = sum(v for k, v in _roll.items() if k[0] == "M3")
-yes("M3 는 모터 플랜지 4개뿐 (한시 예외)", _m3n40 <= 4,
-    f"{_m3n40}개 — NEMA17 탭 규격. DC 마운트 전환 시 0 이어야 한다")
 yes("부속품은 집계에서 **빠진다**",
     not any("부속" in k[1] for k in _roll),
     "구매한 조립품에 딸려 온다 — 넣으면 사용자가 더 산다")

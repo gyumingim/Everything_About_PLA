@@ -2,14 +2,14 @@
  "gate:bom": {
   "desc": "BOM · 조립 순서서 — 부품 스펙에서 유도(구매목록·너트·조임토크·구멍보정)",
   "fastener_kinds": 8,
-  "fasteners": 210,
+  "fasteners": 214,
   "onepager_all_pass": true,
   "prohibitions_reach_assembly": true,
   "result": "PASS",
   "script": "bom.py",
   "thin_margins_shown": true,
-  "total_g": 8275.7,
-  "total_h": 111.32,
+  "total_g": 9266.3,
+  "total_h": 124.53,
   "variants_declared": true
  },
  "gate:coefficients": {
@@ -17,18 +17,18 @@
    "규격": 56,
    "근거없음": 11,
    "문헌": 39,
-   "미분류": 90,
+   "미분류": 97,
    "없음": 2,
    "유도": 4,
-   "주의": 19
+   "주의": 25
   },
-  "coefficients": 221,
+  "coefficients": 234,
   "desc": "계수 대장 — 근거등급 분포 (COEFFICIENTS.md)",
   "no_basis": 13,
   "result": "PASS",
   "script": "coefficients.py",
   "tables": 32,
-  "with_caution": 32
+  "with_caution": 38
  },
  "gate:interfaces": {
   "bad": 0,
@@ -46,10 +46,10 @@
  },
  "gate:parts_export": {
   "desc": "제조 익스포터 — STL 생성 + 워터타이트(독립 파서) + 베드핏 + 구조검사",
-  "hours": 67.14,
-  "mass_g": 5000.9,
-  "ok": 13,
-  "parts": 13,
+  "hours": 92.0,
+  "mass_g": 6857.8,
+  "ok": 16,
+  "parts": 16,
   "result": "PASS",
   "script": "parts_export.py"
  },
@@ -58,17 +58,17 @@
   "exit": 0,
   "result": "PASS",
   "script": "web/pdg/gate.py",
-  "wall_ms": 12577
+  "wall_ms": 13933
  },
  "gate:regen": {
   "anchors_unknown": 0,
-  "anchors_updated": 9,
-  "artifacts_listed": 15,
-  "artifacts_present": 15,
+  "anchors_updated": 7,
+  "artifacts_listed": 18,
+  "artifacts_present": 18,
   "desc": "재생성 파이프라인 — 유도값 앵커 동기화 + 산출물 매니페스트",
   "result": "PASS",
   "script": "regen.py",
-  "wall_ms": 162873
+  "wall_ms": 180104
  },
  "suite:test_calc": {
   "desc": "계산 엔진 (단면·보·좌굴·Kt·크리프·기어·볼트)",
@@ -77,7 +77,7 @@
   "passed": 396,
   "result": "PASS",
   "script": "web/test_calc.py",
-  "wall_ms": 2863
+  "wall_ms": 3101
  },
  "suite:test_calc§1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84": {
   "desc": "1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84",
@@ -365,7 +365,7 @@
   "passed": 136,
   "result": "PASS",
   "script": "web/test_fea.py",
-  "wall_ms": 60021
+  "wall_ms": 60610
  },
  "suite:test_fea§1  축력 — δ = P·L/(A·E)": {
   "desc": "1  축력 — δ = P·L/(A·E)",
@@ -479,10 +479,10 @@
   "desc": "부품 8종 · TPU 트레드",
   "exit": 0,
   "failed": 0,
-  "passed": 300,
+  "passed": 321,
   "result": "PASS",
   "script": "web/test_parts.py",
-  "wall_ms": 3594
+  "wall_ms": 9677
  },
  "suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산": {
   "desc": "1. 휠 허브 커플러 — D컷 지압 손계산",
@@ -515,6 +515,15 @@
   "desc": "12. 디스크 어댑터 — 사는 브레이크에 PLA 는 어댑터만",
   "failed": 0,
   "passed": 11,
+  "result": "PASS",
+  "script": "web/test_parts.py",
+  "section_of": "suite:test_parts",
+  "wall_ms": null
+ },
+ "suite:test_parts§13. PLA 기어박스 — 2단 고정 감속기 (2026-08-18, 사용자 확정)": {
+  "desc": "13. PLA 기어박스 — 2단 고정 감속기 (2026-08-18, 사용자 확정)",
+  "failed": 0,
+  "passed": 21,
   "result": "PASS",
   "script": "web/test_parts.py",
   "section_of": "suite:test_parts",
@@ -604,7 +613,7 @@
  "suite:test_parts§금지 조항이 조립하는 손에 닿는가 (2026-08-16, D-42)": {
   "desc": "금지 조항이 조립하는 손에 닿는가 (2026-08-16, D-42)",
   "failed": 0,
-  "passed": 6,
+  "passed": 7,
   "result": "PASS",
   "script": "web/test_parts.py",
   "section_of": "suite:test_parts",
@@ -658,7 +667,7 @@
  "suite:test_parts§체결류 수식어 — 처방이 집계에서 사라지지 않는가 (2026-08-16, D-40)": {
   "desc": "체결류 수식어 — 처방이 집계에서 사라지지 않는가 (2026-08-16, D-40)",
   "failed": 0,
-  "passed": 12,
+  "passed": 11,
   "result": "PASS",
   "script": "web/test_parts.py",
   "section_of": "suite:test_parts",
@@ -707,7 +716,7 @@
   "passed": 355,
   "result": "PASS",
   "script": "web/test_wheel.py",
-  "wall_ms": 43816
+  "wall_ms": 45289
  },
  "suite:test_wheel§1. 메시 프리미티브 — 해석해 대조": {
   "desc": "1. 메시 프리미티브 — 해석해 대조",

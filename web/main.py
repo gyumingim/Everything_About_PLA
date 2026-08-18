@@ -377,6 +377,8 @@ PARTS = {
                         partsmod.spur_gear_stl, "평기어 (인벌류트)"),
     "steering_knuckle": (partsmod.steering_knuckle, partsmod.build_knuckle,
                          partsmod.knuckle_stl, "조향 너클"),
+    "gearbox":         (partsmod.gearbox, partsmod.build_gearbox,
+                        partsmod.gearbox_stl, "PLA 기어박스 (2단 감속)"),
     "steering_arm":    (partsmod.steering_arm, partsmod.build_steering_arm,
                         partsmod.steering_arm_stl, "스티어링 암"),
     "handlebar_hub":   (partsmod.handlebar_hub, partsmod.build_hub_coupler,

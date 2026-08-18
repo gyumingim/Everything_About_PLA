@@ -105,104 +105,6 @@
   {
    "bbox_match": {
     "declared": [
-     166.14,
-     80.14,
-     4.3
-    ],
-    "measured": [
-     166.14,
-     80.14,
-     4.3
-    ],
-    "ok": true,
-    "tol": 0.1,
-    "why": ""
-   },
-   "bed_fit": true,
-   "bed_note": "그대로",
-   "file": "out/motor_mount.stl",
-   "header_count_ok": true,
-   "hours": 0.8769000162584589,
-   "key": "motor_mount",
-   "label": "모터 마운트",
-   "manifold_detail": {
-    "boundary": 0,
-    "nonmanifold": 0,
-    "pinched_vertices": 0,
-    "winding": 0
-   },
-   "mass_g": 63.26345209930638,
-   "mode": null,
-   "ok": true,
-   "prescription": null,
-   "size": [
-    166.14,
-    80.14,
-    4.3
-   ],
-   "spec": {
-    "motor": "NEMA23"
-   },
-   "structural_pass": true,
-   "triangles": 1152,
-   "volume_mm3": 51018.912983311595,
-   "watertight_indep": true,
-   "watertight_self": true,
-   "why": "NEMA23 · 토크 = 트랙션 캡 · 플랜지 M5(통일)"
-  },
-  {
-   "bbox_match": {
-    "declared": [
-     132.0,
-     132.0,
-     24.4
-    ],
-    "measured": [
-     132.0,
-     132.0,
-     24.4
-    ],
-    "ok": true,
-    "tol": 0.1,
-    "why": ""
-   },
-   "bed_fit": true,
-   "bed_note": "그대로",
-   "file": "out/spur_gear.stl",
-   "header_count_ok": true,
-   "hours": 4.4365928023364285,
-   "key": "spur_gear",
-   "label": "평기어 m6 z20",
-   "manifold_detail": {
-    "boundary": 0,
-    "nonmanifold": 0,
-    "pinched_vertices": 0,
-    "winding": 0
-   },
-   "mass_g": 330.223324529781,
-   "mode": null,
-   "ok": true,
-   "prescription": null,
-   "size": [
-    132.0,
-    132.0,
-    24.4
-   ],
-   "spec": {
-    "bore_d": 12.0,
-    "module": 6.0,
-    "z": 20
-   },
-   "structural_pass": true,
-   "triangles": 7472,
-   "volume_mm3": 266309.13268530724,
-   "watertight_indep": true,
-   "watertight_self": true,
-   "why": "m6 — 트랙션 캡에서 성립하는 최소 모듈(D-17) · 보어 ⌀12 = 구동축"
-  },
-  {
-   "bbox_match": {
-    "declared": [
      93.0,
      33,
      34.2
@@ -484,6 +386,236 @@
    "watertight_indep": true,
    "watertight_self": true,
    "why": "포크 4피스(D-62/63) · t 레그 30.7 · 크라운 34.2 · 힐 25.9 · 스크럽 63.0 · M12 액슬 이중전단"
+  },
+  {
+   "bbox_match": {
+    "declared": [
+     56.683857930069955,
+     56.90868181477435,
+     11.3
+    ],
+    "measured": [
+     56.683,
+     56.908,
+     11.3
+    ],
+    "ok": true,
+    "tol": 0.1,
+    "why": ""
+   },
+   "bed_fit": true,
+   "bed_note": "그대로",
+   "file": "out/gearbox_pinion.stl",
+   "header_count_ok": true,
+   "hours": 0.3940049824184802,
+   "key": "gearbox_pinion",
+   "label": "기어박스 모터 피니언 (D컷 퓨즈)",
+   "manifold_detail": {
+    "boundary": 0,
+    "nonmanifold": 0,
+    "pinched_vertices": 0,
+    "winding": 0
+   },
+   "mass_g": 27.048642457470407,
+   "mode": null,
+   "ok": true,
+   "prescription": null,
+   "size": [
+    56.68,
+    56.91,
+    11.3
+   ],
+   "spec": {},
+   "structural_pass": true,
+   "triangles": 6608,
+   "volume_mm3": 21813.421336669682,
+   "watertight_indep": true,
+   "watertight_self": true,
+   "why": "2단 10.9:1 · m3/m4 z17:56 · 바퀴 253 rpm (2.6 m/s) · 토크 기준 = 트랙션 캡(D-17)"
+  },
+  {
+   "bbox_match": {
+    "declared": [
+     174.0,
+     174.0,
+     29.099999999999998
+    ],
+    "measured": [
+     174.0,
+     174.0,
+     29.1
+    ],
+    "ok": true,
+    "tol": 0.1,
+    "why": ""
+   },
+   "bed_fit": true,
+   "bed_note": "그대로",
+   "file": "out/gearbox_unit.stl",
+   "header_count_ok": true,
+   "hours": 3.9336289122528525,
+   "key": "gearbox_unit",
+   "label": "기어박스 중간 기어유닛 (2단 압출)",
+   "manifold_detail": {
+    "boundary": 0,
+    "nonmanifold": 0,
+    "pinched_vertices": 0,
+    "winding": 0
+   },
+   "mass_g": 292.50344700018513,
+   "mode": null,
+   "ok": true,
+   "prescription": null,
+   "size": [
+    174.0,
+    174.0,
+    29.1
+   ],
+   "spec": {},
+   "structural_pass": true,
+   "triangles": 35872,
+   "volume_mm3": 235889.87661305253,
+   "watertight_indep": true,
+   "watertight_self": true,
+   "why": "2단 10.9:1 · m3/m4 z17:56 · 바퀴 253 rpm (2.6 m/s) · 토크 기준 = 트랙션 캡(D-17)"
+  },
+  {
+   "bbox_match": {
+    "declared": [
+     232.0,
+     232.0,
+     15.2
+    ],
+    "measured": [
+     232.0,
+     232.0,
+     15.2
+    ],
+    "ok": true,
+    "tol": 0.1,
+    "why": ""
+   },
+   "bed_fit": true,
+   "bed_note": "그대로",
+   "file": "out/gearbox_outgear.stl",
+   "header_count_ok": true,
+   "hours": 9.76069134192264,
+   "key": "gearbox_outgear",
+   "label": "기어박스 출력 대기어 (플랜지 결합)",
+   "manifold_detail": {
+    "boundary": 0,
+    "nonmanifold": 0,
+    "pinched_vertices": 0,
+    "winding": 0
+   },
+   "mass_g": 729.505159325757,
+   "mode": null,
+   "ok": true,
+   "prescription": null,
+   "size": [
+    232.0,
+    232.0,
+    15.2
+   ],
+   "spec": {},
+   "structural_pass": true,
+   "triangles": 22720,
+   "volume_mm3": 588310.6123594814,
+   "watertight_indep": true,
+   "watertight_self": true,
+   "why": "2단 10.9:1 · m3/m4 z17:56 · 바퀴 253 rpm (2.6 m/s) · 토크 기준 = 트랙션 캡(D-17)"
+  },
+  {
+   "bbox_match": {
+    "declared": [
+     187.8,
+     224.3,
+     11.8
+    ],
+    "measured": [
+     187.8,
+     224.3,
+     11.8
+    ],
+    "ok": true,
+    "tol": 0.1,
+    "why": ""
+   },
+   "bed_fit": true,
+   "bed_note": "그대로",
+   "file": "out/gearbox_plate_motor.stl",
+   "header_count_ok": true,
+   "hours": 7.984742467727264,
+   "key": "gearbox_plate_motor",
+   "label": "기어박스 측판 (모터측·하우징 겸용)",
+   "manifold_detail": {
+    "boundary": 0,
+    "nonmanifold": 0,
+    "pinched_vertices": 0,
+    "winding": 0
+   },
+   "mass_g": 596.3175183156997,
+   "mode": null,
+   "ok": true,
+   "prescription": null,
+   "size": [
+    187.8,
+    224.3,
+    11.8
+   ],
+   "spec": {},
+   "structural_pass": true,
+   "triangles": 3496,
+   "volume_mm3": 480901.2244481449,
+   "watertight_indep": true,
+   "watertight_self": true,
+   "why": "2단 10.9:1 · m3/m4 z17:56 · 바퀴 253 rpm (2.6 m/s) · 토크 기준 = 트랙션 캡(D-17)"
+  },
+  {
+   "bbox_match": {
+    "declared": [
+     187.8,
+     224.3,
+     11.8
+    ],
+    "measured": [
+     187.8,
+     224.3,
+     11.8
+    ],
+    "ok": true,
+    "tol": 0.1,
+    "why": ""
+   },
+   "bed_fit": true,
+   "bed_note": "그대로",
+   "file": "out/gearbox_plate_far.stl",
+   "header_count_ok": true,
+   "hours": 8.100558441004512,
+   "key": "gearbox_plate_far",
+   "label": "기어박스 측판 (반대측·하우징 겸용)",
+   "manifold_detail": {
+    "boundary": 0,
+    "nonmanifold": 0,
+    "pinched_vertices": 0,
+    "winding": 0
+   },
+   "mass_g": 605.0031603948216,
+   "mode": null,
+   "ok": true,
+   "prescription": null,
+   "size": [
+    187.8,
+    224.3,
+    11.8
+   ],
+   "spec": {},
+   "structural_pass": true,
+   "triangles": 2360,
+   "volume_mm3": 487905.77451195294,
+   "watertight_indep": true,
+   "watertight_self": true,
+   "why": "2단 10.9:1 · m3/m4 z17:56 · 바퀴 253 rpm (2.6 m/s) · 토크 기준 = 트랙션 캡(D-17)"
   },
   {
    "bbox_match": {

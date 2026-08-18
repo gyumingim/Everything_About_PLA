@@ -98,7 +98,6 @@ def contracts(specs):
 
     hc = specs.get("hub_coupler")
     bh = specs.get("bearing_housing")
-    sg = specs.get("spur_gear")
     kn = specs.get("steering_knuckle")
     sa = specs.get("steering_arm")
     da = specs.get("disc_adapter")
@@ -117,15 +116,18 @@ def contracts(specs):
     else:
         skip("축경 ↔ 베어링 내경", "equal", "hub_coupler/bearing_housing")
 
-    if sg and hc:
-        add("기어 보어 ↔ 축경", "equal",
-            abs(sg["input"]["bore_d"] - hc["input"]["shaft_d"]) < 1e-9,
-            "기어 보어 ⌀%.1f vs 축 ⌀%.1f"
-            % (sg["input"]["bore_d"], hc["input"]["shaft_d"]),
-            ["spur_gear", "hub_coupler"],
-            "기어가 구동축에 들어가야 한다")
+    # 기어 단품 계약은 배치 64 에서 기어박스 계약으로 대체됐다 — 출력
+    # 대기어는 D컷 직결이 아니라 강재 플랜지(D보어 = 구동축경) 결합이다.
+    gb = specs.get("gearbox")
+    if gb and hc:
+        add("기어박스 플랜지 D보어 ↔ 구동축경", "equal",
+            abs(gb["dims"]["flange_dbore"] - hc["input"]["shaft_d"]) < 1e-9,
+            "플랜지 D보어 ⌀%.1f vs 구동축 ⌀%.1f"
+            % (gb["dims"]["flange_dbore"], hc["input"]["shaft_d"]),
+            ["gearbox", "hub_coupler"],
+            "출력 기어가 앉는 강재 플랜지가 구동축에 들어가야 한다")
     else:
-        skip("기어 보어 ↔ 축경", "equal", "spur_gear/hub_coupler")
+        skip("기어박스 플랜지 D보어 ↔ 구동축경", "equal", "gearbox/hub_coupler")
 
     # ── 1-2. 휠 허브 비율이 특허 경계 안에 있는가 (D-27) ─────────────────
     # 이 두 줄이 없어서 0.55 가 오래 살아남았다. 값이 아니라 **경계**를 계약으로

@@ -11,6 +11,31 @@
    "generator": "parts_export.py",
    "sha256": "a6fdeb8f6647a55c07257907e49c73f31bf3f4d18f9059227476f1df3233df87"
   },
+  "out/gearbox_outgear.stl": {
+   "bytes": 1136084,
+   "generator": "parts_export.py",
+   "sha256": "00a1c230a8fe9e457bb33a515bcae9627c7889bd2f77a232381b8591565bcb0e"
+  },
+  "out/gearbox_pinion.stl": {
+   "bytes": 330484,
+   "generator": "parts_export.py",
+   "sha256": "1d07470eac05c9060f1d2ed37b9af9da56d8de43eda4646640f45cef587be183"
+  },
+  "out/gearbox_plate_far.stl": {
+   "bytes": 118084,
+   "generator": "parts_export.py",
+   "sha256": "aff5e264cccfab270cfe2bdd5b080f32deae232b32487e845ff3696344d46ada"
+  },
+  "out/gearbox_plate_motor.stl": {
+   "bytes": 174884,
+   "generator": "parts_export.py",
+   "sha256": "920158479392416dffbf5e4076406a7c986080962af5b402c7fbd495e28dc908"
+  },
+  "out/gearbox_unit.stl": {
+   "bytes": 1793684,
+   "generator": "parts_export.py",
+   "sha256": "fbd595ff4218222663e8886397009af62b3abf317af5886717557b716c53f08b"
+  },
   "out/handlebar_hub.stl": {
    "bytes": 80884,
    "generator": "parts_export.py",
@@ -22,24 +47,19 @@
    "sha256": "8882f8d3d389425d3c2a18e5953601f5d99e33170239d7411aa0e63a80556217"
   },
   "out/knuckle_crown.stl": {
-   "bytes": 55084,
+   "bytes": 48284,
    "generator": "parts_export.py",
-   "sha256": "20009e1762c003a89228c36be58fb9980080b142c65376d6ee4ce8d45b797bd2"
+   "sha256": "90b62e0557b6bdf77c1a94461ac4514dc4cfa5b3a2650b478ea8130003b27987"
   },
   "out/knuckle_heel.stl": {
-   "bytes": 32484,
+   "bytes": 30884,
    "generator": "parts_export.py",
-   "sha256": "9efb7739938f486838553bc0ff8b3d2cbc00b5bfabe6cd8d1277fcfc8668b552"
+   "sha256": "a4e3b4e7ee32546ce8b44e036fc843432cb862c58fa1fa5b69f81bac6de42d49"
   },
   "out/knuckle_leg.stl": {
    "bytes": 38684,
    "generator": "parts_export.py",
-   "sha256": "a297d14fb3f01009b844c3375321192f45e4f49e142be8f29ad9e28ac5c1eb40"
-  },
-  "out/motor_mount.stl": {
-   "bytes": 48884,
-   "generator": "parts_export.py",
-   "sha256": "c2a168262d5fac85fafcb09940cbb01437dffd43ce91e6f3cf64236093599676"
+   "sha256": "505ca67424a34e2d2faadd94aef9794bbd1b9ddae03f33501354d5d8055fe4a2"
   },
   "out/npt_200_pla.stl": {
    "bytes": 361684,
@@ -51,15 +71,10 @@
    "generator": "web/wheel.py",
    "sha256": "625e164cb90cc52abb213b31f1edf101b9602afde2a9743e2ed3f1a941471e1f"
   },
-  "out/spur_gear.stl": {
-   "bytes": 373684,
-   "generator": "parts_export.py",
-   "sha256": "74738a6af0bd2eaaddec7fc1c6cfe1a0f1b2ef9d5beaafb095edb0b8cd67f73d"
-  },
   "out/steering_arm.stl": {
-   "bytes": 17884,
+   "bytes": 16284,
    "generator": "parts_export.py",
-   "sha256": "bb25728582c9e6d14b7e783b0cfb7d0c7a4bb0ce337706c9d74172b7a059172c"
+   "sha256": "0bc243b3f2eb424f942f6e0df0f49e7f0ac36cadbec5741c9b3f85d9432fb56f"
   },
   "out/wheel_front_pla.stl": {
    "bytes": 460484,

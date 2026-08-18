@@ -108,12 +108,10 @@ def _specs():
         # M5+M12 2종으로 통일하라는 사용자 지시에 17 은 예외를 만든다. 모터
         # 자체는 미구매·파라메트릭이라 사용자가 17 을 고르면 마운트만 다시
         # 뽑으면 된다(그때 M3 는 모터 종속 규격으로 되돌아온다).
-        ("motor_mount", "모터 마운트", P.motor_mount, P.build_motor_mount,
-         dict(motor="NEMA23"), "NEMA23 · 토크 = 트랙션 캡 · 플랜지 M5(통일)"),
-        ("spur_gear", "평기어 m6 z20", P.spur_gear, P.build_spur_gear,
-         dict(module=6.0, z=20, bore_d=IF.AXLE_D),
-         "m6 — 트랙션 캡에서 성립하는 최소 모듈(D-17) · 보어 ⌀%.0f = 구동축"
-         % IF.AXLE_D),
+        # motor_mount 행 삭제(배치 64) — 모터는 기어박스 측판에 직접 붙는다.
+        # 부품 함수 자체는 워크벤치용으로 남긴다(파라메트릭 NEMA 17/23/34).
+        # spur_gear 단품 행 삭제(배치 64) — 구동 기어열은 기어박스가 담당.
+        # 생성기 함수는 워크벤치·기어박스 내부 파생용으로 남는다.
         # 조향 너클은 4피스 1조라 `export_knuckle()` 가 따로 낸다(휠과 같은 패턴).
         # 스티어링 암은 **너클의 조향 기하에서 유도**한다 — 스크럽·레버·볼트가
         # 따로 놀면 타이로드 힘 기저가 갈린다(D-65 가 정확히 그 부류였다).
@@ -260,6 +258,44 @@ def export_one(key, label, gen, build, kw, why, write=True):
         rec["ok"] = False
         rec["error"] = "%s: %s" % (type(ex).__name__, ex)
     return rec
+
+
+_GEARBOX_SPEC = None
+
+
+def gearbox_spec():
+    """기어박스 사양 — 단일 선언(익스포터·BOM·계약 공용). 읽기 전용."""
+    global _GEARBOX_SPEC
+    if _GEARBOX_SPEC is None:
+        _GEARBOX_SPEC = P.gearbox()
+    return _GEARBOX_SPEC
+
+
+def export_gearbox(write=True):
+    """기어박스 5피스 — 피니언·중간유닛·출력기어·측판×2."""
+    spec = gearbox_spec()
+    d = spec["dims"]
+    why = ("2단 %.1f:1 · m%g/m%g z%d:%d · 바퀴 %.0f rpm (%.1f m/s) · "
+           "토크 기준 = 트랙션 캡(D-17)"
+           % (d["ratio"], d["m1"], d["m2"], d["z_p"], d["z_g"],
+              d["rpm_wheel"], d["v_ground"]))
+    builders = [
+        ("gearbox_pinion", "기어박스 모터 피니언 (D컷 퓨즈)",
+         lambda s: P.build_spur_gear(s["gears"]["p1"])),
+        ("gearbox_unit", "기어박스 중간 기어유닛 (2단 압출)",
+         P.build_gearbox_unit),
+        ("gearbox_outgear", "기어박스 출력 대기어 (플랜지 결합)",
+         P.build_gearbox_outgear),
+        ("gearbox_plate_motor", "기어박스 측판 (모터측·하우징 겸용)",
+         lambda s: P.build_gearbox_plate(s, "motor")),
+        ("gearbox_plate_far", "기어박스 측판 (반대측·하우징 겸용)",
+         lambda s: P.build_gearbox_plate(s, "far")),
+    ]
+    out = []
+    for key, label, build in builders:
+        out.append(export_one(key, label, lambda **_kw: spec, build, {}, why,
+                              write=write))
+    return out
 
 
 _KNUCKLE_SPEC = None
@@ -498,6 +534,7 @@ def main(argv=None):
     recs = [export_one(k, lb, g, b, kw, why, write)
             for (k, lb, g, b, kw, why) in _specs()]
     recs.extend(export_knuckle(write))
+    recs.extend(export_gearbox(write))
     recs.extend(export_wheel(write))
 
     ok = [r for r in recs if r.get("ok")]

@@ -40,16 +40,20 @@ import wheel as W                # noqa: E402
 # 구성이 확정되면 여기만 고친다. 다른 곳에 수량을 적지 않는다(단일 선언).
 QTY = {
     "wheel_pla": 4, "wheel_tread": 4,
-    "bearing_housing": 4,          # 후륜 구동축 지지 전용(2륜×양쪽). 전륜은
-    #                                D-61 스터브축부터 베어링이 휠 안에 있어
-    #                                하우징이 불필요하다(8→4, 사용자 승인 08-18)
+    "bearing_housing": 2,          # 후륜 구동축 **바깥쪽** 지지 2. 전륜은
+    #                                D-61 스터브축부터 하우징 불필요, 안쪽 2는
+    #                                기어박스 측판이 겸한다(배치 64 — 4→2)
+    "gearbox": 1,                  # 구매·조립 단위 — 인쇄물은 아래 피스
+    "gearbox_pinion": 1, "gearbox_unit": 1, "gearbox_outgear": 1,
+    "gearbox_plate_motor": 1, "gearbox_plate_far": 1,
     "steering_knuckle": 2,         # 전륜만 — 구매·조립 단위(인쇄는 아래 피스)
     "knuckle_leg": 4,              # 너클당 2 (포크 4피스, D-62)
     "knuckle_crown": 2, "knuckle_heel": 2,
     "steering_arm": 2,
     "hub_coupler": 2,              # 구동 후륜만
-    "disc_adapter": 2,             # 전륜 제동
-    "motor_mount": 1, "spur_gear": 2, "handlebar_hub": 1,
+    "disc_adapter": 2,             # 전륜 제동 (배치 66 에서 후륜 1축 검토)
+    "handlebar_hub": 1,            # motor_mount·spur_gear 단품은 기어박스로
+    #                                흡수됐다(배치 64)
 }
 
 # 볼트 규격별 대략 길이 — 구매 편의용. 실제 길이는 상대 부재 두께에 달렸다.
@@ -69,6 +73,20 @@ def _collect():
     # 조향 너클 — 구매·조립은 **1조 단위**(buy 를 한 번만 센다), 인쇄 질량·
     # 시간은 **피스 단위**(파일이 셋이다). 둘을 한 행에 우겨넣으면 체결류가
     # 3배로 집계되거나 인쇄표에서 질량이 0 이 된다 — 그래서 행을 나눈다.
+    gspec = PE.gearbox_spec()
+    out.append({"key": "gearbox",
+                "label": "PLA 기어박스 (2단 감속기 5피스 1조)",
+                "why": "구매·조립 단위 — 인쇄물은 gearbox_* 5행",
+                "spec": gspec, "qty": QTY["gearbox"], "print": False})
+    for pk, pl in (("gearbox_pinion", "기어박스 모터 피니언"),
+                   ("gearbox_unit", "기어박스 중간 기어유닛"),
+                   ("gearbox_outgear", "기어박스 출력 대기어"),
+                   ("gearbox_plate_motor", "기어박스 측판(모터측)"),
+                   ("gearbox_plate_far", "기어박스 측판(반대측)")):
+        out.append({"key": pk, "label": pl, "why": "gearbox 의 피스",
+                    "spec": {"part": pk, "buy": [],
+                             "print_note": "gearbox 절 참조(피스 공통)"},
+                    "qty": QTY[pk]})
     kspec = PE.knuckle_spec()
     out.append({"key": "steering_knuckle",
                 "label": "조향 너클 (포크 4피스 1조, D-62)",
@@ -443,6 +461,7 @@ def main(argv=None):
     export = ([PE.export_one(k, lb, g, b, kw, why, write=False)
                for (k, lb, g, b, kw, why) in PE._specs()]
               + PE.export_knuckle(write=False)
+              + PE.export_gearbox(write=False)
               + PE.export_wheel(write=False))
     bom = build_bom(items, export)
     asm = build_assembly(items, export)
