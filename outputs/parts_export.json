@@ -203,60 +203,14 @@
   {
    "bbox_match": {
     "declared": [
-     97.3,
-     75,
-     43.9
+     99.6,
+     40,
+     28.8
     ],
     "measured": [
-     97.3,
-     75.0,
-     43.9
-    ],
-    "ok": true,
-    "tol": 0.1,
-    "why": ""
-   },
-   "bed_fit": true,
-   "bed_note": "그대로",
-   "file": "out/steering_knuckle.stl",
-   "header_count_ok": true,
-   "hours": 5.183962683242321,
-   "key": "steering_knuckle",
-   "label": "조향 너클",
-   "manifold_detail": {
-    "boundary": 0,
-    "nonmanifold": 0,
-    "pinched_vertices": 0,
-    "winding": 0
-   },
-   "mass_g": 386.27247822229447,
-   "mode": null,
-   "ok": true,
-   "prescription": null,
-   "size": [
-    97.3,
-    75.0,
-    43.9
-   ],
-   "spec": {},
-   "structural_pass": true,
-   "triangles": 612,
-   "volume_mm3": 311510.06308249553,
-   "watertight_indep": true,
-   "watertight_self": true,
-   "why": "하중 = 최악 케이스 981.0 N (D-16)"
-  },
-  {
-   "bbox_match": {
-    "declared": [
-     87.0,
-     27,
-     16.3
-    ],
-    "measured": [
-     87.0,
-     27.0,
-     16.3
+     99.6,
+     40.0,
+     28.8
     ],
     "ok": true,
     "tol": 0.1,
@@ -266,7 +220,7 @@
    "bed_note": "그대로",
    "file": "out/steering_arm.stl",
    "header_count_ok": true,
-   "hours": 0.6567223042309704,
+   "hours": 1.89497404367966,
    "key": "steering_arm",
    "label": "스티어링 암",
    "manifold_detail": {
@@ -275,22 +229,26 @@
     "pinched_vertices": 0,
     "winding": 0
    },
-   "mass_g": 46.75118055026248,
+   "mass_g": 139.61411740056485,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
-    87.0,
-    27.0,
-    16.3
+    99.6,
+    40.0,
+    28.8
    ],
-   "spec": {},
+   "spec": {
+    "arm_r": 48.0,
+    "bolt": "M6",
+    "scrub": 63.65
+   },
    "structural_pass": true,
-   "triangles": 292,
-   "volume_mm3": 37702.564959889096,
+   "triangles": 356,
+   "volume_mm3": 112592.03016174585,
    "watertight_indep": true,
    "watertight_self": true,
-   "why": "하중 = 최악 케이스"
+   "why": "타이로드 힘 = 너클 조향 커플에서 유도 (스크럽 63.6 · 레버 48 · M6)"
   },
   {
    "bbox_match": {
@@ -385,6 +343,147 @@
    "watertight_indep": true,
    "watertight_self": true,
    "why": "ISO 6볼트 BCD44 · 휠하중 = 헌법값 · 허브 볼트원 ⌀55 (휠 허브 살 계약)"
+  },
+  {
+   "bbox_match": {
+    "declared": [
+     140.0,
+     218.8,
+     31.4
+    ],
+    "measured": [
+     140.0,
+     218.8,
+     31.4
+    ],
+    "ok": true,
+    "tol": 0.1,
+    "why": ""
+   },
+   "bed_fit": true,
+   "bed_note": "그대로",
+   "file": "out/knuckle_leg.stl",
+   "header_count_ok": true,
+   "hours": 12.84174915604929,
+   "key": "knuckle_leg",
+   "label": "너클 레그 (너클당 ×2)",
+   "manifold_detail": {
+    "boundary": 0,
+    "nonmanifold": 0,
+    "pinched_vertices": 0,
+    "winding": 0
+   },
+   "mass_g": 960.5697063077478,
+   "mate_ok": true,
+   "mode": null,
+   "ok": true,
+   "prescription": null,
+   "size": [
+    140.0,
+    218.8,
+    31.4
+   ],
+   "spec": {},
+   "structural_pass": true,
+   "triangles": 772,
+   "volume_mm3": 774652.9889578611,
+   "watertight_indep": true,
+   "watertight_self": true,
+   "why": "포크 4피스(D-62/63) · t 레그 31.4 · 크라운 28.8 · 힐 26.0 · 스크럽 63.6 · M12 액슬 이중전단"
+  },
+  {
+   "bbox_match": {
+    "declared": [
+     130.0,
+     166.55,
+     28.8
+    ],
+    "measured": [
+     130.0,
+     166.55,
+     28.8
+    ],
+    "ok": true,
+    "tol": 0.1,
+    "why": ""
+   },
+   "bed_fit": true,
+   "bed_note": "그대로",
+   "file": "out/knuckle_crown.stl",
+   "header_count_ok": true,
+   "hours": 8.70502306859725,
+   "key": "knuckle_crown",
+   "label": "너클 크라운",
+   "manifold_detail": {
+    "boundary": 0,
+    "nonmanifold": 0,
+    "pinched_vertices": 0,
+    "winding": 0
+   },
+   "mass_g": 650.3351060340644,
+   "mate_ok": true,
+   "mode": null,
+   "ok": true,
+   "prescription": null,
+   "size": [
+    130.0,
+    166.55,
+    28.8
+   ],
+   "spec": {},
+   "structural_pass": true,
+   "triangles": 1100,
+   "volume_mm3": 524463.7951887617,
+   "watertight_indep": true,
+   "watertight_self": true,
+   "why": "포크 4피스(D-62/63) · t 레그 31.4 · 크라운 28.8 · 힐 26.0 · 스크럽 63.6 · M12 액슬 이중전단"
+  },
+  {
+   "bbox_match": {
+    "declared": [
+     130.0,
+     79.15,
+     26.0
+    ],
+    "measured": [
+     130.0,
+     79.15,
+     26.0
+    ],
+    "ok": true,
+    "tol": 0.1,
+    "why": ""
+   },
+   "bed_fit": true,
+   "bed_note": "그대로",
+   "file": "out/knuckle_heel.stl",
+   "header_count_ok": true,
+   "hours": 3.7817871176028914,
+   "key": "knuckle_heel",
+   "label": "너클 힐",
+   "manifold_detail": {
+    "boundary": 0,
+    "nonmanifold": 0,
+    "pinched_vertices": 0,
+    "winding": 0
+   },
+   "mass_g": 281.11604124205235,
+   "mate_ok": true,
+   "mode": null,
+   "ok": true,
+   "prescription": null,
+   "size": [
+    130.0,
+    79.15,
+    26.0
+   ],
+   "spec": {},
+   "structural_pass": true,
+   "triangles": 648,
+   "volume_mm3": 226706.48487262288,
+   "watertight_indep": true,
+   "watertight_self": true,
+   "why": "포크 4피스(D-62/63) · t 레그 31.4 · 크라운 28.8 · 힐 26.0 · 스크럽 63.6 · M12 액슬 이중전단"
   },
   {
    "bbox_match": {

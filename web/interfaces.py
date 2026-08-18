@@ -214,6 +214,38 @@ def contracts(specs):
     else:
         skip("너클 액슬볼트 ↔ 베어링 내경", "inside", "knuckle/bearing")
 
+    # ── 6. 너클 포크가 휠 실측 외피를 감싼다 (D-62 — 조립 가능성) ────────
+    # 크라운 지상고·레그 간격은 너클이 **입력으로 받은** 휠 외피에서 유도된다.
+    # 실제 휠과 다르면 크라운이 트레드를 문지르거나 레그가 휠을 못 삼킨다 —
+    # "개별 검사 전부 통과·조립 불가"(D-62)를 낳은 바로 그 결합부다.
+    if kn and wh:
+        _od_k, _w_k = kn["input"]["wheel_od"], kn["input"]["wheel_w"]
+        _od_w, _w_w = wh["dims"]["r_out"] * 2.0, wh["dims"]["width"]
+        add("너클 휠 외피 ↔ 휠 실측 외피", "equal",
+            abs(_od_k - _od_w) < 1e-9 and abs(_w_k - _w_w) < 1e-9,
+            "너클 가정 ⌀%.1f×%.1f vs 휠 실측 ⌀%.1f×%.1f (트레드 포함)"
+            % (_od_k, _w_k, _od_w, _w_w),
+            ["steering_knuckle", "wheel_pla"],
+            "포크 안치수가 휠 실측 외피에서 나온다 — 다르면 간섭이거나 헛돈다")
+    else:
+        skip("너클 휠 외피 ↔ 휠 실측 외피", "equal", "knuckle/wheel")
+
+    # ── 7. 조향 기하 — 타이로드 힘의 기저가 하나인가 (D-65) ──────────────
+    # 타이로드 힘 = μW·스크럽/레버. 너클과 암이 **다른 스크럽·레버**를 가정하면
+    # 같은 링크의 하중 기저가 부품마다 달라진다 — 구 설계의 기저 1/4 결함(D-65)
+    # 이 정확히 이 미계약에서 났다.
+    if kn and sa:
+        _sk, _lk = kn["dims"]["scrub"], kn["dims"]["steer_lever"]
+        _sa_, _la = sa["input"]["scrub"], sa["input"]["arm_r"]
+        add("너클 조향기하 ↔ 암 조향기하", "equal",
+            abs(_sk - _sa_) < 1e-6 and abs(_lk - _la) < 1e-6,
+            "너클 스크럽 %.2f·레버 %.1f vs 암 스크럽 %.2f·레버 %.1f"
+            % (_sk, _lk, _sa_, _la),
+            ["steering_knuckle", "steering_arm"],
+            "타이로드 힘 = μW·스크럽/레버 — 기하가 갈리면 하중 기저가 갈린다")
+    else:
+        skip("너클 조향기하 ↔ 암 조향기하", "equal", "knuckle/arm")
+
     return out
 
 

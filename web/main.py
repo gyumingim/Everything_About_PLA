@@ -391,8 +391,10 @@ def part_calc(name: str, body: dict) -> dict:
     if name not in PARTS:
         raise HTTPException(404, f"모르는 부품: {name}. 가능: {', '.join(PARTS)}")
     derive, build, _, label = PARTS[name]
+    body = dict(body or {})
+    body.pop("piece", None)     # 다피스 부품의 STL 전용 선택자 — 계산과 무관
     try:
-        spec = derive(**(body or {}))
+        spec = derive(**body)
         built = build(spec)
     except (ValueError, TypeError) as e:
         raise HTTPException(422, str(e))
@@ -409,8 +411,11 @@ def part_stl(name: str, body: dict) -> Response:
     if name not in PARTS:
         raise HTTPException(404, f"모르는 부품: {name}")
     derive, _, stl_fn, _ = PARTS[name]
+    body = dict(body or {})
+    # 다피스 부품(너클 leg/crown/heel)은 어느 피스의 STL 인지 골라 받는다.
+    piece = body.pop("piece", None)
     try:
-        spec = derive(**(body or {}))
+        spec = derive(**body)
     except (ValueError, TypeError) as e:
         raise HTTPException(422, str(e))
     # **불합격 부품은 인쇄 파일을 내주지 않는다**(D-56). 휠 STL 은 D-49 가
@@ -426,12 +431,13 @@ def part_stl(name: str, body: dict) -> Response:
         raise HTTPException(422, "구조 검사 불합격이라 내보내지 않습니다: "
                                  + ", ".join(_fails[:4]))
     try:
-        blob = stl_fn(spec)
+        blob = stl_fn(spec, piece) if piece else stl_fn(spec)
     except (ValueError, TypeError) as e:
         raise HTTPException(422, str(e))
+    fname = f"{name}_{piece}.stl" if piece else f"{name}.stl"
     return Response(blob, media_type="model/stl",
                     headers={"Content-Disposition":
-                             f'attachment; filename="{name}.stl"'})
+                             f'attachment; filename="{fname}"'})
 
 
 @app.get("/api/ackermann", tags=["parts"])

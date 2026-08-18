@@ -76,10 +76,10 @@
   "result": "PASS",
   "script": "web/test_parts.py"
  },
- "suite:test_parts§9. 조향 너클 — 약축이 지배한다": {
-  "desc": "9. 조향 너클 — 약축이 지배한다",
+ "suite:test_parts§9. 조향 너클 — 포크 4피스, 하중 분배는 프레임이 유도한다 (D-62/63)": {
+  "desc": "9. 조향 너클 — 포크 4피스, 하중 분배는 프레임이 유도한다 (D-62/63)",
   "failed": 0,
-  "passed": 13,
+  "passed": 33,
   "result": "PASS",
   "script": "web/test_parts.py"
  },
@@ -93,7 +93,7 @@
  "suite:test_parts§금지 조항이 조립하는 손에 닿는가 (2026-08-16, D-42)": {
   "desc": "금지 조항이 조립하는 손에 닿는가 (2026-08-16, D-42)",
   "failed": 0,
-  "passed": 7,
+  "passed": 6,
   "result": "PASS",
   "script": "web/test_parts.py"
  },
@@ -135,14 +135,14 @@
  "suite:test_parts§체결류 수식어 — 처방이 집계에서 사라지지 않는가 (2026-08-16, D-40)": {
   "desc": "체결류 수식어 — 처방이 집계에서 사라지지 않는가 (2026-08-16, D-40)",
   "failed": 0,
-  "passed": 9,
+  "passed": 10,
   "result": "PASS",
   "script": "web/test_parts.py"
  },
  "suite:test_parts§층 방향 — 선언만 하고 안 쓰던 것 (2026-08-15, D-29)": {
   "desc": "층 방향 — 선언만 하고 안 쓰던 것 (2026-08-15, D-29)",
   "failed": 0,
-  "passed": 6,
+  "passed": 5,
   "result": "PASS",
   "script": "web/test_parts.py"
  },
@@ -163,7 +163,7 @@
  "suite:test_parts§헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16)": {
   "desc": "헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16)",
   "failed": 0,
-  "passed": 7,
+  "passed": 8,
   "result": "PASS",
   "script": "web/test_parts.py"
  }

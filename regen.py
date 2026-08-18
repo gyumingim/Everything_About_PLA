@@ -159,8 +159,11 @@ ARTIFACTS = [
     ("out/npt_200_tread_tpu.stl", "web/wheel.py"),
 ] + [("out/%s.stl" % k, "parts_export.py") for k in
      ("hub_coupler", "bearing_housing", "motor_mount", "spur_gear",
-      "steering_knuckle", "steering_arm", "handlebar_hub", "disc_adapter",
-      "wheel_pla", "wheel_tread")]
+      # 너클은 포크 4피스라 STL 3종(D-62) · 휠은 전/후륜 변형(D-61) —
+      # 구 steering_knuckle.stl · wheel_pla.stl 은 더 이상 생성되지 않는다.
+      "knuckle_leg", "knuckle_crown", "knuckle_heel",
+      "steering_arm", "handlebar_hub", "disc_adapter",
+      "wheel_front_pla", "wheel_rear_pla", "wheel_tread")]
 
 
 def sha256_file(path):
@@ -223,7 +226,8 @@ def main(argv=None):
     say("[3/9] 제조 익스포터")
     import parts_export as _pe                    # noqa: E402 — 경로 삽입 후
     _recs = ([_pe.export_one(k, lb, g, b, kw, why, write)
-              for (k, lb, g, b, kw, why) in _pe._specs()] + _pe.export_wheel(write))
+              for (k, lb, g, b, kw, why) in _pe._specs()]
+             + _pe.export_knuckle(write) + _pe.export_wheel(write))
     _pok = [r for r in _recs if r.get("ok")]
     _pbad = [r for r in _recs if not r.get("ok")]
     if write:
@@ -254,6 +258,7 @@ def main(argv=None):
     _ifspecs = {}
     for _k, _lb, _g, _b, _kw, _why in _pe._specs():
         _ifspecs[_k] = _g(**_kw)
+    _ifspecs["steering_knuckle"] = _pe.knuckle_spec()   # 4피스 1조(D-62)
     _ifspecs["wheel_pla"] = _scan_wheel = __import__("wheel").derive(
         od=200.0, width=40.0, bore=20.0, spokes=12)
     _ifrep = _IF.report(_ifspecs)

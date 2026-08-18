@@ -21,6 +21,21 @@
    "generator": "parts_export.py",
    "sha256": "8882f8d3d389425d3c2a18e5953601f5d99e33170239d7411aa0e63a80556217"
   },
+  "out/knuckle_crown.stl": {
+   "bytes": 55084,
+   "generator": "parts_export.py",
+   "sha256": "a7a1c98fcde4c979fea28407ad19d72491c5abfced9a9d19ca1bff6a8871e4be"
+  },
+  "out/knuckle_heel.stl": {
+   "bytes": 32484,
+   "generator": "parts_export.py",
+   "sha256": "0bf4428aab597d94ef4f3964ef58be63b30abeb5e4d5ef66c43ada15971f7473"
+  },
+  "out/knuckle_leg.stl": {
+   "bytes": 38684,
+   "generator": "parts_export.py",
+   "sha256": "a297d14fb3f01009b844c3375321192f45e4f49e142be8f29ad9e28ac5c1eb40"
+  },
   "out/motor_mount.stl": {
    "bytes": 48884,
    "generator": "parts_export.py",
@@ -42,24 +57,24 @@
    "sha256": "74738a6af0bd2eaaddec7fc1c6cfe1a0f1b2ef9d5beaafb095edb0b8cd67f73d"
   },
   "out/steering_arm.stl": {
-   "bytes": 14684,
+   "bytes": 17884,
    "generator": "parts_export.py",
-   "sha256": "33293b29df387a249f43cb1ed7f3cd8901bf6b7b4182134a5068e4f32044d96d"
+   "sha256": "bb25728582c9e6d14b7e783b0cfb7d0c7a4bb0ce337706c9d74172b7a059172c"
   },
-  "out/steering_knuckle.stl": {
-   "bytes": 28284,
-   "generator": "parts_export.py",
-   "sha256": "241562481c826212ee03bb0ef0ee0a8c3996136fc2222c3abeb6438bfbcb089e"
-  },
-  "out/wheel_pla.stl": {
+  "out/wheel_front_pla.stl": {
    "bytes": 460484,
    "generator": "parts_export.py",
-   "sha256": "58f04b991f023a20e03c6c4c9855389579dff80c84ef002e67303ff2c86173d4"
+   "sha256": "1ba8cf45da10824c0f3dcc370fe468fb23ebe8cb18ddeef3180c2b1d145d361c"
+  },
+  "out/wheel_rear_pla.stl": {
+   "bytes": 460484,
+   "generator": "parts_export.py",
+   "sha256": "aa8be78b13c23c2f06c632a44511bde49d683acdbecac961037c65dafdbf62bd"
   },
   "out/wheel_tread.stl": {
    "bytes": 296884,
    "generator": "parts_export.py",
-   "sha256": "19a75db668f9f3538def86bc2bd51843b865281b2eabe519a6f553c5257f5741"
+   "sha256": "b025d65f3b00a138897a7c3f0b44f25869aff6fc76a7a623ece271c69c1802f4"
   }
  }
 }

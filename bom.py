@@ -41,7 +41,9 @@ import wheel as W                # noqa: E402
 QTY = {
     "wheel_pla": 4, "wheel_tread": 4,
     "bearing_housing": 8,          # 휠당 2개(양쪽 지지)
-    "steering_knuckle": 2,         # 전륜만
+    "steering_knuckle": 2,         # 전륜만 — 구매·조립 단위(인쇄는 아래 피스)
+    "knuckle_leg": 4,              # 너클당 2 (포크 4피스, D-62)
+    "knuckle_crown": 2, "knuckle_heel": 2,
     "steering_arm": 2,
     "hub_coupler": 2,              # 구동 후륜만
     "disc_adapter": 2,             # 전륜 제동
@@ -62,6 +64,22 @@ def _collect():
         spec = gen(**kw)
         out.append({"key": key, "label": label, "why": why, "spec": spec,
                     "qty": QTY.get(key, 1)})
+    # 조향 너클 — 구매·조립은 **1조 단위**(buy 를 한 번만 센다), 인쇄 질량·
+    # 시간은 **피스 단위**(파일이 셋이다). 둘을 한 행에 우겨넣으면 체결류가
+    # 3배로 집계되거나 인쇄표에서 질량이 0 이 된다 — 그래서 행을 나눈다.
+    kspec = PE.knuckle_spec()
+    out.append({"key": "steering_knuckle",
+                "label": "조향 너클 (포크 4피스 1조, D-62)",
+                "why": "구매·조립 단위 — 인쇄물은 knuckle_* 3행",
+                "spec": kspec, "qty": QTY["steering_knuckle"],
+                "print": False})
+    for pk, pl in (("knuckle_leg", "너클 레그"),
+                   ("knuckle_crown", "너클 크라운"),
+                   ("knuckle_heel", "너클 힐")):
+        out.append({"key": pk, "label": pl, "why": "steering_knuckle 의 피스",
+                    "spec": {"part": pk, "buy": [],
+                             "print_note": "steering_knuckle 절 참조(피스 공통)"},
+                    "qty": QTY[pk]})
     wspec = W.derive(od=200.0, width=40.0, bore=20.0, spokes=12)
     out.append({"key": "wheel_pla", "label": "휠 (PLA: 허브+스포크+밴드)",
                 "why": "⌀200 · 폭 40 · 스포크 12", "spec": wspec,
@@ -86,6 +104,9 @@ def _collect():
 FASTENER_VARIANTS = {
     "펜더": {"label": "펜더와셔", "buy": True,
              "why": "좌면을 넓혀 볼트축 하중을 받는다. 표준와셔는 2.5배 초과(D-31)"},
+    "표준": {"label": "표준와셔", "buy": True,
+             "why": "M12 급은 표준 좌면(⌀24)으로 지압이 충분하다(D-61) — "
+                    "'펜더 불요'를 처방으로 명시한 것"},
     "나일론 록": {"label": "나일론 록너트", "buy": True,
                  "why": "회전 조인트·진동부. 평너트로 대체하면 풀린다"},
     "장": {"label": "장볼트", "buy": True,
@@ -189,6 +210,8 @@ def build_bom(items, export):
     A("")
     rows, tot_g, tot_h = [], 0.0, 0.0
     for it in items:
+        if it.get("print") is False:
+            continue          # 조립 단위 행 — 인쇄 질량·시간은 피스 행이 센다
         e = by_key.get(it["key"], {})
         g = e.get("mass_g", 0.0) * it["qty"]
         h = e.get("hours", 0.0) * it["qty"]
@@ -396,10 +419,11 @@ def build_assembly(items, export):
     A("- **실물 시험이 없다.** 사용자가 할 수 없다고 확정했다(`req~physical-test~1`).")
     A("  이 문서의 모든 수치는 문헌·계산·자체 FEA 에서 나온 것이고, 조립체가 실제로")
     A("  50 kg 를 버티는지는 **아무도 확인하지 않았다.**")
-    A("- **부품 간 치수 정합은 `web/interfaces.py` 계약 9건이 매 실행 검사한다**")
-    A("  (regen 출력 '치수 계약 9건 · 통과 9'). 단 **기하 정합의 두 공백**이 열려")
-    A("  있다: 전륜 베어링 계면(D-61 — 6001 내경 12 vs 스터브 M6)과 너클 조향축")
-    A("  방향(D-62 — 킹핀·액슬이 같은 압출축). §9-0 결정 ⑤·⑥ 참조.")
+    A("- **부품 간 치수 정합은 `web/interfaces.py` 계약 대장이 매 실행 검사한다**")
+    A("  (건수·판정은 regen 출력이 진실이다). 콜드스타트 리허설의 조립 블로커")
+    A("  2건은 시행됐다: D-61(전륜 베어링 계면 → M12 스터브 축, 배치 59)·")
+    A("  D-62(너클 조향축 → 포크 4피스 직교 재설계, 배치 60). 단 **전륜 캘리퍼")
+    A("  마운트가 아직 없어 제동 토크의 반력 경로는 미정**이다(D-64).")
     A("- **너트 포켓·베어링 끼움 여유값이 ⚠️근거없음**이다. 프린터마다 다르므로")
     A("  위 ② 시험 출력을 반드시 하라.")
     A("")
@@ -416,6 +440,7 @@ def main(argv=None):
     items = _collect()
     export = ([PE.export_one(k, lb, g, b, kw, why, write=False)
                for (k, lb, g, b, kw, why) in PE._specs()]
+              + PE.export_knuckle(write=False)
               + PE.export_wheel(write=False))
     bom = build_bom(items, export)
     asm = build_assembly(items, export)

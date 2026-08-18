@@ -466,52 +466,141 @@ for fn8, arg8, why8 in ((tpu.sigma_tpu, (0.8,), "ε > 0.70 외삽"),
 
 
 # ══════════════════════════════════════════════════════════════════════
-head("9. 조향 너클 — 약축이 지배한다")
+head("9. 조향 너클 — 포크 4피스, 하중 분배는 프레임이 유도한다 (D-62/63)")
 
-s9 = parts.steering_knuckle(load=245.25, arm=40.0)
-c9 = s9["check"]
-# 손계산: W=490.5(동하중), M_w = 490.5·40 = 19620 N·mm
-# h_net = 40−6.6 = 33.4, t=22.1 → S_weak = 33.4·22.1²/6 = 2718.9
-chk("유효 수직하중", s9["loads"]["W_eff"], 490.5, 1e-9, "N", "245.25 × 2")
-chk("제동력 = μ·W·dyn", s9["loads"]["F_brake"], 0.57 * 245.25 * 2, 1e-9, "N", "tpu.MU_DEMAND")
-t9 = s9["dims"]["thickness"]
-hn9 = s9["check"]["h_net"]
-# **깊은 부재 보정이 곱해진다** — 이 외팔보는 L/h 가 1 근처다(D-37).
-_fw9 = calc.deep_beam_factor(40.0, t9)          # 약축 깊이 = 두께
-_fb9 = calc.deep_beam_factor(40.0, s9["dims"]["height"])   # 강축 깊이 = 높이
-chk("약축 굽힘 = W·arm/S_weak × 깊은부재보정", c9["sigma_weak"],
-    490.5 * 40 / (hn9 * t9 ** 2 / 6) * _fw9, 1e-9, "MPa", "손계산")
-chk("강축 굽힘 = F·arm/S_strong × 깊은부재보정", c9["sigma_strong"],
-    s9["loads"]["F_brake"] * 40 / (t9 * hn9 ** 2 / 6) * _fb9, 1e-9, "MPa", "손계산")
-# 더 **깊은** 쪽(L/h 가 작은 쪽)이 보정이 크다 — 그게 이 보정의 정의다.
-_lw9, _lb9 = 40.0 / t9, 40.0 / s9["dims"]["height"]
-yes("L/h 가 작은 쪽의 보정이 크다", (_fw9 > _fb9) == (_lw9 < _lb9),
-    f"약축 L/h {_lw9:.2f}→{_fw9:.4f} · 강축 {_lb9:.2f}→{_fb9:.4f}")
-yes("둘 다 1 보다 크다 (깊은 부재)", _fw9 > 1.0 and _fb9 > 1.0,
-    "L/h 가 10 을 넘으면 1.0 이 된다")
-yes("약축이 강축보다 크다 (눕혀 출력의 대가)",
-    c9["sigma_weak"] > c9["sigma_strong"],
-    f"{c9['sigma_weak']:.2f} vs {c9['sigma_strong']:.2f} — 수직하중이 두께를 정한다")
-yes("전 검사 통과", c9["pass"], f"두께 {t9:g} mm")
-# 자동 두께 최소성
-c9t = parts.check_knuckle(490.5, s9["loads"]["F_brake"], 40, s9["dims"]["height"],
-                          t9 - 0.15, "M6", "M6", 3, 5, sized=True)
-yes("0.15 얇으면 목표 SF 미달",
-    min((t_['sf'] for t_ in c9t['tests'] if isinstance(t_.get('sf'), (int, float)) and not t_.get('higher_better')), default=float('inf')) < calc.SIZING_SF_TARGET,
-    "이분법 하한 — 목표 기준(D-44)")
+# 기하·하중 기저 — 전부 손계산과 대조
+s9 = parts.steering_knuckle()
+c9, g9, d9 = s9["check"], s9["geom"], s9["dims"]
+_ws9 = calc.load_cases()["worst_sustained"]["N"]
+chk("W_eff = 지속최악 × DYN 1회", s9["loads"]["W_eff"],
+    _ws9 * calc.DYN_FACTOR, 1e-9, "N", "D-48 — 이중적용 금지")
+chk("제동 수요 = μ·W", s9["loads"]["F_brake"],
+    tpu.MU_DEMAND * s9["loads"]["W_eff"], 1e-9, "N", "tpu.MU_DEMAND")
+chk("가로 수요 = μ·W (신설)", s9["loads"]["L_lat"],
+    tpu.MU_DEMAND * s9["loads"]["W_eff"], 1e-9, "N",
+    "구 설계는 가로를 아예 안 봤다 — 마찰 상한이 바닥이 줄 최대 가로력")
+# 기하 유도 손계산 (와셔두께+유격 → 레그 안면 → 킹핀 축)
+chk("레그 안면 |y| = 휠폭/2 + 와셔 + 1.5", g9["y_in"],
+    40.0 / 2 + calc.BOLT["M12"]["w_t"] + 1.5, 1e-12, "mm", "조립 여유")
+chk("액슬 높이 = 휠 반지름", g9["z_a"], 100.0, 1e-12, "mm", "정의")
+chk("킹핀 축 y = −(y_in + t_leg + 2 + 구멍/2)", g9["y_k"],
+    -(g9["y_in"] + d9["t_leg"] + 2.0 + calc.BOLT["M12"]["hole"] / 2.0),
+    1e-12, "mm", "유도 사슬")
+chk("스크럽 = |y_k|", d9["scrub"], abs(g9["y_k"]), 1e-12, "mm", "정의")
+
+# 프레임 반력 — 지지 3성분이라 **정정**: 손 정역학과 대조.
+# ΣM@힐눈: 가로 L 은 **접지점**(z=0, 힐눈 아래 z_hm)에 작용하므로 모멘트 팔이
+# z_hm 뿐이다(프레임엔 액슬 힘 + 커플 L·R_w 로 들어가지만 합은 같다). 수직
+# W/2×2 는 레그 위치(y=±(y_in+t/2))에 작용해 킹핀축(y_k)에서 팔 |y_k| 를 가진다.
+_env9, _cases9 = parts._knuckle_frame(
+    g9, d9["t_leg"], d9["t_crown"], d9["t_heel"], d9["w_leg"], d9["w_plate"],
+    s9["loads"]["W_eff"], s9["loads"]["L_lat"])
+_L9, _W9 = s9["loads"]["L_lat"], s9["loads"]["W_eff"]
+_lever9 = g9["z_cm"] - g9["z_hm"]
+_R6x_c9 = [(_W9 * (-g9["y_k"])
+            + _s9 * _L9 * (g9["R_w"] - (g9["z_a"] - g9["z_hm"]))) / _lever9
+           for _s9 in (+1.0, -1.0)]
+chk("크라운 눈 가로반력 (모멘트 평형 포락)", _env9["R6"][0],
+    max(abs(v) for v in _R6x_c9), 1e-6, "N", "ΣM@힐눈 = 0 — 지지 3성분 정정")
+chk("힐 눈 가로반력 (ΣFx 포락)", _env9["R0"][0],
+    max(abs(-_s9 * _L9 - _v9)
+        for _s9, _v9 in zip((+1.0, -1.0), _R6x_c9)), 1e-6, "N", "ΣFx = 0")
+chk("크라운 스러스트 = W 전량", _env9["R6"][1], _W9, 1e-6, "N",
+    "수직 지지는 스러스트 와셔 하나 — ΣFy = 0")
+yes("프레임 평형 잔차 ≈ 0", _env9["residual"] < 1e-6,
+    f"{_env9['residual']:.2e}")
+yes("±L 두 케이스를 풀었다 (포락)", len(_cases9) == 2, "코너링 방향 2")
+
+# 검사행 손계산 대조 — 이중전단 지압·장부 커플
+_t9 = {t["name"]: t for t in c9["tests"]}
+_dV9 = _L9 * g9["R_w"] / (2.0 * (g9["y_in"] + d9["t_leg"] / 2.0))
+_Rpin9 = math.hypot(_W9 / 2.0 + _dV9, s9["loads"]["F_brake"] / 2.0)
+chk("액슬 지압 = √((W/2+ΔV)²+(F/2)²)/(d·t)",
+    _t9["액슬 구멍 지압 (이중전단)"]["value"],
+    _Rpin9 / (calc.BOLT["M12"]["d"] * d9["t_leg"]), 1e-9, "MPa",
+    "이중전단 — 구 설계의 캔틸레버 모멘트가 소멸(D-61/62)")
+_mj9 = max(_env9["m"][2], _env9["m"][3])
+chk("상부 장부 지압 = (M/t_c)/(장부면적)",
+    _t9["상부 장부 모멘트 지압"]["value"],
+    (_mj9 / d9["t_crown"]) / (2 * parts.KP_TAB_LEN * d9["t_crown"] / 2.0),
+    1e-9, "MPa", "모멘트는 볼트가 아니라 장부가 받는다(D-63)")
+yes("전 검사 통과", c9["pass"],
+    f"레그 {d9['t_leg']:g} · 크라운 {d9['t_crown']:g} · 힐 {d9['t_heel']:g}")
+yes("킹핀 조인트 경로를 검사한다 (D-63)",
+    any("눈 지압" in t["name"] for t in c9["tests"]),
+    "구 설계는 뿌리 단면만 검사하고 뿌리 조인트는 안 봤다")
+yes("암핀 경로를 검사한다 (D-65)",
+    any("암핀" in t["name"] for t in c9["tests"]),
+    "구 설계는 이 경로를 한 번도 검사하지 않았다")
+yes("제동 토크 경로 미정을 숨기지 않는다 (D-64)",
+    "미정" in c9["caveat"] and "D-64" in c9["caveat"], "정직한 천장")
+
+# 자동 두께 최소성 — 피스별로 0.15 얇으면 목표 SF 미달 (이분법 하한, D-44)
+for _pc9, _tk9 in (("leg", "t_leg"), ("crown", "t_crown"), ("heel", "t_heel")):
+    _tt9 = {"t_leg": d9["t_leg"], "t_crown": d9["t_crown"],
+            "t_heel": d9["t_heel"]}
+    _tt9[_tk9] -= 0.15
+    try:
+        _gg9 = parts._knuckle_geom(
+            wheel_od=200.0, wheel_w=40.0, axle_bolt="M12",
+            kingpin_bolt="M12", joint_bolt="M6", arm_bolt="M6",
+            ground_clear=15.0, layer_h=0.2, w_leg=d9["w_leg"],
+            w_plate=d9["w_plate"], **_tt9)
+        _cc9 = parts.check_knuckle(
+            _W9, s9["loads"]["F_brake"], _L9, _tt9["t_leg"],
+            _tt9["t_crown"], _tt9["t_heel"], d9["w_leg"], d9["w_plate"],
+            _gg9, 3.0, 5.0, sized=True)
+        _mine9 = [x for x in _cc9["tests"]
+                  if x["piece"] == _pc9 and x.get("sizing")]
+        _thin_ok9 = min(x["sf"] for x in _mine9) < calc.SIZING_SF_TARGET
+    except ValueError:
+        _thin_ok9 = True        # 기하 자체가 무너지는 것도 하한 증거다
+    yes(f"{_pc9} 0.15 얇으면 목표 SF 미달", _thin_ok9,
+        "피스별 이분법 하한 — 목표 기준(D-44)")
+
+# 빌드 + 물림 — 세 피스 · 조립 검증 · 질량 합산
 b9 = parts.build_knuckle(s9)
-yes("메시 워터타이트", b9["report"]["watertight"],
+yes("전 피스 워터타이트", b9["report"]["watertight"],
     " / ".join(b9["report"]["problems"]) or "OK")
-chk("genus = 킹핀+액슬+암볼트2", float(b9["report"]["genus"]), 4.0, 0, "", "위상")
-yes("강재 액슬 볼트를 사라고 명시", any("강재" in x for x in s9["buy"]), "PLA 축 금지")
-# 크리프 처짐 = 끝하중 외팔보 W·L³/(3EI) — 공식 회귀 고정
-I_wk9 = hn9 * t9 ** 3 / 12
-d_el9 = 490.5 * 40 ** 3 / (3 * calc.material(100, 3)["E"] * I_wk9)
-cr9 = [t for t in c9["tests"] if "크리프" in t["name"]][0]
-chk("크리프 탄성처짐 = W·L³/(3EI)", cr9["value"] / (cr9["value"] / (d_el9 *
-    calc.creep_factor(3, 5.0)["factor"])) if False else
-    d_el9 * calc.creep_factor(3.0, 5.0)["factor"], cr9["value"], 1e-6, "mm",
-    "끝하중 외팔보 정식 (한때 ÷2 로 1.5배 과대였다)")
+yes("물림 검증 통과", b9["report"]["mate_ok"],
+    " / ".join(b9["mate"]["problems"]) or "장부·슬롯·볼트 정렬 OK")
+chk("종합 질량 = 레그×2 + 크라운 + 힐", b9["report"]["mass_g"],
+    round(2 * b9["pieces"]["leg"]["report"]["mass_g"]
+          + b9["pieces"]["crown"]["report"]["mass_g"]
+          + b9["pieces"]["heel"]["report"]["mass_g"], 1), 0.05, "g", "합산")
+for _pc9 in ("leg", "crown", "heel"):
+    _stl9 = parts.knuckle_stl(s9, _pc9)
+    _tris9, _decl9 = parse_stl(_stl9)
+    yes(f"{_pc9} STL 독립 재파싱", len(_tris9) == _decl9 and len(_tris9) > 0,
+        f"{len(_tris9)} 삼각형")
+try:
+    parts.knuckle_stl(s9, "kingpin")
+    yes("모르는 피스는 거부", False, "조용한 기본값 금지")
+except ValueError as _e9:
+    yes("모르는 피스는 거부", "모르는" in str(_e9), str(_e9)[:40])
+
+# **검증기 반증** — 물림 검증기가 진짜로 어긋남을 잡는지 심어서 확인(D-39).
+# geom 을 옮기면 윤곽과 기대치가 **같이** 움직여 공회전한다(④-2 주석의 그
+# 부류) — 그래서 dims 쪽을 틀어 ④-2 의 독립 재유도와 어긋나게 심는다.
+import copy as _cp9                                             # noqa: E402
+_sb9 = _cp9.deepcopy(s9)
+_sb9["dims"]["t_leg"] += 1.0
+_mb9 = parts.verify_knuckle_joints(_sb9)
+yes("심은 두께 어긋남(1 mm)을 잡는다", not _mb9["ok"],
+    (_mb9["problems"] or ["?"])[0][:60])
+try:
+    parts.knuckle_stl(_sb9, "crown")
+    yes("물림 실패 스펙의 STL 을 거부한다", False, "불합격 수출 금지")
+except ValueError as _e9b:
+    yes("물림 실패 스펙의 STL 을 거부한다", "물림" in str(_e9b), str(_e9b)[:40])
+
+# 구매 목록 — 처방이 문장으로 도달하는가
+yes("강재 축볼트 명시 (PLA 축 금지)", any("강재" in x for x in s9["buy"]),
+    "D-42 표지")
+yes("내륜 간격튜브 명시", any("간격튜브" in x for x in s9["buy"]),
+    "없으면 조이는 순간 베어링이 브레이크가 된다")
+yes("킹핀 전산봉/장볼트 명시", any("전산봉" in x or "장볼트" in x
+                              for x in s9["buy"]), "상하 눈 동축 보장")
 
 # ══════════════════════════════════════════════════════════════════════
 head("10. 스티어링 암 + 애커먼")
@@ -592,31 +681,35 @@ chk("load_cases 정지 = 헌법 휠1개 하중", _lc["cases"]["static"]["N"],
 yes("최악 케이스는 정지보다 무겁다", _worst > calc.DESIGN_LOAD_N,
     f"{_worst:.1f} > {calc.DESIGN_LOAD_N:.1f}")
 
-# 너클·암의 기본 하중이 최악 케이스에서 나오는가 (하드코딩 금지)
+# 너클·암의 기본 하중이 **지속 최악**에서 나오는가 (하드코딩 금지, D-48)
+_ws_c = calc.load_cases()["worst_sustained"]["N"]
 _k_def = parts.steering_knuckle()
-_k_exp = parts.steering_knuckle(load=_worst)
-chk("너클 기본 = 최악 케이스로 사이징", _k_def["dims"]["thickness"],
-    _k_exp["dims"]["thickness"], 1e-9, "mm", "기본값 하드코딩 금지")
+_k_exp = parts.steering_knuckle(load=_ws_c)
+for _tk_c in ("t_leg", "t_crown", "t_heel"):
+    chk(f"너클 기본 {_tk_c} = 지속최악으로 사이징", _k_def["dims"][_tk_c],
+        _k_exp["dims"][_tk_c], 1e-9, "mm", "기본값 하드코딩 금지")
 _a_def = parts.steering_arm()
-_a_exp = parts.steering_arm(load=_worst)
-chk("암 기본 = 최악 케이스로 사이징", _a_def["dims"]["thickness"],
+_a_exp = parts.steering_arm(load=_ws_c)
+chk("암 기본 = 지속최악으로 사이징", _a_def["dims"]["thickness"],
     _a_exp["dims"]["thickness"], 1e-9, "mm", "기본값 하드코딩 금지")
 
-# **회귀 감시**: 옛 기본값(490.5÷2)으로 잡은 두께는 최악 하중을 못 버틴다.
-_old = parts.steering_knuckle(load=490.5 / 2)
-_bad = parts.check_knuckle(W=_worst * calc.DYN_FACTOR, F_brake=0.0, arm=40.0,
-                           height=_old["dims"]["height"],
-                           thickness=_old["dims"]["thickness"],
-                           axle_bolt="M6", kingpin_bolt="M6",
-                           hours=3.0, aging_h=5.0)
-yes("옛 기본값 두께는 최악 하중에서 불합격", not _bad["pass"],
-    f"σ {_bad['sigma_sum']:.2f} MPa > 허용 10 — D-16 회귀 감시")
-yes("옛 기본값이 허용치의 2배 넘게 초과했다",
-    _bad["sigma_sum"] > 2.0 * data.CREEP["limit"],
-    f"{_bad['sigma_sum'] / data.CREEP['limit']:.1f}배")
-yes("정정 후 두께가 옛 값의 2배 이상", 
-    _k_def["dims"]["thickness"] >= 2.0 * _old["dims"]["thickness"],
-    f"{_old['dims']['thickness']:.1f} → {_k_def['dims']['thickness']:.1f} mm")
+# **회귀 감시**(D-16 부류): 반토막 하중으로 잡은 판두께는 전 수요에서 목표
+# SF 에 미달해야 한다 — 사이저가 하중을 정말 반영하는지의 단조성 검사다.
+_old = parts.steering_knuckle(load=_ws_c / 2)
+yes("반토막 하중 → 전 피스가 더 얇다",
+    all(_old["dims"][k] < _k_def["dims"][k]
+        for k in ("t_leg", "t_crown", "t_heel")),
+    " · ".join(f"{k} {_old['dims'][k]:g}→{_k_def['dims'][k]:g}"
+               for k in ("t_leg", "t_crown", "t_heel")))
+_bad_c = parts.check_knuckle(
+    _k_def["loads"]["W_eff"], _k_def["loads"]["F_brake"],
+    _k_def["loads"]["L_lat"], _old["dims"]["t_leg"], _old["dims"]["t_crown"],
+    _old["dims"]["t_heel"], _old["dims"]["w_leg"], _old["dims"]["w_plate"],
+    _old["geom"], 3.0, 5.0, sized=True)
+yes("반토막 두께는 전 수요에서 목표 SF 미달",
+    min(t_["sf"] for t_ in _bad_c["tests"] if t_.get("sizing"))
+    < calc.SIZING_SF_TARGET,
+    "사이징 단조성 — D-16 회귀 감시")
 
 
 head("§트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17)")
@@ -689,13 +782,15 @@ yes("살이 좁으면 구간 없음을 낸다", not _narrow["feasible"],
 _sp = {k: g(**kw) for (k, _l, g, _b, kw, _w2) in PE._specs()}
 # 커플러 볼트원 계약은 **후륜**(보어 20) 대상이다 — 전륜(보어 28)은 커플러가
 # 없고 베어링 압입이라 그 계약 자체가 없다(D-61 결정 ⑤).
+_sp["steering_knuckle"] = PE.knuckle_spec()   # 4피스 1조 — 익스포터와 같은 스펙
 _sp["wheel_pla"] = _W.derive(od=200.0, width=40.0, bore=20.0, spokes=12)
 _rep = IF.report(_sp)
 yes("전 계약 통과", _rep["pass"], f"{_rep['ok']}/{_rep['n']} · 불일치 {_rep['bad']}")
 yes("검사불가(부품 없음)가 0 이다", _rep["skipped"] == 0,
     "빠진 계약이 조용히 통과로 세지지 않는다")
-chk("계약 수", float(_rep["n"]), 9.0, 0, "건",
-    "축2·볼트원2·볼트규격1·칼럼1·액슬1·**특허경계2**(D-27)")
+chk("계약 수", float(_rep["n"]), 11.0, 0, "건",
+    "축2·볼트원2·볼트규격1·칼럼1·액슬1·특허경계2(D-27)·"
+    "**너클 휠외피1·조향기하1**(D-62/65)")
 
 # **회귀 감시** — 옛 자동유도 값(커플러 ⌀45)은 계약 위반이었다
 _bad = IF._e_over_d_ok(45.0, "M5", 20.0, 110.0)
@@ -723,7 +818,7 @@ yes("전 부품이 파일 경로를 갖는다", all(p.get("file") for p in _rep[
 yes("전 부품이 검사 결과를 갖는다",
     all("watertight_indep" in p and "bed_fit" in p for p in _rep["parts"]),
     "화면 칩이 숫자 검사를 옮긴다")
-_f = _main.stl_file("steering_knuckle.stl")
+_f = _main.stl_file("spur_gear.stl")
 yes("STL 을 media_type 과 함께 낸다", _f.media_type == "model/stl", "model/stl")
 yes("뷰어 페이지가 존재한다", _main.viewer_page().path.name == "viewer.html", "/viewer")
 
@@ -812,22 +907,25 @@ head("§층 방향 — 선언만 하고 안 쓰던 것 (2026-08-15, D-29)")
 # §0-4 는 "FEA 결과는 등방성 상한이며 층방향 계수를 별도 적용해야 한다"고
 # 선언해 뒀다. 그런데 `calc.interlaminar` 는 **휠에서만** 불렸고 차량 부품
 # 8종은 층간전단을 한 번도 검사하지 않았다 — 침묵이 "처리됨"으로 읽히던 자리다.
+# 포크 너클(D-62)은 판 3종이라 층간전단 검사가 **판마다** 있어야 한다.
 _kn = parts.steering_knuckle()
 _ils = [t for t in _kn["check"]["tests"] if "층간전단" in t["name"]]
-yes("너클이 층간전단을 검사한다", len(_ils) == 1, "D-21 의 고침이 부품까지 오지 않았다")
-_il = _ils[0]
-yes("ILSS 기준을 쓴다", abs(_il["limit"] - calc.ILSS) < 1e-12,
+yes("너클이 판 3종 전부 층간전단을 검사한다", len(_ils) == 3,
+    "레그·크라운·힐 — D-21 의 고침이 부품까지 오지 않았었다")
+yes("전부 ILSS 기준을 쓴다",
+    all(abs(t["limit"] - calc.ILSS) < 1e-12 for t in _ils),
     f"{calc.ILSS} MPa — Reverte 2020, ASTM D2344")
-# 손계산 대조: τ = 1.5·V/(h_net·t), V = 수직하중만(제동 전단은 층면이 아니다)
-_c = _kn["check"]
-# 보정이 곱해져 있으므로 나눠서 되돌린다 — 층간전단은 전단력이지 굽힘이 아니다
-_V = (_c["sigma_weak"] / calc.deep_beam_factor(_kn["dims"]["arm"],
-                                               _kn["dims"]["thickness"])
-      * _c["S_weak"] / _kn["dims"]["arm"])
-chk("τ = 1.5·V/A 손계산", _il["value"],
-    1.5 * _V / (_c["h_net"] * _kn["dims"]["thickness"]), 1e-9, "MPa", "직사각 단면")
-yes("합력이 아니라 수직하중만 쓴다", _V < _c["R_kingpin"],
-    f"V {_V:.0f} < 합력 {_c['R_kingpin']:.0f} — 제동 전단은 층내라 안 더한다")
+# 손계산 대조(레그): τ = 1.5·V/(순폭·t), V = 프레임 면외 전단 포락
+_dkn, _gkn = _kn["dims"], _kn["geom"]
+_envk, _ = parts._knuckle_frame(
+    _gkn, _dkn["t_leg"], _dkn["t_crown"], _dkn["t_heel"], _dkn["w_leg"],
+    _dkn["w_plate"], _kn["loads"]["W_eff"], _kn["loads"]["L_lat"])
+_Vleg = max(_envk["shear"][1], _envk["shear"][2], _envk["shear"][3])
+_net_leg = _dkn["w_leg"] - 2 * _gkn["pocket_w"]
+_il_leg = next(t for t in _ils if "레그" in t["name"])
+chk("레그 τ = 1.5·V/A 손계산", _il_leg["value"],
+    1.5 * _Vleg / (_net_leg * _dkn["t_leg"]), 1e-9, "MPa",
+    "직사각 단면 — V 는 프레임 면외 전단(층면을 가르는 성분)")
 # 구멍 첨두는 층 방향을 **명시**하는가 (적용 안 함도 판단이다)
 _hp = calc.hole_peak(1000.0, 1.0, 6.6, 40.0, 20.0, 19.8)
 yes("구멍 첨두가 층 방향을 명시한다", _hp.get("layer_direction") == "in_plane",
@@ -844,9 +942,15 @@ _roll = _bm._fastener_rollup(_bm._collect())
 _ud = getattr(_bm._fastener_rollup, "undeclared", [])
 chk("미선언 수식어", float(len(_ud)), 0.0, 0, "건",
     "선언 안 된 수식어는 집계에서 뭉개진다")
-yes("펜더와셔가 표준와셔와 **분리** 집계된다",
-    any(k[1] == "펜더와셔" for k in _roll),
-    f"{[f'{k[0]} {k[1]} x{v}' for k, v in _roll.items() if k[1] == '펜더와셔']}")
+# D-31 의 펜더와셔 처방은 **M6 킹핀 시대**의 것 — M12 이행(D-61)과 포크
+# 재설계(D-62)로 좌면이 넓어져 처방 자체가 소멸했다. 소멸이 **의도**임을
+# 회귀로 고정한다: 펜더와셔 0건 + 표준와셔가 분리 집계(뭉개지지 않음).
+yes("펜더와셔 처방이 소멸했다 (M12 이행, 의도된 것)",
+    not any(k[1] == "펜더와셔" for k in _roll),
+    "다시 나타나면 어느 부품이 M6 좌면 한계로 돌아갔다는 신호다")
+yes("표준와셔가 맨 '와셔'와 **분리** 집계된다",
+    any(k[1] == "표준와셔" for k in _roll),
+    f"{[f'{k[0]} {k[1]} x{v}' for k, v in _roll.items() if k[1] == '표준와셔']}")
 yes("나일론 록너트가 평너트와 분리된다",
     any(k[1] == "나일론 록너트" for k in _roll),
     "회전 조인트에 평너트를 쓰면 풀린다")
@@ -930,7 +1034,8 @@ _items42 = _bm._collect()
 _asm42 = _bm.build_assembly(_items42, [])
 _pro42 = [(i["spec"].get("part", "?"), x)
           for i in _items42 for x in _bm._prohibitions(i["spec"])]
-yes("금지 조항이 존재한다", len(_pro42) >= 3,
+# 3건 → 2건: 펜더와셔 금지 조항이 M12 이행(D-61/62)으로 처방과 함께 소멸했다.
+yes("금지 조항이 존재한다", len(_pro42) >= 2,
     f"{len(_pro42)}건 — 표지: {_bm.PROHIBITION_MARKERS}")
 _un42 = [(p_, x) for p_, x in _pro42 if x[:18] not in _asm42]
 chk("조립서에 안 닿는 금지", float(len(_un42)), 0.0, 0, "건",

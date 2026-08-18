@@ -43,11 +43,17 @@ const FORMS = {
     ],
   },
   steering_knuckle: {
-    label: "조향 너클", fields: [
-      { key: "load", label: "이 휠 수직하중", unit: "N", value: 245.25, step: 10 },
-      { key: "arm", label: "킹핀↔액슬 거리", unit: "mm", value: 40, step: 5 },
-      { key: "axle_bolt", label: "액슬 볼트", select: ["M5", "M6"], value: "M6" },
-      { key: "kingpin_bolt", label: "킹핀 볼트", select: ["M5", "M6"], value: "M6" },
+    /* 포크 4피스(D-62): 레그×2 + 크라운 + 힐. 조향축(킹핀)⊥회전축(액슬). */
+    label: "조향 너클 (포크 4피스)", fields: [
+      { key: "load", label: "이 휠 수직하중(빈칸=지속최악)", unit: "N", value: "", step: 10, opt: true },
+      { key: "wheel_od", label: "휠 외경(트레드 포함)", unit: "mm", value: 200, step: 10 },
+      { key: "wheel_w", label: "휠 폭", unit: "mm", value: 40, step: 5 },
+      { key: "steer_lever", label: "조향 레버(암 반경)", unit: "mm", value: 48, step: 2 },
+      { key: "axle_bolt", label: "액슬 볼트", select: ["M12"], value: "M12" },
+      { key: "kingpin_bolt", label: "킹핀 로드", select: ["M12"], value: "M12" },
+      { key: "joint_bolt", label: "조인트 볼트", select: ["M5", "M6"], value: "M6" },
+      { key: "arm_bolt", label: "암핀 볼트", select: ["M5", "M6"], value: "M6" },
+      { key: "piece", label: "STL 피스 (leg×2·crown·heel)", select: ["leg", "crown", "heel"], value: "leg" },
     ],
   },
   steering_arm: {
@@ -209,7 +215,8 @@ $("dl-stl").addEventListener("click", async () => {
     const blob = await r.blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `${CUR}.stl`;
+    const pc = payload().piece;
+    a.download = pc ? `${CUR}_${pc}.stl` : `${CUR}.stl`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   } finally { btn.disabled = false; btn.textContent = t; }

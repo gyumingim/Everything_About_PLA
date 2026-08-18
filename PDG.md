@@ -9,19 +9,19 @@
 
 | 노드 | 수 | 엣지 | 수 |
 |---|---|---|---|
-| const (모듈수준 UPPER 대입) | 136 | defines (module→const) | 136 |
+| const (모듈수준 UPPER 대입) | 145 | defines (module→const) | 145 |
 | module (web/*.py, 테스트 제외) | 12 | member_of (const→quantity) | 15 |
 | req (requirements.json) | 36 | retires (quantity→폐기값) | 4 |
 | check (checks + result_probe) | 73 | verifies (req→check) | 49 |
 | quantity (registry 등가클래스) | 12 | evidences (req→const\|module\|artifact) | 91 |
 | doc (스캔한 .md) | 20 | ran (check→validation_runs) | 72 |
-| fact (문서 앵커 유도값) | 12 | artifact (매니페스트 / 실재) | 12 / 13 |
+| fact (문서 앵커 유도값) | 12 | artifact (매니페스트 / 실재) | 15 / 13 |
 
-정적평가 커버리지 **96.3%** (131/136) — `ast.literal_eval` 단독 91.9% 대비 +4.4%p. 그중 수치 스칼라 74개.
+정적평가 커버리지 **96.6%** (140/145) — `ast.literal_eval` 단독 92.4% 대비 +4.1%p. 그중 수치 스칼라 81개.
 
-실행 5.605s (파싱 0.688s + 평가 0.001s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 6.852s (파싱 1.069s + 평가 0.003s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `1e069b8e8f58bd6e26764a08face01dbe0f426753c04d3bddb7098ba45fcbcfd`
+`content_sha256` = `c2b7388f27b9e011d5a1f85615dd8895806659e15817bb1fceef4b5320bff14e`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라
@@ -52,17 +52,17 @@
 
 | fact | 유도값 | 출처 |
 |---|---|---|
-| bom.total_g | 4372 | `run:gate:bom.total_g` |
-| bom.total_h | 59.2 | `run:gate:bom.total_h` |
+| bom.total_g | 9491 | `run:gate:bom.total_g` |
+| bom.total_h | 127.7 | `run:gate:bom.total_h` |
 | design.load_n | 490.5 | `const:calc.DESIGN_LOAD_N` |
 | design.mass_kg | 50 | `const:calc.DESIGN_MASS_KG` |
 | pla.E_compressive | 1370.2 | `const:data.E_COMPRESSIVE` |
 | pla.E_tensile | 2388.8 | `const:data.E_TENSILE` |
 | pla.creep_limit | 10 | `const:data.CREEP#limit` |
-| tests.calc | 371 | `run:suite:test_calc.passed` |
+| tests.calc | 396 | `run:suite:test_calc.passed` |
 | tests.fea | 75 | `run:suite:test_fea.passed` |
-| tests.parts | 278 | `run:suite:test_parts.passed` |
-| tests.total | 1079 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
+| tests.parts | 298 | `run:suite:test_parts.passed` |
+| tests.total | 1124 | `sum:tests.calc+tests.wheel+tests.parts+tests.fea` |
 | tests.wheel | 355 | `run:suite:test_wheel.passed` |
 
 ## 위반 상세 (파일::라인)

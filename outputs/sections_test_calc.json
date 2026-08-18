@@ -202,6 +202,13 @@
   "result": "PASS",
   "script": "web/test_calc.py"
  },
+ "suite:test_calc§평면 프레임 강성해석 — 전부 닫힌 해와 대조 (2026-08-18 신설, D-62)": {
+  "desc": "평면 프레임 강성해석 — 전부 닫힌 해와 대조 (2026-08-18 신설, D-62)",
+  "failed": 0,
+  "passed": 25,
+  "result": "PASS",
+  "script": "web/test_calc.py"
+ },
  "suite:test_calc§하중 케이스 — 정지 수직하중 하나로는 부족하다 (2026-08-15 신설)": {
   "desc": "하중 케이스 — 정지 수직하중 하나로는 부족하다 (2026-08-15 신설)",
   "failed": 0,

@@ -75,6 +75,10 @@ def _specs():
     import interfaces as IF
     cap = calc.traction_torque_cap()
     worst = calc.load_cases()["worst"]["N"]
+    # 너클 스펙은 1회 유도(사이저가 비싸다) — 조향 기하(스크럽·레버·볼트)를
+    # 스티어링 암이 **이어받는다**. 따로 선언하면 타이로드 힘 기저가 갈린다.
+    _kspec = knuckle_spec()
+    _kd = _kspec["dims"]
     # 휠 허브 살 — 커플러·디스크어댑터가 여기에 볼트로 붙는다.
     _w = W.derive(od=200.0, width=40.0, bore=20.0, spokes=12)["dims"]
     hub_in, hub_out = _w["r_bore"] * 2, _w["r_hub"] * 2
@@ -106,10 +110,14 @@ def _specs():
          dict(module=6.0, z=20, bore_d=IF.AXLE_D),
          "m6 — 트랙션 캡에서 성립하는 최소 모듈(D-17) · 보어 ⌀%.0f = 구동축"
          % IF.AXLE_D),
-        ("steering_knuckle", "조향 너클", P.steering_knuckle, P.build_knuckle,
-         dict(), "하중 = 최악 케이스 %.1f N (D-16)" % worst),
+        # 조향 너클은 4피스 1조라 `export_knuckle()` 가 따로 낸다(휠과 같은 패턴).
+        # 스티어링 암은 **너클의 조향 기하에서 유도**한다 — 스크럽·레버·볼트가
+        # 따로 놀면 타이로드 힘 기저가 갈린다(D-65 가 정확히 그 부류였다).
         ("steering_arm", "스티어링 암", P.steering_arm, P.build_steering_arm,
-         dict(), "하중 = 최악 케이스"),
+         dict(scrub=_kd["scrub"], arm_r=_kd["steer_lever"],
+              bolt=_kspec["input"]["arm_bolt"]),
+         "타이로드 힘 = 너클 조향 커플에서 유도 (스크럽 %.1f · 레버 %.0f · %s)"
+         % (_kd["scrub"], _kd["steer_lever"], _kspec["input"]["arm_bolt"])),
         ("handlebar_hub", "핸들 허브", P.handlebar_hub, P.build_hub_coupler,
          dict(), "손힘 50 N × 반폭 200 → 20 N·m (⚠️근거없음)"),
         ("disc_adapter", "브레이크 디스크 어댑터", P.disc_adapter, P.build_disc_adapter,
@@ -250,6 +258,50 @@ def export_one(key, label, gen, build, kw, why, write=True):
     return rec
 
 
+_KNUCKLE_SPEC = None
+
+
+def knuckle_spec():
+    """너클 조립 1조(레그×2+크라운+힐)의 사양 — **단일 선언**.
+
+    익스포터·BOM·치수 계약(regen)이 전부 이 스펙 하나를 본다. 사이저(프레임
+    이분탐색)가 비싸 모듈 캐시를 쓴다 — 소비자는 읽기 전용으로 다뤄야 한다.
+    """
+    global _KNUCKLE_SPEC
+    if _KNUCKLE_SPEC is None:
+        _KNUCKLE_SPEC = P.steering_knuckle()
+    return _KNUCKLE_SPEC
+
+
+def export_knuckle(write=True):
+    """조향 너클 4피스 1조 — 피스별 STL + **물림(조립) 검사**.
+
+    D-62 의 교훈: 개별 피스 검사의 합은 조립 가능성이 아니다. 그래서 피스를
+    내보내기 전에 `verify_knuckle_joints` 가 장부·슬롯·볼트 정렬을 검사하고,
+    실패하면 세 레코드 전부 불합격으로 보고한다(조용히 빼지 않는다).
+    """
+    spec = knuckle_spec()
+    d = spec["dims"]
+    mate = P.verify_knuckle_joints(spec)
+    why = ("포크 4피스(D-62/63) · t 레그 %.1f · 크라운 %.1f · 힐 %.1f · "
+           "스크럽 %.1f · M12 액슬 이중전단"
+           % (d["t_leg"], d["t_crown"], d["t_heel"], d["scrub"]))
+    out = []
+    for key, label, build in (
+            ("knuckle_leg", "너클 레그 (너클당 ×2)", P.build_knuckle_leg),
+            ("knuckle_crown", "너클 크라운", P.build_knuckle_crown),
+            ("knuckle_heel", "너클 힐", P.build_knuckle_heel)):
+        rec = export_one(key, label, lambda **_kw: spec, build, {}, why,
+                         write=write)
+        rec["mate_ok"] = mate["ok"]
+        if not mate["ok"]:
+            rec["ok"] = False
+            rec["error"] = ("조인트 물림 실패: "
+                            + "; ".join(mate["problems"][:3]))
+        out.append(rec)
+    return out
+
+
 def export_wheel(write=True):
     """휠은 4개 솔리드(허브·스포크·밴드·트레드)로 나뉜다 — 재료가 다르다."""
     out = []
@@ -354,6 +406,8 @@ def build_md(recs):
     A("  온도는 이 저장소에 실측 근거가 없다: **필라멘트 제조사 TDS 를 따르라**.")
     A("- 파일명 = `out/<부품키>.stl` (표의 부품 칸 그대로). 휠은 전/후륜 변형:")
     A("  wheel_front_pla(보어 28) · wheel_rear_pla(보어 20) · wheel_tread(공용 ×4).")
+    A("- 조향 너클은 **4피스 1조**(D-62): knuckle_leg ×2 · knuckle_crown · ")
+    A("  knuckle_heel. 수량은 BOM.md 가 진실이다(너클 2조 = 레그 4·크라운 2·힐 2).")
     A("- 휠 보어는 표 치수 그대로다 — 슬라이싱 전 §9-0 결정 ⑤(전륜 베어링")
     A("  계면, D-61)가 보어를 바꿀 수 있으니 확인하라.")
     A("")
@@ -439,6 +493,7 @@ def main(argv=None):
 
     recs = [export_one(k, lb, g, b, kw, why, write)
             for (k, lb, g, b, kw, why) in _specs()]
+    recs.extend(export_knuckle(write))
     recs.extend(export_wheel(write))
 
     ok = [r for r in recs if r.get("ok")]

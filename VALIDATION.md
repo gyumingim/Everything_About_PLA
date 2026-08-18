@@ -22,9 +22,9 @@
 | `gate:coefficients` | 계수 대장 — 전 설계 계수의 근거등급 분포 (coefficients.py) | PASS | - |
 | `gate:interfaces` | 부품 간 치수 계약 — 축경·보어·볼트원 e/D·볼트규격 정합 | PASS | - |
 | `gate:parts_export` | 제조 익스포터 — STL 생성 + 워터타이트(독립 파서) + 베드핏 + 구조검사 | PASS | - |
-| `gate:pdg` | 설계 파라미터 의존그래프 게이트 G1~G8 (web/pdg/gate.py --strict) | PASS | 10.9s |
-| `gate:regen` | 재생성 파이프라인 — 유도값 앵커 동기화 + 매니페스트 (regen.py --check) | PASS | 119.4s |
-| `suite:test_calc` | 계산 엔진 검증 (단면·보·좌굴·Kt·크리프·기어·볼트) | PASS | 2.4s |
+| `gate:pdg` | 설계 파라미터 의존그래프 게이트 G1~G8 (web/pdg/gate.py --strict) | PASS | 13.3s |
+| `gate:regen` | 재생성 파이프라인 — 유도값 앵커 동기화 + 매니페스트 (regen.py --check) | PASS | 182.1s |
+| `suite:test_calc` | 계산 엔진 검증 (단면·보·좌굴·Kt·크리프·기어·볼트) | PASS | 3.5s |
 | `suite:test_calc§1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84` | 1. 응력집중 Kt — Noda, Takase & Monda (1997) Int.J.Fatigue 19(1):75-84 | PASS | - |
 | `suite:test_calc§10. 한계 판정` | 10. 한계 판정 | PASS | - |
 | `suite:test_calc§11. 그래프 시리즈 무결성` | 11. 그래프 시리즈 무결성 | PASS | - |
@@ -47,7 +47,7 @@
 | `suite:test_calc§구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)` | 개방구멍(Heywood)·핀 하중 Kt 폐형식과 중첩·전역 상한 | PASS | - |
 | `suite:test_calc§좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1)` | 좌굴 — 유효길이계수 이론값 vs 설계권장값 (AISC Table C-A-7.1) | PASS | - |
 | `suite:test_calc§하중 케이스 — 정지 수직하중 하나로는 부족하다 (2026-08-15 신설)` | 하중 케이스 — 정지 수직하중 하나로는 부족하다 (2026-08-15 신설) | PASS | - |
-| `suite:test_fea` | 2D 평면 프레임 해석기 검증 — 전 케이스 해석해(닫힌 해) 대조 | PASS | 57.5s |
+| `suite:test_fea` | 2D 평면 프레임 해석기 검증 — 전 케이스 해석해(닫힌 해) 대조 | PASS | 68.0s |
 | `suite:test_fea§1  축력 — δ = P·L/(A·E)` | 1  축력 — δ = P·L/(A·E) | PASS | - |
 | `suite:test_fea§2  외팔보 · 끝단 집중하중` | 2  외팔보 · 끝단 집중하중 | PASS | - |
 | `suite:test_fea§3  외팔보 · 등분포하중` | 3  외팔보 · 등분포하중 | PASS | - |
@@ -58,7 +58,7 @@
 | `suite:test_fea§8  원환 지름방향 하중 — 기하 근사 수렴` | 8  원환 지름방향 하중 — 기하 근사 수렴 | PASS | - |
 | `suite:test_fea§9  방어 — 잘못된 모델은 조용히 답을 내지 않는다` | 9  방어 — 잘못된 모델은 조용히 답을 내지 않는다 | PASS | - |
 | `suite:test_fea§유한폭 띠판 + 구멍 — 무한판으로는 못 보던 것 (2026-08-15 신설, D-26)` | 유한폭 띠판 메시가 Heywood 해를 재현하는가 + 폐형식이 FEA 를 감싸는가 | PASS | - |
-| `suite:test_parts` | 부품 8종 · TPU 트레드 검증 | PASS | 2.6s |
+| `suite:test_parts` | 부품 8종 · TPU 트레드 검증 | PASS | 4.1s |
 | `suite:test_parts§1. 휠 허브 커플러 — D컷 지압 손계산` | 1. 휠 허브 커플러 — D컷 지압 손계산 | PASS | - |
 | `suite:test_parts§10. 스티어링 암 + 애커먼` | 10. 스티어링 암 + 애커먼 | PASS | - |
 | `suite:test_parts§11. 핸들 허브 — 강재 스템 처방` | 11. 핸들 허브 — 강재 스템 처방 | PASS | - |
@@ -70,10 +70,10 @@
 | `suite:test_parts§6. 모터 마운트` | 6. 모터 마운트 | PASS | - |
 | `suite:test_parts§7. 인벌류트 평기어` | 7. 인벌류트 평기어 | PASS | - |
 | `suite:test_parts§8. TPU 트레드 — σ-ε 앵커 · 접지 · 발열 · 계면 (조사 스펙 F 절)` | 8. TPU 트레드 — σ-ε 앵커 · 접지 · 발열 · 계면 (조사 스펙 F 절) | PASS | - |
-| `suite:test_parts§9. 조향 너클 — 약축이 지배한다` | 9. 조향 너클 — 약축이 지배한다 | PASS | - |
+| `suite:test_parts§9. 조향 너클 — 포크 4피스, 하중 분배는 프레임이 유도한다 (D-62/63)` | 9. 조향 너클 — 포크 4피스, 하중 분배는 프레임이 유도한다 (D-62/63) | PASS | - |
 | `suite:test_parts§트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17)` | 트랙션 캡 — 구동 토크의 물리적 상한 (2026-08-15 신설, D-17) | PASS | - |
 | `suite:test_parts§헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16)` | 헌법값 정합 — 부품 기본하중이 휠 1개 하중에서 나오는가 (2026-08-15, D-16) | PASS | - |
-| `suite:test_wheel` | 메시·판·좌표변환·휠 생성기·밴드 굽힘 검증 (FEA 교차검증 포함) | PASS | 19.8s |
+| `suite:test_wheel` | 메시·판·좌표변환·휠 생성기·밴드 굽힘 검증 (FEA 교차검증 포함) | PASS | 44.7s |
 | `suite:test_wheel§1. 메시 프리미티브 — 해석해 대조` | 1. 메시 프리미티브 — 해석해 대조 | PASS | - |
 | `suite:test_wheel§10. 설계 스윕` | 10. 설계 스윕 | PASS | - |
 | `suite:test_wheel§11. docs/05 §4 손계산 동기화 — 문서 숫자가 코드와 어긋나지 않게` | 11. docs/05 §4 손계산 동기화 — 문서 숫자가 코드와 어긋나지 않게 | PASS | - |
@@ -467,7 +467,7 @@
 |---|---|
 | 근거 | parts.py 에서 kt 사용이 0건이다 — 전 부품이 순단면만 쓴다. |
 | 판정식 | `σ_peak = Kt_pin(d/W,e/D)·KT_FIT_MARGIN·KT_PIN_CLEARANCE(1.21)·σ_br + Kt_open(d/W)·KT_OPEN_MARGIN(1.05)·σ_bypass — 첨두는 YIELD_MIN=26.0, 순단면은 CREEP.limit=10. 격자 28점 + 중첩(접촉각 3종) 포락을 매 실행 확인` |
-| 검사 | `suite:test_calc§구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)` → PASS · `suite:test_fea§유한폭 띠판 + 구멍 — 무한판으로는 못 보던 것 (2026-08-15 신설, D-26)` → PASS · `suite:test_parts§9. 조향 너클 — 약축이 지배한다` → PASS · `gate:interfaces` → PASS |
+| 검사 | `suite:test_calc§구멍 응력집중 — 부품이 한 번도 안 곱하던 계수 (2026-08-15 신설, D-26)` → PASS · `suite:test_fea§유한폭 띠판 + 구멍 — 무한판으로는 못 보던 것 (2026-08-15 신설, D-26)` → PASS · `suite:test_parts§9. 조향 너클 — 포크 4피스, 하중 분배는 프레임이 유도한다 (D-62/63)` → PASS · `gate:interfaces` → PASS |
 | 증거 | `DEFECTS_LOG.md` (D-2026-0815-22) · `web/fea.py` (strip_with_hole() · verify_kt_fit()) · `web/calc.py` (kt_pin_hole() · hole_peak() · hole_peak_bound()) · `web/test_fea.py` (Heywood Kt_net = 2+(1−d/W)³ 대조 +1.6~1.9 % 보수) |
 
 > **정직한 한계**: D-22 는 *채워진 구멍은 Kt 가 낮아진다* 는 이유로 열어 뒀는데 **정반대였다**(D-26) — 하중전달 핀 구멍이 개방구멍의 **2.3배**다(Kt_net 5.94 vs 2.62, d/W 0.165). 접촉 해석도 필요 없었다: 코사인 지압분포라는 표준 선형 근사로 풀리고, **같은 메시가 Heywood 유한폭 해를 +1.6~1.9 % 보수로 재현**하는 것이 검증이다. 너클 킹핀 첨두 21.94 MPa / 파단 26.0 (SF 1.19). 볼트원 부품은 **단조성 상한**으로 닫았다 — e/D ≥ 3 계약 + 지압 ≤ 10 이면 첨두 ≤ 20.21 (SF 1.29). **남은 공백**: 지압·바이패스 첨두가 실제로 같은 자리인지는 조립 기하가 정해져야 안다(D-24) — 겹친다고 본 쪽이 보수적이라 SF 1.19 는 하한이다. | 2026-08-16 D-31: 끼워맞춤 접촉각 축소(×1.21)와 개방구멍 여유(×1.05)가 추가됨 — 옛 공식은 그 전 시대.
@@ -561,7 +561,7 @@
 - **미해결 2건**: `req~tpu-tread-heat~1`, `req~lateral-overturn~1`
 - **영구 공백 1건**: `req~physical-test~1`
 
-검증 건수(현재 2158건)가 크다는 것이 '전부 검증됐다'를 뜻하지 않는다.
+검증 건수(현재 2248건)가 크다는 것이 '전부 검증됐다'를 뜻하지 않는다.
 위 미해결 항목은 **검사가 없어서 미해결인 것이 아니라, 근거가 될 데이터가 없어서**
 미해결이다. 그 구분을 이 문서가 유지한다.
 

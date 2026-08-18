@@ -1072,390 +1072,990 @@ def spur_gear_stl(spec: dict) -> bytes:
 
 
 # ═════════════════════════════════════════════════════════════════════════
-# 부품 5 — 조향 너클  ⚠️ 이 차에서 가장 위험한 부품
+# 부품 5 — 조향 너클 (포크형 4피스, 2026-08-16 전면 재설계 D-62/D-63)
 # ═════════════════════════════════════════════════════════════════════════
 #
-# 역할: 킹핀(조향축)을 중심으로 돌며, 스터브 액슬(휠 축)을 물고,
-#       스티어링 암의 힘을 받는다.
+# 왜 재설계인가 (D-62)
+# --------------------
+# 구 설계는 **단판 하나에 킹핀 구멍과 액슬 구멍을 같은 Z 압출로** 뚫었다.
+# 두 볼트축이 평행하다 — 킹핀을 세우면 휠이 수직축으로 돌고, 액슬을 눕히면
+# 조향축이 눕는다. **57배치의 검사가 전부 통과한 채로, 부품은 기하학적으로
+# 조립이 불가능했다.** 개별 부품 검사의 합은 조립 가능성을 말하지 않는다.
 #
-#   프레임 ──킹핀 볼트── [너클 판] ──액슬 볼트── 휠(베어링)
-#                           │
-#                       스티어링 암 볼트 ×2
+# 재설계 중 발견한 구 설계의 두 번째 결함 (D-63)
+# ----------------------------------------------
+# 구 설계의 캔틸레버 모멘트 W·arm = 76 N·m 는 킹핀 **조인트**를 건너야 하는데,
+# 단판 킹핀이 그것을 전달하는 경로는 와셔 좌면 커플(실측 49.9 MPa) 또는 구멍
+# 두께 커플(39.5 MPa)뿐이다 — 허용 10 의 4~5배. `check_knuckle` 는 "외팔보
+# 뿌리 = 킹핀 순단면" 이라며 **뿌리 단면은 검사하고 뿌리 조인트는 검사하지
+# 않았다.** 조인트도 부재다.
 #
-# 형상: **수평 판 1장** (2.5D, 눕혀 출력 — 모든 볼트축 ⊥ 층).
-#   킹핀 구멍 ←― arm ―→ 액슬 구멍.  암 볼트 구멍 2개는 킹핀 옆.
+# 새 아키텍처: 포크(fork) + 상하 킹핀 눈(clevis)
+# ----------------------------------------------
 #
-# 하중 (전부 액슬 구멍에 걸린다):
-#   ① 수직 W (휠하중) — 판이 눕혀 있으므로 **약축 굽힘** ← 이게 지배한다
-#   ② 제동 F = μ·W — 판면 안 방향, **강축 굽힘**
-#   ③ 지압 — 킹핀·액슬 구멍
+#        (조립 좌표: x 주행 · y 바깥(+휠쪽) · z 위)
 #
-# ⚠️ 축(액슬)은 **강재 볼트를 사서** 쓴다. PLA 축은 논외다.
-#   너클은 그 볼트를 물고 있는 판일 뿐이다.
+#            크라운(수평판) ── 상부 킹핀 눈 + 스러스트 와셔
+#           ┌──┬────────┬───┬──┐   z = 크라운
+#     킹핀●│   │T슬롯 장부│   │      (휠 위를 가로지른다)
+#      로드║   레그(안)   레그(밖)
+#      M12║   │  ┌휠┐   │        z = 액슬: M12 축볼트 **이중전단**
+#           │   │==●==│──axle
+#      ●─┴─┐ │      │
+#      힐(수평판)└─────┘          z = 힐: 하부 킹핀 눈
+#     ────────────────────────  지면
+#
+# 구조 논리 — 각 판이 강한 방향으로만 일한다:
+#   · 수직 W·제동 F 는 레그 **면내**(강)로 오르내린다. 액슬은 두 레그 사이
+#     이중전단 — 구 설계의 캔틸레버 모멘트(와셔 좌면을 죽이던)가 **소멸**한다.
+#   · 가로 L 은 크라운 **면내**(강)를 타고 킹핀 눈으로 간다.
+#   · 킹핀을 건너는 모멘트는 상하 눈의 **커플**(간격 ~190 mm)이 받는다 —
+#     구 단판 두께 커플(43.9)의 약 4배 레버다. 이것이 D-63 의 해법이다.
+#   · 조인트는 장부(mortise)+T슬롯 볼트: 전단·모멘트는 **장부 지압**이,
+#     인장만 볼트가 받는다. 관통볼트+너트+와셔 규칙(§13-4) 그대로다.
+#
+# 하중 분배는 손으로 고르지 않는다 — 이 구조는 부정정이라 분배가 강성비를
+# 따르므로 `calc.plane_frame` (YZ 평면 프레임)으로 **유도**한다. 코너링은
+# 방향이 둘이므로 L=±μW 두 케이스를 풀어 부재력 포락을 쓴다.
+#
+# 인쇄: 세 피스 전부 눕혀 한 번 압출(2.5D). 레그 하부 장부만 두께 방향
+# **2단**(D-47 다층 합집합)이다 — 장부가 얇아야 힐 슬롯 바깥벽이 휠 여유
+# 안에서 살아남는다. 단차면이 베드에 닿는 방향이라 서포트는 0 이다.
+
+E_STEEL = 200000.0        # MPa — 강재 볼트/로드 (일반 구조강)
+KP_TAB_LEN = 24.0         # mm — 장부 x 길이
+KP_TAB_X = (-20.0, 20.0)  # 장부 중심 x — 레그·크라운·힐이 같은 값(단일 선언)
+KP_BOLT_X = (-42.0, 42.0)  # T슬롯 조인트 볼트 x
+KP_TAB_CLEAR = 0.25       # 장부-슬롯 편측 유격 [mm] — INTERLOCK_CLEAR 계열
+KP_POCKET_Z0 = 8.0        # 판 가장자리 → 너트 포켓까지 깊이
+KP_SLOT_EXTRA = 6.0       # 포켓 위 볼트 끝 여유
+KP_WALL_MIN = 6.0         # 슬롯 바깥벽 최소 두께
+KP_PRY = 1.5              # 조인트 볼트 프라잉 계수 (VDI 2230 간이 — ⚠️근거얇음:
+#                           지레비 미산정. 장부가 모멘트를 받아 볼트는 인장
+#                           전용이므로 1.5 는 보수 방향이다)
+
+
+def _knuckle_geom(wheel_od, wheel_w, t_leg, t_crown, t_heel, w_leg, w_plate,
+                  axle_bolt, kingpin_bolt, joint_bolt, arm_bolt,
+                  ground_clear, layer_h):
+    """전 좌표를 한 곳에서 유도한다 — 세 피스와 검증기가 **같은 값**을 쓴다."""
+    ab = calc.BOLT[axle_bolt]
+    kb = calc.BOLT[kingpin_bolt]
+    jb = calc.BOLT[joint_bolt]
+    hole_a = calc.hole_size(axle_bolt, layer_h)
+    hole_k = calc.hole_size(kingpin_bolt, layer_h)
+    hole_j = calc.hole_size(joint_bolt, layer_h)
+    hole_m = calc.hole_size(arm_bolt, layer_h)
+
+    R_w = wheel_od / 2.0
+    side_clear = ab["w_t"] + 1.5          # 와셔 두께 + 조립 유격 (편측)
+    y_in = wheel_w / 2.0 + side_clear     # 레그 안쪽면 |y|
+    z_a = R_w                             # 액슬 높이 = 휠 반지름
+    crown_clear = 5.0                     # 휠 꼭대기 ↔ 크라운 밑면 (트레드 눌림
+    #                                       최대 수 mm + 여유 — 휠 처짐검사 참조)
+    z_c0 = wheel_od + crown_clear         # 크라운 밑면
+    z_h1 = ground_clear + t_heel          # 힐 윗면 = 레그 아랫변
+    kp_gap = 2.0                          # 킹핀 로드 ↔ 레그 안쪽판 면 유격
+    y_k = -(y_in + t_leg + kp_gap + kb["hole"] / 2.0)   # 킹핀 축 (안쪽)
+    e_kp = E_D_MIN * kb["hole"]           # 눈 판 가장자리 여유 (e/D ≥ 3)
+    heel_y_out = -(wheel_w / 2.0 + 2.0)   # 힐 바깥끝 — 휠 측면 여유 2
+    # 하부 장부 두께(단차): 힐 슬롯 바깥벽이 KP_WALL_MIN 을 확보하는 최대값.
+    #   벽 = (y_in + t_leg) − |heel_y_out| − tab_y  ≥ KP_WALL_MIN
+    tab_y = t_leg + y_in - abs(heel_y_out) - KP_WALL_MIN
+    if tab_y < 8.0:
+        raise ValueError(f"하부 장부 {tab_y:.1f} mm — 레그가 얇아 장부가 성립"
+                         f"하지 않는다 (t_leg {t_leg:g})")
+    tab_y = min(tab_y, t_leg)
+    slot_depth = KP_POCKET_Z0 + (jb["nut_m"] + 0.6) + KP_SLOT_EXTRA
+    return {
+        "R_w": R_w, "y_in": y_in, "z_a": z_a, "z_c0": z_c0, "z_h0": ground_clear,
+        "z_h1": z_h1, "y_k": y_k, "e_kp": e_kp, "heel_y_out": heel_y_out,
+        "tab_y": tab_y, "slot_depth": slot_depth, "side_clear": side_clear,
+        "crown_clear": crown_clear, "kp_gap": kp_gap,
+        "hole_a": hole_a, "hole_k": hole_k, "hole_j": hole_j, "hole_m": hole_m,
+        "ab": ab, "kb": kb, "jb": jb, "mb": calc.BOLT[arm_bolt],
+        "pocket_w": jb["nut_s"] + 0.5, "pocket_h": jb["nut_m"] + 0.6,
+        "y_leg_in": (-(y_in + t_leg), -y_in),     # 안쪽 레그 y 범위
+        "y_leg_out": (y_in, y_in + t_leg),
+        "z_cm": z_c0 + t_crown / 2.0, "z_hm": ground_clear + t_heel / 2.0,
+    }
+
+
+def _knuckle_frame(g, t_leg, t_crown, t_heel, w_leg, w_plate, W, L_lat):
+    """YZ 평면 프레임 — 수직 W + 가로 ±L 의 부재력 **포락**.
+
+    절점: 0 힐눈 · 1 힐-레그 조인트 · 2 안레그@액슬 · 3 안레그 상단 ·
+          4 밖레그@액슬 · 5 밖레그 상단 · 6 크라운눈
+    지지: 힐눈 y(가로) · 크라운눈 y+z(가로+스러스트). 회전은 자유 —
+          킹핀 로드의 자체 굽힘강성을 무시하는 쪽이 PLA 부재에 보수적이다.
+    하중: 액슬 절점에 W/2 + L/2, 그리고 접지점 이격의 커플 L·R_w 를
+          절점모멘트로 반씩. 제동 F 경로는 면외(XZ)라 폐형식으로 따로 본다.
+    """
+    E_pla = calc.material(100, 3)["E"]
+    y_li = -(g["y_in"] + t_leg / 2.0)
+    y_lo = +(g["y_in"] + t_leg / 2.0)
+    nodes = [(g["y_k"], g["z_hm"]), (y_li, g["z_hm"]), (y_li, g["z_a"]),
+             (y_li, g["z_cm"]), (y_lo, g["z_a"]), (y_lo, g["z_cm"]),
+             (g["y_k"], g["z_cm"])]
+    A_l, I_l = w_leg * t_leg, w_leg * t_leg ** 3 / 12.0
+    A_c, I_c = w_plate * t_crown, w_plate * t_crown ** 3 / 12.0
+    A_h, I_h = w_plate * t_heel, w_plate * t_heel ** 3 / 12.0
+    d_ax = g["ab"]["d"]
+    members = [
+        {"n": (0, 1), "E": E_pla, "A": A_h, "I": I_h},              # 0 힐
+        {"n": (1, 2), "E": E_pla, "A": A_l, "I": I_l},              # 1 안레그 하
+        {"n": (2, 3), "E": E_pla, "A": A_l, "I": I_l},              # 2 안레그 상
+        {"n": (4, 5), "E": E_pla, "A": A_l, "I": I_l},              # 3 밖레그
+        {"n": (6, 3), "E": E_pla, "A": A_c, "I": I_c},              # 4 크라운 안
+        {"n": (3, 5), "E": E_pla, "A": A_c, "I": I_c},              # 5 크라운 중
+        {"n": (2, 4), "E": E_STEEL, "A": math.pi / 4 * d_ax ** 2,   # 6 축볼트
+         "I": math.pi * d_ax ** 4 / 64.0},
+    ]
+    supports = {0: (True, False, False), 6: (True, True, False)}
+    env = None
+    cases = []
+    for sgn in (+1.0, -1.0):
+        M_half = sgn * L_lat * g["R_w"] / 2.0
+        loads = {2: (sgn * L_lat / 2.0, W / 2.0, M_half),
+                 4: (sgn * L_lat / 2.0, W / 2.0, M_half)}
+        r = calc.plane_frame(nodes, members, loads, supports)
+        cases.append(r)
+        if env is None:
+            env = {"m": [f["m_max"] for f in r["forces"]],
+                   "shear": [f["shear"] for f in r["forces"]],
+                   "ax_min": [min(f["axial"], 0.0) for f in r["forces"]],
+                   "ax_max": [max(f["axial"], 0.0) for f in r["forces"]],
+                   "R0": [abs(v) for v in r["reactions"][0]],
+                   "R6": [abs(v) for v in r["reactions"][6]],
+                   "disp": max(math.hypot(d[0], d[1]) for d in r["disp"]),
+                   "residual": r["residual"]}
+        else:
+            for k, f in zip(range(7), r["forces"]):
+                env["m"][k] = max(env["m"][k], f["m_max"])
+                env["shear"][k] = max(env["shear"][k], f["shear"])
+                env["ax_min"][k] = min(env["ax_min"][k], f["axial"])
+                env["ax_max"][k] = max(env["ax_max"][k], f["axial"])
+            env["R0"] = [max(a, abs(b)) for a, b in zip(env["R0"], r["reactions"][0])]
+            env["R6"] = [max(a, abs(b)) for a, b in zip(env["R6"], r["reactions"][6])]
+            env["disp"] = max(env["disp"], max(math.hypot(d[0], d[1]) for d in r["disp"]))
+            env["residual"] = max(env["residual"], r["residual"])
+    env["nodes"] = nodes
+    return env, cases
+
+
+def check_knuckle(W, F_brake, L_lat, t_leg, t_crown, t_heel, w_leg, w_plate,
+                  g, hours, aging_h, steer_lever=48.0, sized=False) -> dict:
+    """포크 너클 구조 검사. W·F·L 은 동하중 배수 포함 [N].
+
+    프레임(YZ)이 가로·수직 경로를, 폐형식(XZ)이 제동 경로를 담당한다.
+    각 검사행에 `piece` 를 달아 사이저가 **자기 판만** 키우게 한다.
+    """
+    sig_allow = data.CREEP["limit"]
+    E_pla = calc.material(100, 3)["E"]
+    env, _cases = _knuckle_frame(g, t_leg, t_crown, t_heel, w_leg, w_plate,
+                                 W, L_lat)
+
+    # 순단면 폭 — 조인트 선(슬롯·포켓 관통)과 구멍 단면
+    net_leg_axle = w_leg - g["hole_a"]["model"]
+    net_leg_joint = w_leg - 2 * g["pocket_w"]
+    net_pl_joint = w_plate - 2 * (KP_TAB_LEN + 2 * KP_TAB_CLEAR) \
+        - 2 * g["hole_j"]["model"]
+    net_pl_eye = w_plate - g["hole_k"]["model"]
+    if min(net_leg_axle, net_leg_joint, net_pl_joint, net_pl_eye) <= 0:
+        raise ValueError("순단면이 남지 않는다 — 폭이 특징부보다 좁다")
+
+    span_leg = g["z_cm"] - g["z_a"]
+    span_in = g["z_cm"] - g["z_hm"]
+
+    def item(key, piece, value, lim, desc, sizing=True):
+        okv = value <= lim
+        sf = lim / value if value else float("inf")
+        st = "ok" if okv else "bad"
+        if st == "ok" and sf < calc.SIZING_SF_TARGET:
+            st = "warn"
+        return {"name": key, "piece": piece, "value": value, "limit": lim,
+                "unit": "MPa", "pass": okv, "state": st, "sf": sf,
+                "desc": desc, "sizing": sizing}
+
+    tests = []
+
+    # ── 레그 (면외 = 프레임 포락 · 면내 = 제동 폐형식) ────────────────────
+    m_leg = max(env["m"][1], env["m"][2], env["m"][3])
+    f_deep_l = calc.deep_beam_factor(span_leg, t_leg)
+    sig_op = 6.0 * m_leg / (net_leg_joint * t_leg ** 2) * f_deep_l
+    sig_ip = 6.0 * (F_brake / 2.0 * span_leg) / (t_leg * net_leg_joint ** 2)
+    P_comp = -min(env["ax_min"][1], env["ax_min"][2], env["ax_min"][3])
+    sig_ax = P_comp / (w_leg * t_leg)
+    tests.append(item(
+        "레그 결합응력 (면외+면내+축)", "leg", sig_op + sig_ip + sig_ax, sig_allow,
+        f"면외 {sig_op:.2f}(프레임 M {m_leg / 1000:.1f} N·m × 깊은부재 "
+        f"{f_deep_l:.3f}) + 면내 {sig_ip:.2f}(제동 F/2 × {span_leg:.0f}) + "
+        f"축 {sig_ax:.2f}. 순폭 {net_leg_joint:.0f}(포켓 관통 단면)"))
+
+    # 액슬 핀 지압 — 이중전단이라 레그당 절반. 수직에는 접지 커플의 차동분
+    # ΔV = L·R_w/Δy 를 더한다(프레임이 축볼트로 흘리는 몫의 보수 상한).
+    dV = L_lat * g["R_w"] / (2.0 * (g["y_in"] + t_leg / 2.0))
+    R_pin = math.hypot(W / 2.0 + dV, F_brake / 2.0)
+    tests.append(item(
+        "액슬 구멍 지압 (이중전단)", "leg", R_pin / (g["ab"]["d"] * t_leg),
+        sig_allow,
+        f"√((W/2+ΔV)²+(F/2)²) = {R_pin:.0f} N ÷ ({g['ab']['d']:g}×{t_leg:g}). "
+        f"ΔV {dV:.0f} = 접지 커플 L·R_w 의 차동분. 구 설계의 캔틸레버 모멘트는 "
+        f"이중전단이 소멸시켰다(D-61/62)"))
+
+    pk_a = calc.hole_peak(R_pin, 6.0 * env["m"][2] / (net_leg_axle * t_leg ** 2),
+                          g["hole_a"]["model"], w_leg, t_leg,
+                          min(g["z_a"] - g["z_h1"], g["z_c0"] - g["z_a"]))
+    tests.append(item(
+        "액슬 구멍 첨두", "leg", pk_a["peak"], pk_a["limit"],
+        f"Kt_pin {pk_a['kt_pin']:.2f} × 지압 {pk_a['sigma_bearing']:.2f} + "
+        f"바이패스(면외 굽힘을 면내로 보수 산입). 파단 기준 "
+        f"{pk_a['limit']:g} MPa. e/D {pk_a['e_over_D']:.1f}"))
+
+    il_l = calc.interlaminar(max(env["shear"][1], env["shear"][2], env["shear"][3]),
+                             net_leg_joint, t_leg)
+    tests.append({**item("레그 층간전단 (면외)", "leg", il_l["tau_max"],
+                         il_l["allow"],
+                         f"프레임 면외 전단 포락 ÷ ({net_leg_joint:.0f}×{t_leg:g})"
+                         f" × 1.5. ILSS {il_l['allow']:g}"),
+                  "sf": il_l["sf"]})
+
+    col = calc.column_critical(E_pla, w_leg * t_leg ** 3 / 12.0, span_in,
+                               "pinned", w_leg * t_leg)
+    sig_col = P_comp / (w_leg * t_leg)
+    sf_col = col["sigma_cr"] / sig_col if sig_col else float("inf")
+    tests.append({"name": "레그 좌굴 (Johnson/오일러)", "piece": "leg",
+                  "value": sig_col, "limit": col["sigma_cr"], "unit": "MPa",
+                  "pass": sf_col >= 1.0, "sf": sf_col,
+                  "state": "ok" if sf_col >= calc.SIZING_SF_TARGET
+                           else ("warn" if sf_col >= 1.0 else "bad"),
+                  "sizing": True,
+                  "desc": f"압축 {P_comp:.0f} N · {col['mode']} 영역 "
+                          f"(세장비 {col['slenderness']:.1f})"})
+
+    # 액슬 와셔 좌면 — 가로 L 은 클램프로 두 레그가 나눈다(축볼트가 묶는다).
+    wb = calc.washer_bearing("M12", L_lat / 2.0)
+    tests.append(item(
+        "액슬 와셔 좌면 (가로하중)", "leg", wb["pressure"], sig_allow,
+        f"L/2 {L_lat / 2:.0f} N ÷ 좌면 {wb['A_P']:.0f} mm² (표준 ⌀24 — "
+        f"M12 는 좌면이 넓어 펜더 불요, D-61)", sizing=False))
+
+    # ── 크라운 ────────────────────────────────────────────────────────────
+    m_crown = max(env["m"][4], env["m"][5])
+    lever_c = abs(g["y_k"]) - (g["y_in"] + t_leg / 2.0)
+    f_deep_c = calc.deep_beam_factor(max(lever_c, 1.0), t_crown)
+    sig_cw = 6.0 * m_crown / (net_pl_joint * t_crown ** 2) * f_deep_c
+    # 제동 경로(면내): 눈 x반력이 조인트까지 면내로 흐른다
+    Rx_top = F_brake * (g["z_a"] - g["z_hm"]) / (g["z_cm"] - g["z_hm"])
+    Rx_bot = F_brake - Rx_top
+    sig_cip = 6.0 * (Rx_top * lever_c) / (t_crown * net_pl_joint ** 2)
+    tests.append(item(
+        "크라운 결합응력 (약축+면내)", "crown", sig_cw + sig_cip, sig_allow,
+        f"약축 {sig_cw:.2f}(프레임 M {m_crown / 1000:.1f} N·m × 깊은부재 "
+        f"{f_deep_c:.3f}, 조인트 순폭 {net_pl_joint:.0f}) + 면내 {sig_cip:.2f}"
+        f"(제동 눈반력 {Rx_top:.0f} N × 레버 {lever_c:.1f})"))
+
+    R_eye_t = math.hypot(env["R6"][0], Rx_top)
+    tests.append(item(
+        "크라운 눈 지압 (킹핀)", "crown", R_eye_t / (g["kb"]["d"] * t_crown),
+        sig_allow,
+        f"√(가로² + 제동²) = {R_eye_t:.0f} N ÷ ({g['kb']['d']:g}×{t_crown:g}). "
+        f"상하 눈 커플이 킹핀 모멘트를 받는다 — D-63 해법"))
+
+    pk_ct = calc.hole_peak(R_eye_t, env["ax_max"][4] / (w_plate * t_crown),
+                           g["hole_k"]["model"], w_plate, t_crown, g["e_kp"])
+    tests.append(item(
+        "크라운 눈 첨두", "crown", pk_ct["peak"], pk_ct["limit"],
+        f"Kt_pin {pk_ct['kt_pin']:.2f} × 지압 + 면내 바이패스. e/D 3.0"))
+
+    thr = calc.washer_bearing("M12", env["R6"][1])
+    tests.append(item(
+        "킹핀 스러스트 와셔 좌면", "crown", thr["pressure"], sig_allow,
+        f"수직 {env['R6'][1]:.0f} N ÷ {thr['A_P']:.0f} mm². 차체 무게가 "
+        f"프레임 귀 → 스러스트 와셔 → 크라운 윗면으로 내려온다. 조향 회전면"
+        f"이므로 **그리스 도포**(조립서)"))
+
+    il_c = calc.interlaminar(max(env["shear"][4], env["shear"][5]),
+                             net_pl_joint, t_crown)
+    tests.append({**item("크라운 층간전단", "crown", il_c["tau_max"],
+                         il_c["allow"], "레그가 밀어올리는 면외 전단 포락"),
+                  "sf": il_c["sf"]})
+
+    # ── 힐 ────────────────────────────────────────────────────────────────
+    f_deep_h = calc.deep_beam_factor(max(lever_c, 1.0), t_heel)
+    sig_hw = 6.0 * env["m"][0] / (net_pl_joint * t_heel ** 2) * f_deep_h
+    sig_hip = 6.0 * (Rx_bot * lever_c) / (t_heel * net_pl_joint ** 2)
+    tests.append(item(
+        "힐 결합응력 (약축+면내)", "heel", sig_hw + sig_hip, sig_allow,
+        f"약축 {sig_hw:.2f}(프레임 M {env['m'][0] / 1000:.1f} N·m × "
+        f"{f_deep_h:.3f}) + 면내 {sig_hip:.2f}(제동 눈반력 {Rx_bot:.0f} N)"))
+
+    R_eye_b = math.hypot(env["R0"][0], Rx_bot)
+    tests.append(item(
+        "힐 눈 지압 (킹핀)", "heel", R_eye_b / (g["kb"]["d"] * t_heel), sig_allow,
+        f"√(가로² + 제동²) = {R_eye_b:.0f} N ÷ ({g['kb']['d']:g}×{t_heel:g})"))
+
+    pk_hb = calc.hole_peak(R_eye_b, abs(env["ax_min"][0]) / (w_plate * t_heel),
+                           g["hole_k"]["model"], w_plate, t_heel, g["e_kp"])
+    tests.append(item(
+        "힐 눈 첨두", "heel", pk_hb["peak"], pk_hb["limit"],
+        f"Kt_pin {pk_hb['kt_pin']:.2f} × 지압 + 바이패스"))
+
+    il_h = calc.interlaminar(env["shear"][0], net_pl_joint, t_heel)
+    tests.append({**item("힐 층간전단", "heel", il_h["tau_max"], il_h["allow"],
+                         "눈 가로반력이 만드는 면외 전단"),
+                  "sf": il_h["sf"]})
+
+    # ── 조인트 (장부 + T슬롯 볼트) ────────────────────────────────────────
+    # 장부 모멘트: 레그 면외 M 이 크라운 두께를 지나는 지압 커플로 건넌다.
+    m_joint = max(env["m"][2], env["m"][3])          # 상단 조인트 도달 모멘트
+    F_mort = m_joint / t_crown
+    sig_mort = F_mort / (2 * KP_TAB_LEN * t_crown / 2.0)
+    tests.append(item(
+        "상부 장부 모멘트 지압", "crown", sig_mort, sig_allow,
+        f"커플 {F_mort:.0f} N (M {m_joint / 1000:.1f} ÷ t_c {t_crown:g}) ÷ "
+        f"장부 2×{KP_TAB_LEN:g}×t_c/2. 모멘트는 볼트가 아니라 **장부**가 "
+        f"받는다 — 볼트는 인장 전용"))
+
+    m_joint_b = env["m"][1]                           # 하부(힐) 조인트
+    sig_mort_b = (m_joint_b / t_heel) / (2 * KP_TAB_LEN * t_heel / 2.0)
+    tests.append(item(
+        "하부 장부 모멘트 지압", "heel", sig_mort_b, sig_allow,
+        f"커플 {m_joint_b / t_heel:.0f} N ÷ 장부 2×{KP_TAB_LEN:g}×t_h/2"))
+
+    # 조인트 볼트 인장 → 너트 포켓 어깨 지압 (PLA 쪽이 항상 약하다)
+    T_up = max(env["ax_max"][2], env["ax_max"][3], 0.0)   # 레그 인장 = 들림
+    shoulder = (g["jb"]["nut_s"] - g["hole_j"]["model"]) * t_leg
+    sig_pock = (T_up / 2.0) * KP_PRY / shoulder if shoulder > 0 else float("inf")
+    tests.append(item(
+        "T슬롯 너트 포켓 지압 (상부)", "leg", sig_pock, sig_allow,
+        f"들림 {T_up:.0f} N ÷ 볼트 2 × 프라잉 {KP_PRY:g} ÷ 어깨 "
+        f"({g['jb']['nut_s']:g}−{g['hole_j']['model']:g})×{t_leg:g}. "
+        f"볼트 자체(강재)는 수백 N 에 자명하다", sizing=False))
+
+    T_dn = max(abs(env["shear"][0]), env["ax_max"][1])    # 힐 매달림
+    sig_pock_b = (T_dn / 2.0) * KP_PRY / shoulder if shoulder > 0 else float("inf")
+    tests.append(item(
+        "T슬롯 너트 포켓 지압 (하부)", "leg", sig_pock_b, sig_allow,
+        f"힐 매달림 {T_dn:.0f} N ÷ 볼트 2 × 프라잉 ÷ 같은 어깨", sizing=False))
+
+    # 스티어링 암 핀 — 조향 토크 F·scrub 을 레버 하나로 받는 2력 링크 핀.
+    # 구 설계는 이 경로를 **한 번도 검사하지 않았고**, 암의 기본 기하(스크럽
+    # 20·레버 40)는 실기하의 타이로드 힘을 ~2.7배 과소평가했다(D-65).
+    scrub_ = abs(g["y_k"])
+    F_tie = F_brake * scrub_ / steer_lever
+    ah = g["mb"]
+    tests.append(item(
+        "암핀 지압 (조향 커플)", "crown", F_tie / (ah["d"] * t_crown), sig_allow,
+        f"타이로드 {F_tie:.0f} N (토크 {F_brake * scrub_ / 1000:.1f} N·m ÷ "
+        f"레버 {steer_lever:g}) ÷ ({ah['d']:g}×{t_crown:g})"))
+
+    # ── 전역 ──────────────────────────────────────────────────────────────
+    sig_max = max(sig_op + sig_ip + sig_ax, sig_cw + sig_cip, sig_hw + sig_hip)
+    out = {"pass": all(t["pass"] for t in tests), "tests": tests,
+           "frame": {"m_env_Nm": [round(m / 1000, 2) for m in env["m"]],
+                     "member_names": ["힐", "안레그하", "안레그상", "밖레그",
+                                      "크라운안", "크라운중", "축볼트"],
+                     "eye_top_N": {"lateral": round(env["R6"][0], 1),
+                                   "thrust": round(env["R6"][1], 1),
+                                   "brake_x": round(Rx_top, 1)},
+                     "eye_bot_N": {"lateral": round(env["R0"][0], 1),
+                                   "brake_x": round(Rx_bot, 1)},
+                     "disp_max": round(env["disp"], 3),
+                     "residual": env["residual"]},
+           "sigma_max": sig_max,
+           "caveat": "프레임은 소변위 선형(YZ) — 제동 경로는 폐형식(XZ) 중첩. "
+                     "제동력은 액슬 높이 진입으로 모델링했다: 전륜 캘리퍼 "
+                     "마운트가 아직 없어 제동 토크 경로가 미정이다(D-64). "
+                     "킹핀 로드 자체 강성은 무시(PLA 보수측)."}
+    if not sized:
+        cr = calc.creep_deflection(env["disp"], hours, aging_h, sigma=sig_max)
+        out["creep"] = cr
+        lim_t = min(t_leg, t_crown, t_heel)
+        out["tests"].append(item(
+            "크리프 변위 ≤ 최소 판두께", "global", cr["delta_t"], lim_t,
+            f"{hours:g} h 후 최대 절점변위 {cr['delta_t']:.2f} mm — "
+            f"소변위 모델 성립 조건", sizing=False))
+        out["pass"] = all(t["pass"] for t in out["tests"])
+    return out
+
+
+def _size_knuckle(W, F_brake, L_lat, w_leg, w_plate, geom_kw,
+                  lo=8.0, hi=45.0):
+    """세 판두께를 라운드로빈 이분탐색 — 각 판은 **자기 piece 검사만** 본다.
+
+    기하가 두께에 되먹임되므로(킹핀 위치·눈 커플 레버) 3라운드 고정점 반복.
+    """
+    t = {"leg": 18.0, "crown": 24.0, "heel": 20.0}
+
+    def ok(piece, tv):
+        tt = dict(t, **{piece: tv})
+        try:
+            g = _knuckle_geom(t_leg=tt["leg"], t_crown=tt["crown"],
+                              t_heel=tt["heel"], w_leg=w_leg, w_plate=w_plate,
+                              **{k: v for k, v in geom_kw.items()
+                                 if not k.startswith("_")})
+            c = check_knuckle(W, F_brake, L_lat, tt["leg"], tt["crown"],
+                              tt["heel"], w_leg, w_plate, g, 3.0, 5.0,
+                              steer_lever=geom_kw.get("_steer_lever", 48.0),
+                              sized=True)
+        except ValueError:
+            return False
+        mine = [x for x in c["tests"] if x["piece"] == piece]
+        return all(x["pass"] for x in mine) and \
+            min((x["sf"] for x in mine if x.get("sizing")),
+                default=float("inf")) >= calc.SIZING_SF_TARGET
+
+    for _round in range(3):
+        for piece in ("leg", "crown", "heel"):
+            a, b = lo, hi
+            if not ok(piece, b):
+                t[piece] = b
+                continue
+            for _ in range(40):
+                mid = (a + b) / 2.0
+                if ok(piece, mid):
+                    b = mid
+                else:
+                    a = mid
+                if b - a < 0.05:
+                    break
+            t[piece] = round(math.ceil(b * 10) / 10, 1)
+    return t
+
 
 def steering_knuckle(load: float = None,
-                     arm: float = 40.0,
-                     axle_bolt: str = "M12", kingpin_bolt: str = "M6",
-                     arm_bolt: str = "M4",
+                     wheel_od: float = 200.0, wheel_w: float = 40.0,
+                     axle_bolt: str = "M12", kingpin_bolt: str = "M12",
+                     joint_bolt: str = "M6", arm_bolt: str = "M6",
+                     w_leg: float = 140.0, w_plate: float = 130.0,
+                     steer_lever: float = 48.0,
                      mu_brake: float = None,
-                     thickness: float = None, height: float = None,
+                     t_leg: float = None, t_crown: float = None,
+                     t_heel: float = None,
                      layer_h: float = 0.2, dynamic: bool = True,
-                     hours: float = 3.0, aging_h: float = 5.0) -> dict:
-    """조향 너클 치수 유도 + 구조 검사.
+                     hours: float = 3.0, aging_h: float = 5.0,
+                     ground_clear: float = 15.0) -> dict:
+    """포크형 조향 너클 — 레그 ×2 · 크라운 · 힐 의 4피스 유도 + 구조 검사.
 
-    load : **이 휠 1개가 받는 수직 하중** [N]. None → `calc.load_cases()` 의
-           최악 케이스(범프)를 쓴다.
-
-    ⚠️ 2026-08-15 정정 (`DEFECTS_LOG` D-16): 이전 기본값은 **245.25 N = 490.5 ÷ 2** 였고
-    독스트링이 "앞 2륜이면 총하중의 앞축 분담 ÷ 2" 라고 적혀 있었다. 그러나 헌법값
-    490.5 N 은 **휠 1개당**이다(HANDOFF §1-4). 즉 이 부품은 실제 하중의 **절반**으로
-    설계돼 있었고, 최악 케이스(범프 981 N)를 걸면 σ 28.87 MPa 로 **허용치의 2.9배**였다.
-    arm  : 킹핀 축 ↔ 액슬 축 거리 [mm] (스크럽 반경 성분 포함)
-    mu_brake : 제동 마찰계수. None → tpu 모듈의 건조 하한 0.24 를 쓰되
-               **수요 산정은 상한 0.57** (보수 — 제동력은 클수록 불리)
+    load : 이 휠 1개의 수직 하중 [N]. None → `calc.load_cases()` 지속 최악.
+    wheel_od/wheel_w : 휠 외피 — **휠 스펙과 계약으로 대조된다**(interfaces).
+    w_leg/w_plate : 판 폭 [mm]. ⚠️근거: 장부·볼트·눈 배치가 들어가는 최소
+                    폭에 여유를 둔 값 — 두께처럼 자동 사이징하지 않는다
+                    (폭은 조인트 기하를 함께 움직여 탐색이 불안정하다).
+    ground_clear : 힐 밑면 지상고 [mm]. ⚠️근거없음 — 실내 강당 평지(문지방·
+                   케이블 덮개 상정)의 판단값.
+    kingpin_bolt : 킹핀 로드 규격. M12 전산봉/장볼트 — 액슬과 같은 규격으로
+                   구매 품목을 합친다(D-61).
     """
     import tpu as _tpu
     if load is None:
-        # **지속 최악**을 받는다. `worst` 는 bump(= 정적 × DYN)라 아래에서
-        # DYN 을 또 곱하면 정적의 4배가 된다 — 실제로 그랬다(D-48).
         load = calc.load_cases()["worst_sustained"]["N"]
-    if load <= 0 or arm <= 0:
-        raise ValueError("하중·암 길이는 양수")
-    for b_ in (axle_bolt, kingpin_bolt, arm_bolt):
+    if load <= 0:
+        raise ValueError("하중은 양수")
+    if wheel_od <= 0 or wheel_w <= 0:
+        raise ValueError("휠 외피는 양수")
+    for b_ in (axle_bolt, kingpin_bolt, joint_bolt, arm_bolt):
         if b_ not in calc.BOLT:
             raise ValueError(f"모르는 볼트: {b_}")
 
     mu = _tpu.MU_DEMAND if mu_brake is None else mu_brake
     dyn = calc.DYN_FACTOR if dynamic else 1.0
     W = load * dyn
-    F_brake = mu * load * dyn        # 제동 수요 상한
+    F_brake = mu * W          # 제동 수요 상한 (구 설계와 같은 기저)
+    L_lat = mu * W            # 코너링 가로 수요 — **신설**: 구 설계는 가로를
+    #                           아예 안 봤다. 마찰 상한이 바닥이 줄 수 있는
+    #                           최대 가로력이다 (F 와 같은 논리)
 
-    ab = calc.BOLT[axle_bolt]
-    kb = calc.BOLT[kingpin_bolt]
     basis = []
-    _note(basis, "mu", mu, "제동 수요 산정용 마찰 상한",
-          "⚠️ 40A 캐스팅 PU 실측(μs/μk 반영 0.57) 이식 — tpu.MU_DEMAND")
+    _note(basis, "mu", mu, "제동·코너링 수요 산정용 마찰 상한",
+          "⚠️ 40A 캐스팅 PU 실측 이식 — tpu.MU_DEMAND")
+    _note(basis, "ground_clear", ground_clear, "힐 지상고",
+          "⚠️근거없음 — 실내 평지 판단값")
 
-    # 판 높이 — 구멍 지름의 6배(순단면 W/D ≥ 6)와 e/D ≥ 3 을 만족
-    Dmax = max(ab["hole"], kb["hole"])
-    auto_h = height is None
-    if auto_h:
-        height = math.ceil(6.0 * Dmax)
-        _note(basis, "height", height, "최대 구멍의 6배",
-              "W/D ≥ 6 (ASTM D5961 §2.1)")
+    geom_kw = dict(wheel_od=wheel_od, wheel_w=wheel_w, axle_bolt=axle_bolt,
+                   kingpin_bolt=kingpin_bolt, joint_bolt=joint_bolt,
+                   arm_bolt=arm_bolt, ground_clear=ground_clear,
+                   layer_h=layer_h)
+    geom_kw_sz = dict(geom_kw, _steer_lever=steer_lever)
+    auto = t_leg is None and t_crown is None and t_heel is None
+    if auto:
+        t = _size_knuckle(W, F_brake, L_lat, w_leg, w_plate, geom_kw_sz)
+        t_leg, t_crown, t_heel = t["leg"], t["crown"], t["heel"]
+        _note(basis, "t_leg", t_leg, "레그 두께 — 면외 굽힘(가로 L)이 정한다",
+              "프레임 포락 이분탐색, 목표 SF 1.2")
+        _note(basis, "t_crown", t_crown, "크라운 두께 — 약축 W 이송이 정한다",
+              "같은 방법")
+        _note(basis, "t_heel", t_heel, "힐 두께 — 눈 지압이 정한다", "같은 방법")
+    elif None in (t_leg, t_crown, t_heel):
+        raise ValueError("두께는 셋 다 주거나 셋 다 자동이어야 한다")
 
-    auto_t = thickness is None
-    if auto_t:
-        thickness = _size_knuckle_t(W, F_brake, arm, height,
-                                    axle_bolt, kingpin_bolt)
-        _note(basis, "thickness", thickness,
-              f"수직 {W:.0f} N(약축)·제동 {F_brake:.0f} N(강축) 굽힘과 "
-              f"지압을 전부 통과하는 최소 두께",
-              "약축 굽힘이 지배한다 — 눕혀 출력하는 대가")
+    g = _knuckle_geom(t_leg=t_leg, t_crown=t_crown, t_heel=t_heel,
+                      w_leg=w_leg, w_plate=w_plate, **geom_kw)
+    chk = check_knuckle(W, F_brake, L_lat, t_leg, t_crown, t_heel,
+                        w_leg, w_plate, g, hours, aging_h,
+                        steer_lever=steer_lever)
 
-    chk = check_knuckle(W, F_brake, arm, height, thickness,
-                        axle_bolt, kingpin_bolt, hours, aging_h)
+    scrub = abs(g["y_k"])
+    steer_torque = F_brake * scrub / 1000.0      # N·m
+    tie_force = F_brake * scrub / steer_lever    # N — 타이로드/암이 받는다
+    if steer_lever + E_D_MIN * calc.BOLT[arm_bolt]["hole"] > w_plate / 2.0 + 12.0:
+        raise ValueError("조향 레버가 크라운 폭을 벗어난다 (e/D ≥ 3)")
 
-    # 전장 = 킹핀 e + arm + 액슬 e
-    e_k = E_D_MIN * kb["hole"]
-    e_a = E_D_MIN * ab["hole"]
-    total_l = e_k + arm + e_a
-
-    hole_a = calc.hole_size(axle_bolt, layer_h)
-    hole_k = calc.hole_size(kingpin_bolt, layer_h)
-    hole_m = calc.hole_size(arm_bolt, layer_h)
-
-    geom = []
-    _collect_warn(geom, hole_a, hole_k, hole_m)
-    if arm < e_k + e_a:
-        geom.append(f"암 {arm:g} mm 가 너무 짧다 — 구멍 여유(e/D)만으로 "
-                    f"{e_k + e_a:.0f} mm 가 필요하다")
-
-    return {
+    spec = {
         "part": "steering_knuckle",
-        "input": {"load": load, "arm": arm, "axle_bolt": axle_bolt,
-                  "kingpin_bolt": kingpin_bolt, "arm_bolt": arm_bolt,
+        "input": {"load": load, "wheel_od": wheel_od, "wheel_w": wheel_w,
+                  "axle_bolt": axle_bolt, "kingpin_bolt": kingpin_bolt,
+                  "joint_bolt": joint_bolt, "arm_bolt": arm_bolt,
                   "mu": mu, "dynamic": dynamic},
-        "dims": {"total_l": total_l, "height": height, "thickness": thickness,
-                 "arm": arm, "e_kingpin": e_k, "e_axle": e_a,
-                 "axle_hole_d": hole_a["model"], "kingpin_hole_d": hole_k["model"],
-                 "arm_hole_d": hole_m["model"]},
-        "loads": {"W_eff": W, "F_brake": F_brake},
+        "dims": {"t_leg": t_leg, "t_crown": t_crown, "t_heel": t_heel,
+                 "w_leg": w_leg, "w_plate": w_plate,
+                 "scrub": scrub, "y_kingpin": g["y_k"],
+                 "eye_span": g["z_cm"] - g["z_hm"],
+                 "leg_h": g["z_c0"] - g["z_h1"],
+                 "crown_len": g["e_kp"] + abs(g["y_k"]) + g["y_in"] + t_leg + 10.0,
+                 "heel_len": g["e_kp"] + abs(g["y_k"]) + abs(g["heel_y_out"]),
+                 "tab_y": g["tab_y"], "z_axle": g["z_a"],
+                 "steer_lever": steer_lever,
+                 "axle_hole_d": g["hole_a"]["model"],
+                 "kingpin_hole_d": g["hole_k"]["model"],
+                 "arm_hole_d": g["hole_m"]["model"]},
+        "geom": g,
+        # 구멍 보정(hole_size)의 경고를 끌어올린다 — pass 플래그가 없어
+        # 경고가 유일한 신호다(D-39/G10). 버리면 조용히 외삽하게 된다.
+        "geometry_warn": _collect_warn(
+            [], g["hole_a"], g["hole_k"], g["hole_j"], g["hole_m"]),
+        "loads": {"W_eff": W, "F_brake": F_brake, "L_lat": L_lat,
+                  "steer_torque_Nm": round(steer_torque, 1),
+                  "tie_rod_force": round(tie_force, 1)},
         "check": chk,
-        "geometry_warn": geom,
-        "auto_thickness": auto_t,
+        "auto_thickness": auto,
         "basis": basis,
-        "buy": [f"{axle_bolt} 스터브 축볼트 ×1 — **강재 8.8급 필수, PLA 축 금지**. "
-                f"생크 ⌀12. "
-                f"길이 ≥ 너클 {thickness:.0f} + 휠폭 40 + 와셔·너트 ~18 ≈ "
-                f"**{thickness + 58:.0f} mm** (생크가 그 길이만큼 나사 없이 "
-                f"나와야 한다 — 부분나사). 6001 내륜(⌀12)이 생크에 직결(D-61 해결)",
-                "베어링 6001 ×2 (전륜 허브 압입 — 보어 28 휠 변형)",
-                "내륜 간격튜브 강재 ⌀12(내) × 길이 = 휠폭 40 − 2×베어링폭 8 = "
-                "**24 mm** ×1 — 내륜끼리만 눌리게 한다(없으면 조이는 순간 "
-                "베어링이 브레이크가 된다)",
-                f"{kingpin_bolt} 볼트(킹핀) ×1 + 나일론 록너트",
-                f"{arm_bolt} 볼트 ×2 (스티어링 암)",
-                f"**펜더와셔 {kingpin_bolt}×⌀{WASHER_FENDER_OD:g} ×2** — 킹핀 "
-                f"양면. **표준와셔 금지**(M6 표준 ⌀12 는 좌면압 2.5배 초과, D-31)",
-                f"{axle_bolt} 와셔 ×2 (액슬 양면) — **표준(⌀24)으로 충분**: "
-                f"M12 좌면이 넓어 5.97 MPa ≤ 10 (D-61 개선의 부수효과)",
-                "와셔 각 볼트 양면(암 볼트는 표준와셔로 충분)"],
-        "print_note": "눕혀 출력(볼트축 전부 ⊥ 층). 약축 굽힘이 이 배치의 "
-                      "대가다 — 두께가 그만큼 두꺼워졌다",
-        "assembly_note": "좌우 대칭 2개 필요 — 같은 STL 을 뒤집어 쓰면 된다. "
-                         "킹핀은 나일론 록너트로, 회전이 부드럽되 유격 없게",
+        "pieces": {"leg": 2, "crown": 1, "heel": 1},   # 너클 1조당
+        "buy": [
+            f"{axle_bolt} 스터브 축볼트 ×1 — **강재 8.8급 필수, PLA 축 금지**. "
+            f"생크 ⌀12, 길이 ≥ 레그 {t_leg:.0f}×2 + 휠폭 {wheel_w:.0f} + "
+            f"와셔 4장·너트 ~16 ≈ **{2 * t_leg + wheel_w + 16:.0f} mm** "
+            f"부분나사(이중전단 구간은 생크). 6001 내륜이 생크에 직결(D-61)",
+            "베어링 6001 ×2 (전륜 휠 보어 28 압입)",
+            f"내륜 간격튜브 강재 ⌀12(내) × **{wheel_w - 16:.0f} mm** ×1 — "
+            "내륜끼리만 눌리게(없으면 조이는 순간 베어링이 브레이크가 된다)",
+            f"{kingpin_bolt} 킹핀 **전산봉 또는 장볼트** ×1 — 길이 ≥ 눈 간격 "
+            f"{g['z_cm'] - g['z_hm']:.0f} + 크라운·힐 반두께 + 프레임 귀 2장 + "
+            f"너트·와셔 ≈ **{g['z_c0'] + t_crown - g['z_h0'] + 60:.0f} mm**. "
+            "상하 눈 커플이 킹핀 모멘트를 받는다(D-63) — 로드 하나가 두 눈을 "
+            "꿰어야 동축이 보장된다",
+            f"{axle_bolt} 표준와셔 ×6 (액슬 4 + 킹핀 스러스트 2 — M12 는 "
+            "표준 ⌀24 로 좌면압 충분, D-61)",
+            f"{joint_bolt} 볼트 ×8 + 너트 ×8 + 와셔 ×8 — T슬롯 조인트 "
+            f"(상부 2×2 + 하부 2×2). 길이 ≈ 판두께 + {KP_POCKET_Z0:.0f} + "
+            f"너트 ≈ **{t_crown + KP_POCKET_Z0 + 8:.0f} mm** (M6×40 표준)",
+            f"{arm_bolt} 볼트 ×1 + 나일론 록너트 (스티어링 암 핀 — 2력 "
+            f"링크라 핀 하나가 맞다. 회전 유격 없게)"],
+        "print_note": "세 피스 전부 눕혀 출력(2.5D). 레그는 **하부 장부 단차면이 "
+                      "베드**에 닿는 방향 — 그래야 서포트 0. 볼트축 전부 층에 "
+                      "수직",
+        "assembly_note": "좌우 대칭 — 반대쪽은 크라운·힐·레그를 **뒤집으면** 된다. "
+                         "순서: ①레그 장부를 크라운 슬롯에 ②T슬롯 너트 삽입·"
+                         "볼트 체결 ③휠(베어링·간격튜브 내장)을 레그 사이에 "
+                         "넣고 축볼트 관통 ④힐을 안쪽 레그 하부에 체결 "
+                         "⑤킹핀 로드를 프레임 귀-크라운 눈-힐 눈에 꿰고 "
+                         "스러스트 와셔+그리스. 킹핀 너트는 회전이 부드럽되 "
+                         "유격 없게(나일론 록너트)",
     }
+    return spec
 
 
-def _size_knuckle_t(W, F_brake, arm, height, axle_bolt, kingpin_bolt,
-                    lo=3.0, hi=60.0) -> float:
-    def ok(t):
-        c = check_knuckle(W, F_brake, arm, height, t, axle_bolt, kingpin_bolt,
-                          3.0, 5.0, sized=True)
-        # 합격선이 아니라 **목표 안전율**까지 키운다(D-44).
-        return c["pass"] and min(
-            (t_["sf"] for t_ in c["tests"]
-             if isinstance(t_.get("sf"), (int, float))
-             and not t_.get("higher_better")),
-            default=float("inf")) >= calc.SIZING_SF_TARGET
-    if not ok(hi):
-        return hi
-    for _ in range(60):
-        mid = (lo + hi) / 2
-        if ok(mid):
-            hi = mid
-        else:
-            lo = mid
-        if hi - lo < 0.01:
-            break
-    return round(math.ceil(hi * 10) / 10, 1)
+def _edge_feats(x0, x1, y_edge, into, feats):
+    """가장자리(y_edge, x0→x1 진행)를 특징부와 함께 걷는다.
 
-
-def pk_fmt(v):
-    return f"{v:.2f}"
-
-
-# 펜더와셔 외경 [mm]. 표준와셔(M6 ⌀12)로는 볼트축 하중의 좌면압이 허용치를
-# **2.5배** 넘는다(D-31). 최소 필요 ⌀17.1 인데 ⌀25 를 쓴다 — 펜더와셔는 싸고
-# 흔하며, 사람이 타는 하중경로에서 SF 1.4 는 얇다(⌀20 이면 SF 1.43, ⌀25 는 2.33).
-WASHER_FENDER_OD = 25.0
-
-
-def check_knuckle(W, F_brake, arm, height, thickness,
-                  axle_bolt, kingpin_bolt, hours, aging_h,
-                  e_kingpin=None, e_axle=None,
-                  washer_od_kingpin=None, washer_od_axle=None,
-                  sized=False) -> dict:
-    """너클 구조 검사. W·F_brake 는 동하중 배수 포함.
-
-    킹핀 단면(구멍 뺀 순단면)이 외팔보 뿌리다.
-      약축(수직 W):  σ = M/(S_weak),  S_weak = (h_net·t²)/6,  M = W·arm
-      강축(제동):    σ = M/(S_strong), S_strong = (t·h_net²)/6, M = F·arm
-      결합:          σ_sum = σ_약축 + σ_강축 ≤ 10 (선형 중첩)
-    지압: 액슬 W/(d·t), 킹핀 (W+F 합력)/(d·t)
+    into : 재료가 있는 쪽 부호 (+1 = +y 쪽이 재료). 장부는 −into 로 돌출,
+           T슬롯은 +into 로 파인다. x0>x1 이면 역순 진행(위쪽 변).
+    feats: [("tab", cx, half_w, depth) | ("tslot", cx, sw, pw, p0, ph, D)]
+    돌려주는 점열은 시작점 **제외**, 끝점 포함 — 호출자가 이어붙인다.
     """
-    sig_allow = data.CREEP["limit"]
-    ab = calc.BOLT[axle_bolt]
-    kb = calc.BOLT[kingpin_bolt]
-
-    h_net = height - kb["hole"]                  # 킹핀 구멍 뺀 순높이
-    if h_net <= 0 or thickness <= 0:
-        raise ValueError("치수가 성립하지 않는다")
-    # 연단거리 기본값 — 인터페이스 계약의 e/D ≥ 3 을 못 받았을 때만 쓴다.
-    e_kingpin = E_D_MIN * kb["hole"] if e_kingpin is None else e_kingpin
-    e_axle = E_D_MIN * ab["hole"] if e_axle is None else e_axle
-    washer_od_kingpin = WASHER_FENDER_OD if washer_od_kingpin is None \
-        else washer_od_kingpin
-    washer_od_axle = WASHER_FENDER_OD if washer_od_axle is None else washer_od_axle
-
-    M_w = W * arm
-    M_b = F_brake * arm
-    S_weak = h_net * thickness ** 2 / 6.0
-    S_strong = thickness * h_net ** 2 / 6.0
-    # **깊은 부재 보정** — 이 외팔보는 L/h 가 1 근처라 보이론이 성립하는
-    # 영역이 아니다(D-37). 약축은 두께가, 강축은 높이가 단면 깊이다.
-    #   arm 40 / 두께 52.1 → L/h 0.77 → ×1.056
-    #   arm 40 / 높이 40   → L/h 1.00 → ×1.033
-    # 자체 평면응력 CST 실측이고, L/h=10 에서 1.004 가 나와 방법이 검증된다.
-    f_deep_w = calc.deep_beam_factor(arm, thickness)
-    f_deep_b = calc.deep_beam_factor(arm, height)
-    sig_w = M_w / S_weak * f_deep_w
-    sig_b = M_b / S_strong * f_deep_b
-    sig_sum = sig_w + sig_b
-
-    R_king = math.hypot(W, F_brake)              # 킹핀 반력 합력
-    sig_bear_a = W / (ab["d"] * thickness)
-    sig_bear_k = R_king / (kb["d"] * thickness)
-
-    def item(key, value, lim, desc, sizing=True):
-        okv = value <= lim
-        sf = lim / value if value else float("inf")
-        st = "ok" if okv else "bad"
-        if st == "ok" and sf < calc.SIZING_SF_TARGET:
-            st = "warn"
-        return {"name": key, "value": value, "limit": lim, "unit": "MPa",
-                "pass": okv, "state": st, "sf": sf, "desc": desc,
-                "sizing": sizing}
-
-    tests = [
-        item("결합 굽힘 (약축+강축)", sig_sum, sig_allow,
-             f"약축(수직) {sig_w:.2f} + 강축(제동) {sig_b:.2f}. "
-             f"M_w = {M_w:.0f}, M_b = {M_b:.0f} N·mm, 순높이 {h_net:.1f}. "
-             f"눕혀 출력이라 수직하중이 약축을 때린다 — 이게 두께를 정한다"),
-        item("액슬 지압", sig_bear_a, sig_allow,
-             f"W {W:.0f} N ÷ ({ab['d']:g} × {thickness:g})"),
-        item("킹핀 지압 (합력)", sig_bear_k, sig_allow,
-             f"√(W²+F²) = {R_king:.0f} N ÷ ({kb['d']:g} × {thickness:g})"),
-    ]
-
-    # 구멍 응력집중 — 2026-08-15 신설(D-22 → D-26). 그 전까지 전 부품이
-    # 순단면만 쓰고 **응력집중을 한 번도 곱하지 않았다.**
-    #   킹핀 구멍: 지압(킹핀 볼트가 전달) + 바이패스(약축 굽힘이 지나감)
-    #   액슬 구멍: 지압만 — 외팔보 끝이라 굽힘 모멘트가 0 이다
-    # 강축(제동) 굽힘은 **구멍이 중립축에 있어** 구멍 가장자리 공칭이 외단
-    # 첨두의 d/height 배(여기선 ~17 %)뿐이다. 게다가 코드가 쓰는 S_strong 은
-    # 정확 순단면계수보다 1.4배 보수라 그 몫을 이미 덮는다 — 그래서 안 더한다.
-    # 와셔 좌면 — **볼트축 방향 하중은 구멍 벽이 아니라 좌면이 받는다.**
-    #
-    # 눕혀 출력이라 두 구멍 축이 모두 두께(수직) 방향이다. 수직하중 W 는 그
-    # 축과 **나란하므로 구멍 벽에 지압을 만들지 않는다** — 볼트를 타고 내려가
-    # 와셔 좌면에서 PLA 를 누른다. 그런데 2026-08-16 이전에는 이 경로가
-    # **어디에서도 검사되지 않았다.** `calc.washer_bearing` 은 있었지만
-    # `calc.fastener` 가 **체결 예하중**에만 쓰고 외부 축하중에는 안 썼다.
-    #
-    # 실측하니 M6 표준와셔(⌀12)에서 **24.9 MPa vs 허용 10** — SF 0.40 이었다.
-    # 저장소에서 가장 크게 초과한 검사다. 펜더와셔로 좌면을 넓혀 해결한다(D-31).
-    #
-    # ⚠️ 이 판정은 **코드 자신의 하중 모델**(W ∥ 두께 ∥ 볼트축) 위에서 성립한다.
-    # 실제 조립 기하가 다르면 달라진다 — 그 기하는 사용자 소관이다(D-24).
-    # 다만 모델이 2.5배 초과라고 말하는데 검사하지 않는 것은 다른 문제다.
-    for _nm, _bolt, _od in (("킹핀", kingpin_bolt, washer_od_kingpin),
-                            ("액슬", axle_bolt, washer_od_axle)):
-        _wb = calc.washer_bearing(_bolt, W, washer_od=_od)
-        _sf = sig_allow / _wb["pressure"] if _wb["pressure"] else float("inf")
-        _ok = _wb["pressure"] <= sig_allow
-        tests.append({
-            "name": f"{_nm} 와셔 좌면 (볼트축 하중)", "value": _wb["pressure"],
-            "limit": sig_allow, "unit": "MPa", "pass": _ok, "sf": _sf,
-            "state": "ok" if _ok and _sf >= 1.2 else ("warn" if _ok else "bad"),
-            "sizing": False,
-            "desc": f"W {W:.0f} N ÷ 좌면 {_wb['A_P']:.0f} mm² (와셔 ⌀{_od:g}). "
-                    f"볼트축과 나란한 하중은 구멍 벽이 아니라 **좌면**이 받는다. "
-                    f"표준와셔 ⌀{calc.BOLT[_bolt]['w_od']:g} 였으면 "
-                    f"{W / (math.pi / 4 * (calc.BOLT[_bolt]['w_od'] ** 2 - calc.BOLT[_bolt]['hole'] ** 2)):.1f} MPa"})
-
-    # 층간전단 — FDM 고유의 약면. **눕혀 출력하므로 층은 두께 방향으로 쌓인다.**
-    # 수직하중 W 가 평판을 가로지르는 전단력이고, 그 상보전단이 **층면 위에서**
-    # 작용한다 → 층간전단이다. 제동력 F 의 전단은 높이 방향이라 층면이 아니다
-    # (층내 전단) — 그래서 합력이 아니라 **W 만** 넘긴다.
-    #
-    # 2026-08-15 이전에는 `calc.interlaminar` 가 **휠에서만** 불렸다. 차량 부품
-    # 8종은 층간전단을 한 번도 검사하지 않았다 — D-21 이 "선언만 돼 있고 어떤
-    # 검사에도 안 쓰인다"를 고쳤는데 그 고침이 부품까지 오지 않았다(D-29).
-    il = calc.interlaminar(W, h_net, thickness)
-    tests.append({
-        "name": "층간전단 (수직하중 면외)", "value": il["tau_max"],
-        "limit": il["allow"], "unit": "MPa", "pass": il["pass"],
-        "state": "ok" if il["pass"] and il["sf"] >= 1.2
-                 else ("warn" if il["pass"] else "bad"),
-        "sf": il["sf"], "sizing": True,
-        "desc": f"τ = 1.5·{W:.0f}/({h_net:.1f}×{thickness:g}) — 층은 두께 방향으로 "
-                f"쌓인다. 제동 전단은 층면이 아니라 층내라 안 더한다. "
-                f"ILSS {il['allow']:g} (Reverte 2020, ASTM D2344)"})
-
-    # 구멍 첨두는 **층면 안**에서 작용한다 — 후프 응력이 판 평면 방향이고 볼트축이
-    # 층법선이라 그렇다. 따라서 `K_DIR_PARA`(층을 가로지를 때의 감쇄) 를 적용하지
-    # 않는다. **적용하지 않는다는 것도 판단이라 여기 적어 둔다** — 침묵은 "처리됨"
-    # 으로 읽힌다(D-29). 층을 가로지르는 성분은 바로 위 층간전단이 받는다.
-    # 강축(제동) 굽힘도 구멍 가장자리를 지나간다. 2026-08-16 이전에는 빼면서
-    # *"S_strong 이 정확 순단면계수보다 1.4배 보수라 그 몫을 이미 덮는다"* 고
-    # 적었다 — **틀린 정당화다.** 그 보수는 순단면응력 ≤ 10 MPa 검사 안에 있고,
-    # 누락은 첨두 ≤ 26 MPa 검사에 있다. **한 검사의 여유가 다른 검사의 부족을
-    # 대신 갚지 못한다.** D-25 와 같은 부류의 오류다(D-31).
-    #
-    # 구멍이 중립축에 있으므로 가장자리 공칭은 외단 첨두의 d/height 배다.
-    sig_b_hole = sig_b * (kb["hole"] / height)
-    peak_k = calc.hole_peak(R_king, sig_w + sig_b_hole, kb["hole"], height,
-                            thickness, e_kingpin)
-    peak_a = calc.hole_peak(W, 0.0, ab["hole"], height, thickness, e_axle)
-    for nm, pk, extra in (("킹핀 구멍 첨두 (지압+바이패스)", peak_k,
-                           f"지압 {pk_fmt(peak_k['sigma_pin'])} + 바이패스 "
-                           f"Kt {peak_k['kt_open_applied']:.2f}×({sig_w:.2f} 약축 + "
-                           f"{sig_b_hole:.2f} 강축@구멍)"),
-                          ("액슬 구멍 첨두 (지압)", peak_a,
-                           f"Kt_pin {peak_a['kt_pin']:.2f} × 지압 "
-                           f"{peak_a['sigma_bearing']:.2f}")):
-        okv = pk["pass"]
-        sf = pk["sf"]
-        st = "ok" if okv else "bad"
-        if st == "ok" and sf < calc.SIZING_SF_TARGET:
-            st = "warn"
-        tests.append({
-            "name": nm, "value": pk["peak"], "limit": pk["limit"], "unit": "MPa",
-            "pass": okv, "state": st, "sf": sf, "sizing": True,
-            "desc": f"{extra}. e/D {pk['e_over_D']:.2f} · d/W {pk['d_over_W']:.3f}. "
-                    f"첨두는 **파단** 기준(항복 하한 {calc.YIELD_MIN:g})에 댄다 — "
-                    f"크리프 한계 {sig_allow:g} 은 순단면이 받는다"})
-
-    out = {"pass": all(t["pass"] for t in tests), "tests": tests,
-           "sigma_weak": sig_w, "sigma_strong": sig_b, "sigma_sum": sig_sum,
-           "S_weak": S_weak, "S_strong": S_strong, "h_net": h_net,
-           "R_kingpin": R_king,
-           "caveat": "외팔보 뿌리 = 킹핀 순단면 가정. 결합응력은 선형 중첩. "
-                     "액슬 볼트의 굽힘은 강재라 검사 대상이 아니다(전단만 확인: "
-                     "M6 전단강도 ≫ 이 하중)"}
-    if not sized:
-        # 끝하중 외팔보: δ = W·L³/(3EI). (한때 일정모멘트 공식 ÷2 를 잘못 써서
-        # 1.5배 과대였다 — 보수 방향이었지만 공식이 틀린 건 틀린 거다)
-        # 전단변형 포함(Timoshenko) — 이 외팔보는 L/h < 1 이라
-        # 전단이 굽힘보다 크다. 보이론만 쓰면 처짐이 절반 이하다(D-37).
-        _f_sh = calc.shear_deflection_factor(arm, thickness)
-        I_wk = h_net * thickness ** 3 / 12
-        cr = calc.creep_deflection(
-            W * arm ** 3 / (3 * calc.material(100, 3)["E"] * I_wk),
-            hours, aging_h, sigma=sig_sum)
-        out["creep"] = cr
-        out["tests"].append(item("크리프 처짐 ≤ 두께", cr["delta_t"], thickness,
-                                 f"{hours:g} h 후 액슬 끝 처짐 {cr['delta_t']:.2f} mm. "
-                                 f"모델 성립 조건", sizing=False))
-        out["pass"] = all(t["pass"] for t in out["tests"])
-    return out
+    fwd = 1.0 if x1 > x0 else -1.0
+    fs = sorted(feats, key=lambda f: fwd * f[1])
+    pts = []
+    for f in fs:
+        if f[0] == "tab":
+            _, cx, hw, dp = f
+            a, b = cx - fwd * hw, cx + fwd * hw
+            pts += [(a, y_edge), (a, y_edge - into * dp),
+                    (b, y_edge - into * dp), (b, y_edge)]
+        else:
+            _, cx, sw, pw, p0, ph, D = f
+            s, p = sw / 2.0, pw / 2.0
+            a, b = cx - fwd * s, cx + fwd * s
+            pa, pb = cx - fwd * p, cx + fwd * p
+            yp0, yp1 = y_edge + into * p0, y_edge + into * (p0 + ph)
+            yD = y_edge + into * D
+            pts += [(a, y_edge), (a, yp0), (pa, yp0), (pa, yp1), (a, yp1),
+                    (a, yD), (b, yD), (b, yp1), (pb, yp1), (pb, yp0),
+                    (b, yp0), (b, y_edge)]
+    pts.append((x1, y_edge))
+    return pts
 
 
-def build_knuckle(spec: dict) -> dict:
-    d = spec["dims"]
-    L, H, t = d["total_l"], d["height"], d["thickness"]
-    e_k = d["e_kingpin"]
+def _rect(x0, y0, x1, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
-    outer = [(0.0, -H / 2), (L, -H / 2), (L, H / 2), (0.0, H / 2)]
-    x_king = e_k
-    x_axle = e_k + d["arm"]
-    holes = [M.circle_poly(x_king, 0, d["kingpin_hole_d"] / 2, ccw=False),
-             M.circle_poly(x_axle, 0, d["axle_hole_d"] / 2, ccw=False)]
-    # 암 볼트 2개 — 킹핀 위아래 (조향축에 가깝게)
-    dy = H / 2 - 1.5 * d["arm_hole_d"]
-    for sy in (-1, 1):
-        holes.append(M.circle_poly(x_king + 3.0 * d["arm_hole_d"], sy * dy,
-                                   d["arm_hole_d"] / 2, ccw=False))
 
+def _leg_profiles(spec):
+    """레그 프로파일 (인쇄 좌표: X=조립 x, Y=조립 z) — 장부 층/본체 층 2종.
+
+    반환: (본체+장부 프로파일, 장부 없는 프로파일, 장부 사각들, 구멍들)
+    두 프로파일의 차 = 하부 장부 → 두께 방향 2단(D-47 다층 합집합).
+    """
+    d, g = spec["dims"], spec["geom"]
+    w2 = d["w_leg"] / 2.0
+    yB, yT = g["z_h1"], g["z_c0"]
+    tabs_dn, tabs_up, tsl_dn, tsl_up = [], [], [], []
+    for cx in KP_TAB_X:
+        tabs_dn.append(("tab", cx, KP_TAB_LEN / 2.0, d["t_heel"]))
+        tabs_up.append(("tab", cx, KP_TAB_LEN / 2.0, d["t_crown"]))
+    for cx in KP_BOLT_X:
+        f = ("tslot", cx, g["hole_j"]["model"], g["pocket_w"],
+             KP_POCKET_Z0, g["pocket_h"], g["slot_depth"])
+        tsl_dn.append(f)
+        tsl_up.append(f)
+
+    def outline(with_bottom_tabs):
+        feats_b = (tabs_dn if with_bottom_tabs else []) + tsl_dn
+        pts = [(-w2, yB)]
+        pts += _edge_feats(-w2, w2, yB, +1, feats_b)      # 아랫변 →
+        pts += [(w2, yT)]                                  # 오른변 ↑
+        pts += _edge_feats(w2, -w2, yT, -1, tabs_up + tsl_up)  # 윗변 ←
+        return pts                                         # 왼변은 폐합으로
+
+    holes = [M.circle_poly(0.0, g["z_a"], d["axle_hole_d"] / 2.0, ccw=False)]
+    tab_rects = [_rect(cx - KP_TAB_LEN / 2.0, yB - d["t_heel"],
+                       cx + KP_TAB_LEN / 2.0, yB) for cx in KP_TAB_X]
+    return outline(True), outline(False), tab_rects, holes
+
+
+def build_knuckle_leg(spec: dict) -> dict:
+    """레그 — 하부 장부가 두께의 일부(tab_y)만 차지하는 2단 압출.
+
+    단차면(장부 쪽)이 인쇄 베드다: 1층(0..tab_y)이 장부 포함 프로파일,
+    2층(tab_y..t_leg)이 장부 없는 프로파일 — 위로 갈수록 줄어드는 형상이라
+    서포트 0. 접촉면 뚜껑 억제 + 노출 링 face() 는 D-47 규율 그대로다.
+    """
+    d, g = spec["dims"], spec["geom"]
+    t, ty = d["t_leg"], g["tab_y"]
+    prof_tab, prof_plain, tab_rects, holes = _leg_profiles(spec)
     m = M.Mesh()
-    M.plate(m, outer, holes, 0, t)
+    if ty >= t - 1e-9:
+        M.plate(m, prof_tab, holes, 0, t)
+    else:
+        xs = tuple(sorted({p[0] for p in prof_tab} | {p[0] for p in prof_plain}
+                          | {p[0] for h in holes for p in h}))
+        M.plate(m, prof_tab, holes, 0, ty, cap_top=False, extra_xs=xs)
+        M.plate(m, prof_plain, holes, ty, t, cap_bottom=False, extra_xs=xs)
+        for r in tab_rects:
+            M.face(m, r, [], ty, up=True, extra_xs=xs)
     c = m.check()
+    yB = g["z_h1"] - d["t_heel"]
     return {"mesh": m,
             "report": {"tri": len(m.f), "volume_mm3": c["volume"],
                        "mass_g": calc.mass_g(c["volume"]),
                        "watertight": c["watertight"], "problems": c["problems"],
-                       "genus": c["genus"]},
-            "bbox": {"x": L, "y": H, "z": t}}
+                       "genus": c["genus"], "piece": "leg"},
+            "bbox": {"x": d["w_leg"], "y": (g["z_c0"] + d["t_crown"]) - yB,
+                     "z": t}}
 
 
-def knuckle_stl(spec: dict) -> bytes:
-    built = build_knuckle(spec)
+def _crown_outline(spec):
+    d, g = spec["dims"], spec["geom"]
+    w2 = d["w_plate"] / 2.0
+    y0 = g["y_k"] - g["e_kp"]
+    y1 = g["y_in"] + d["t_leg"] + 10.0        # 밖레그 슬롯 너머 벽 10
+    outer = _rect(-w2, y0, w2, y1)
+    holes = [M.circle_poly(0.0, g["y_k"], d["kingpin_hole_d"] / 2.0, ccw=False)]
+    # 스티어링 암 핀 — **단일** 구멍. 암은 2력 링크라 모멘트가 없어 핀 하나가
+    # 맞다(D-65). 구 설계는 구멍 2개를 뚫었는데 간격 61.5 vs 암 60 으로
+    # **볼트가 물리적으로 안 들어갔다** — 간격 계약이 없었다.
+    holes.append(M.circle_poly(d["steer_lever"], g["y_k"],
+                               d["arm_hole_d"] / 2.0, ccw=False))
+    for ya, yb in (g["y_leg_in"], g["y_leg_out"]):
+        for cx in KP_TAB_X:
+            holes.append(list(reversed(_rect(
+                cx - KP_TAB_LEN / 2.0 - KP_TAB_CLEAR, ya - KP_TAB_CLEAR,
+                cx + KP_TAB_LEN / 2.0 + KP_TAB_CLEAR, yb + KP_TAB_CLEAR))))
+        ym = (ya + yb) / 2.0
+        for cx in KP_BOLT_X:
+            holes.append(M.circle_poly(cx, ym, g["hole_j"]["model"] / 2.0,
+                                       ccw=False))
+    return outer, holes
+
+
+def build_knuckle_crown(spec: dict) -> dict:
+    d = spec["dims"]
+    outer, holes = _crown_outline(spec)
+    m = M.Mesh()
+    M.plate(m, outer, holes, 0, d["t_crown"])
+    c = m.check()
+    xs = [p[0] for p in outer]
+    ys = [p[1] for p in outer]
+    return {"mesh": m,
+            "report": {"tri": len(m.f), "volume_mm3": c["volume"],
+                       "mass_g": calc.mass_g(c["volume"]),
+                       "watertight": c["watertight"], "problems": c["problems"],
+                       "genus": c["genus"], "piece": "crown"},
+            "bbox": {"x": max(xs) - min(xs), "y": max(ys) - min(ys),
+                     "z": d["t_crown"]}}
+
+
+def _heel_outline(spec):
+    d, g = spec["dims"], spec["geom"]
+    w2 = d["w_plate"] / 2.0
+    outer = _rect(-w2, g["y_k"] - g["e_kp"], w2, g["heel_y_out"])
+    holes = [M.circle_poly(0.0, g["y_k"], d["kingpin_hole_d"] / 2.0, ccw=False)]
+    ya = g["y_leg_in"][0]                      # 안레그 안쪽면 (장부 시작)
+    for cx in KP_TAB_X:
+        holes.append(list(reversed(_rect(
+            cx - KP_TAB_LEN / 2.0 - KP_TAB_CLEAR, ya - KP_TAB_CLEAR,
+            cx + KP_TAB_LEN / 2.0 + KP_TAB_CLEAR,
+            ya + g["tab_y"] + KP_TAB_CLEAR))))
+    ym = ya + spec["dims"]["t_leg"] / 2.0
+    for cx in KP_BOLT_X:
+        holes.append(M.circle_poly(cx, ym, g["hole_j"]["model"] / 2.0,
+                                   ccw=False))
+    return outer, holes
+
+
+def build_knuckle_heel(spec: dict) -> dict:
+    d = spec["dims"]
+    outer, holes = _heel_outline(spec)
+    m = M.Mesh()
+    M.plate(m, outer, holes, 0, d["t_heel"])
+    c = m.check()
+    ys = [p[1] for p in outer]
+    return {"mesh": m,
+            "report": {"tri": len(m.f), "volume_mm3": c["volume"],
+                       "mass_g": calc.mass_g(c["volume"]),
+                       "watertight": c["watertight"], "problems": c["problems"],
+                       "genus": c["genus"], "piece": "heel"},
+            "bbox": {"x": d["w_plate"], "y": max(ys) - min(ys),
+                     "z": d["t_heel"]}}
+
+
+def verify_knuckle_joints(spec: dict) -> dict:
+    """조인트 물림 **기하 검증** — 상수가 아니라 실제 프로파일로.
+
+    D-56 의 교훈: "상수 검사는 기하 검사를 대신하지 못한다." 스플라인 위상
+    반피치 오류는 상수가 전부 맞는 채로 리브를 크레스트에 박았다. 그래서
+    여기서는 빌더가 **실제로 쓰는** 윤곽에서 장부·슬롯·포켓을 다시 읽어
+    포함 관계를 판정한다. 검사 항목:
+      ① 크라운 슬롯 ⊇ 레그 장부 단면(t_leg × 장부길이) + 유격
+      ② 힐 슬롯 ⊇ 하부 장부 단면(tab_y × 장부길이) + 유격
+      ③ 볼트 구멍 x — 크라운·힐 구멍 vs 레그 T슬롯 중심
+      ④ 너트 포켓 ⊇ 너트 s + 유격
+      ⑤ 킹핀 눈 동축 — 크라운·힐 구멍 중심 일치
+      ⑥ 외피 간섭 — 크라운 밑면 > 휠 위 · 힐 바깥끝 < 휠 옆 · 레그 안면 > 휠 옆
+    """
+    d, g = spec["dims"], spec["geom"]
+    problems = []
+
+    prof_tab, prof_plain, tab_rects, _holes = _leg_profiles(spec)
+    yB, yT = g["z_h1"], g["z_c0"]
+
+    def clusters(pts, axis_val, cmp_):
+        """가장자리 밖 점들을 **다각형 순회 순서**로 묶는다.
+
+        x-정렬 군집은 초판이 그랬는데, 장부 내부 폭(24)이 장부 사이 간격
+        (16)보다 넓어 두 장부가 하나로 합쳐졌다 — 검증기부터 반증하라(D-39).
+        윤곽에서 연속으로 경계 밖에 있는 정점 구간 하나 = 특징부 하나다."""
+        runs, cur = [], []
+        for pt in pts:
+            if cmp_(pt[1], axis_val):
+                cur.append(pt[0])
+            elif cur:
+                runs.append((min(cur), max(cur)))
+                cur = []
+        if cur:
+            runs.append((min(cur), max(cur)))
+        return [(a, b) for a, b in runs if b > a]
+
+    up_tabs = clusters(prof_tab, yT + 1e-6, lambda y, v: y >= v)
+    dn_tabs = clusters(prof_tab, yB - 1e-6, lambda y, v: y <= v)
+    if len(up_tabs) != 2 or len(dn_tabs) != 2:
+        problems.append(f"레그 장부 개수 이상: 상 {len(up_tabs)} 하 {len(dn_tabs)}")
+
+    _co, crown_holes = _crown_outline(spec)
+    _ho, heel_holes = _heel_outline(spec)
+
+    def rect_holes(holes):
+        return [h for h in holes if len(h) == 4]
+
+    def circ_centers(holes, r_expect):
+        out = []
+        for h in holes:
+            if len(h) > 4:
+                cx = sum(p[0] for p in h) / len(h)
+                cy = sum(p[1] for p in h) / len(h)
+                r = math.hypot(h[0][0] - cx, h[0][1] - cy)
+                if abs(r - r_expect) < 0.3:
+                    out.append((cx, cy))
+        return out
+
+    # ① 크라운 슬롯 x-폭 ⊇ 장부 x-폭 + 유격 (y 는 레그 두께 슬래브)
+    cr_slots = rect_holes(crown_holes)
+    for x0, x1 in up_tabs:
+        hit = [s for s in cr_slots
+               if min(p[0] for p in s) <= x0 + 1e-6
+               and max(p[0] for p in s) >= x1 - 1e-6]
+        good = False
+        for s in hit:
+            sx0, sx1 = min(p[0] for p in s), max(p[0] for p in s)
+            sy0, sy1 = min(p[1] for p in s), max(p[1] for p in s)
+            for ya, yb in (g["y_leg_in"], g["y_leg_out"]):
+                if (sx0 <= x0 - KP_TAB_CLEAR + 1e-6
+                        and sx1 >= x1 + KP_TAB_CLEAR - 1e-6
+                        and sy0 <= ya - KP_TAB_CLEAR + 1e-6
+                        and sy1 >= yb + KP_TAB_CLEAR - 1e-6):
+                    good = True
+        if not good:
+            problems.append(f"크라운 슬롯이 장부 [{x0:.1f},{x1:.1f}] 를 "
+                            f"유격 {KP_TAB_CLEAR:g} 로 못 삼킨다")
+
+    # ② 힐 슬롯 ⊇ 하부 장부 (두께 tab_y 슬래브)
+    he_slots = rect_holes(heel_holes)
+    ya = g["y_leg_in"][0]
+    for x0, x1 in dn_tabs:
+        good = any(min(p[0] for p in s) <= x0 - KP_TAB_CLEAR + 1e-6
+                   and max(p[0] for p in s) >= x1 + KP_TAB_CLEAR - 1e-6
+                   and min(p[1] for p in s) <= ya - KP_TAB_CLEAR + 1e-6
+                   and max(p[1] for p in s) >= ya + g["tab_y"] + KP_TAB_CLEAR - 1e-6
+                   for s in he_slots)
+        if not good:
+            problems.append(f"힐 슬롯이 하부 장부 [{x0:.1f},{x1:.1f}] "
+                            f"(두께 {g['tab_y']:.1f}) 를 못 삼킨다")
+
+    # ③ 볼트 x 정렬 — 판 구멍 vs 레그 T슬롯 중심 (윤곽에서 슬롯 중심 재추출)
+    rj = g["hole_j"]["model"] / 2.0
+    # 사전 필터로 점열을 뽑으면 순회 인접성이 사라져 두 슬롯이 한 구간으로
+    # 붙는다(위 군집 수정과 같은 부류) — 밴드 술어를 통째로 넘긴다.
+    slot_cx = sorted(set(round((a + b) / 2.0, 3) for a, b in
+                         clusters(prof_tab, None,
+                                  lambda y, _v: yT - g["slot_depth"] - 1e-6
+                                  <= y < yT - 1e-6)))
+    # 암핀(M6)이 조인트 볼트와 같은 지름이라 **y 로 구분한다** — 조인트
+    # 볼트는 레그 두께 슬래브 안에만 있다. 초판은 이 구분이 없어 암핀을
+    # 조인트 볼트로 오인했다(검증기 반증 규율, D-39).
+    leg_bands = [g["y_leg_in"], g["y_leg_out"],
+                 (g["y_leg_in"][0], g["y_leg_in"][0] + d["t_leg"])]
+    for holes_, nm in ((crown_holes, "크라운"), (heel_holes, "힐")):
+        for cx, cy in circ_centers(holes_, rj):
+            if not any(a - 1e-6 <= cy <= b + 1e-6 for a, b in leg_bands):
+                continue                          # 암핀 등 조인트 외 구멍
+            if not any(abs(cx - bx) < 0.01 for bx in KP_BOLT_X):
+                problems.append(f"{nm} 조인트 볼트 x {cx:.2f} 가 선언 "
+                                f"{KP_BOLT_X} 에 없다")
+    for bx in KP_BOLT_X:
+        if not any(abs(bx - sx) <= rj + g["pocket_w"] for sx in slot_cx):
+            problems.append(f"레그 T슬롯에 볼트 x {bx:g} 자리가 없다")
+
+    # ④ 너트 포켓 폭 ⊇ 너트 s + 유격 (윤곽 실측)
+    for cx in KP_BOLT_X:
+        near = [p[0] for p in prof_tab
+                if abs(p[0] - cx) <= g["pocket_w"] / 2.0 + 1e-6
+                and yT - KP_POCKET_Z0 - g["pocket_h"] - 1e-6 <= p[1]
+                <= yT - KP_POCKET_Z0 + 1e-6]
+        if near and (max(near) - min(near)) < g["jb"]["nut_s"] + 0.4 - 1e-6:
+            problems.append(f"포켓 실측폭 {max(near) - min(near):.2f} < "
+                            f"너트 {g['jb']['nut_s']:g}+0.4")
+
+    # ④-2 독립 기대치 — geom 이 아니라 **dims/input 에서 재유도**한 값과
+    # 대조한다. geom 하나만 보면 조작·회귀가 양쪽을 함께 움직여 검증이
+    # 공회전한다(반증 시험이 실제로 통과해버렸다 — D-39 부류).
+    t_leg_d = d["t_leg"]
+    tab_y_expect = t_leg_d + g["ab"]["w_t"] + 1.5 - 8.0   # = t_leg + y_in − |힐끝| − 벽6
+    for sset, nm, want in ((cr_slots, "크라운", t_leg_d + 2 * KP_TAB_CLEAR),
+                           (he_slots, "힐",
+                            min(tab_y_expect, t_leg_d) + 2 * KP_TAB_CLEAR)):
+        for r_ in sset:
+            wy = max(pp[1] for pp in r_) - min(pp[1] for pp in r_)
+            if abs(wy - want) > 0.02:
+                problems.append(f"{nm} 슬롯 y폭 {wy:.2f} ≠ 기대 {want:.2f} "
+                                f"(dims 재유도)")
+    for x0_, x1_ in dn_tabs:
+        run_y = [pp[1] for pp in prof_tab if x0_ - 1e-6 <= pp[0] <= x1_ + 1e-6
+                 and pp[1] < yB - 1e-6]
+        # 기대치는 dims 가 아니라 **geom 의 z 좌표 차**다 — 윤곽이 dims 에서
+        # 나오므로 dims 와 대조하면 순환이다(반증 시험이 실제로 그걸 잡았다).
+        t_h_geom = g["z_h1"] - g["z_h0"]
+        if run_y and abs((yB - min(run_y)) - t_h_geom) > 0.02:
+            problems.append(f"하부 장부 깊이 {yB - min(run_y):.2f} ≠ 힐 두께 "
+                            f"{t_h_geom:g} (geom 재유도)")
+    for x0_, x1_ in up_tabs:
+        run_y = [pp[1] for pp in prof_tab if x0_ - 1e-6 <= pp[0] <= x1_ + 1e-6
+                 and pp[1] > yT + 1e-6]
+        t_c_geom = 2.0 * (g["z_cm"] - g["z_c0"])
+        if run_y and abs((max(run_y) - yT) - t_c_geom) > 0.02:
+            problems.append(f"상부 장부 깊이 {max(run_y) - yT:.2f} ≠ 크라운 두께 "
+                            f"{t_c_geom:g} (geom 재유도)")
+
+    # ⑤ 킹핀 눈 동축
+    rk = d["kingpin_hole_d"] / 2.0
+    ck = circ_centers(crown_holes, rk)
+    hk = circ_centers(heel_holes, rk)
+    if not (len(ck) == len(hk) == 1
+            and math.hypot(ck[0][0] - hk[0][0], ck[0][1] - hk[0][1]) < 0.01):
+        problems.append(f"킹핀 눈 비동축: 크라운 {ck} vs 힐 {hk}")
+
+    # ⑥ 외피 간섭
+    if g["z_c0"] < spec["input"]["wheel_od"] + 3.0:
+        problems.append("크라운이 휠 꼭대기에 너무 가깝다")
+    if g["heel_y_out"] > -(spec["input"]["wheel_w"] / 2.0 + 1.5):
+        problems.append("힐이 휠 측면을 침범한다")
+    if g["y_in"] < spec["input"]["wheel_w"] / 2.0 + g["ab"]["w_t"]:
+        problems.append("레그 안면이 휠+와셔를 침범한다")
+
+    return {"ok": not problems, "problems": problems,
+            "tabs_up": up_tabs, "tabs_dn": dn_tabs}
+
+
+def build_knuckle(spec: dict) -> dict:
+    """세 피스를 전부 빌드해 **종합** 리포트를 낸다(API 게이트용).
+
+    mesh/bbox 는 레그(대표 피스) — 개별 STL 은 `knuckle_stl(spec, piece=…)`
+    또는 `parts_export` 의 knuckle_leg/crown/heel 산출물을 쓴다.
+    """
+    pieces = {"leg": build_knuckle_leg(spec), "crown": build_knuckle_crown(spec),
+              "heel": build_knuckle_heel(spec)}
+    mate = verify_knuckle_joints(spec)
+    rep = dict(pieces["leg"]["report"])
+    rep["watertight"] = all(p["report"]["watertight"] for p in pieces.values())
+    rep["problems"] = sum((p["report"]["problems"] for p in pieces.values()), []) \
+        + mate["problems"]
+    rep["mass_g"] = round(sum(p["report"]["mass_g"] for p in pieces.values())
+                          + pieces["leg"]["report"]["mass_g"], 1)   # 레그 ×2
+    rep["tri"] = sum(p["report"]["tri"] for p in pieces.values())
+    rep["mate_ok"] = mate["ok"]
+    rep["piece"] = "all(leg×2+crown+heel)"
+    return {"mesh": pieces["leg"]["mesh"], "report": rep,
+            "bbox": pieces["leg"]["bbox"], "pieces": pieces, "mate": mate}
+
+
+def knuckle_stl(spec: dict, piece: str = "leg") -> bytes:
+    builders = {"leg": build_knuckle_leg, "crown": build_knuckle_crown,
+                "heel": build_knuckle_heel}
+    if piece not in builders:
+        raise ValueError(f"모르는 피스: {piece} (leg/crown/heel)")
+    mate = verify_knuckle_joints(spec)
+    if not mate["ok"]:
+        raise ValueError(f"조인트 물림 실패: {mate['problems']}")
+    built = builders[piece](spec)
     if not built["report"]["watertight"]:
         raise ValueError(f"메시 결함: {built['report']['problems']}")
-    return built["mesh"].to_stl_binary(
-        f"steering knuckle arm{spec['dims']['arm']:g}")
+    return built["mesh"].to_stl_binary(f"steering knuckle {piece}")
+
+
+
+# 펜더와셔 외경 [mm] — M6 좌면이 모자랄 때의 처방(D-31). 구 너클 킹핀이 썼고,
+# 새 너클은 M12 표준와셔로 충분하지만 상수는 다른 부품 처방을 위해 남긴다.
+WASHER_FENDER_OD = 25.0
 
 
 # ═════════════════════════════════════════════════════════════════════════
@@ -1558,6 +2158,7 @@ def steering_arm(force: float = None,
         "part": "steering_arm",
         "geometry_warn": geom_arm,
         "input": {"force": force, "length": length, "bolt": bolt,
+                  "scrub": scrub, "arm_r": arm_r,   # 조향 기하 — 너클과 계약 대조
                   "dynamic": dynamic},
         "dims": {"total_l": total_l, "width": width, "thickness": thickness,
                  "hole_span": length, "hole_model_d": hole["model"]},

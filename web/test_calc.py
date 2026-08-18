@@ -1187,13 +1187,118 @@ yes("경고가 why 에 실린다", "들린다" in _lf56["why"], "전방 전복 �
 
 # ④ 부품 STL 도 구조 게이트를 거친다 (D-49 잔재)
 try:
-    _mn.part_stl("steering_knuckle", {"thickness": 5.0})
+    # 포크 너클(D-62)은 두께 3종이다 — 사이징값(~31/29/26)보다 한참 얇게 줘
+    # 구조 검사를 **불합격**시킨다 (기하가 성립하는 최소선 위에서).
+    _mn.part_stl("steering_knuckle",
+                 {"t_leg": 14.0, "t_crown": 12.0, "t_heel": 12.0})
     yes("불합격 부품 STL 거부", False, "휠만 막고 부품은 그대로였다")
 except Exception as _e56:
     yes("불합격 부품 STL 거부", "불합격" in str(_e56), str(_e56)[:60])
 import json as _js56b
 _pc56 = _mn.part_calc("steering_knuckle", {})
 yes("부품 응답에 종합 ok", "ok" in _pc56 and _pc56["ok"] is True, "정상 부품")
+
+# ══════════════════════════════════════════════════════════════════════
+head("§평면 프레임 강성해석 — 전부 닫힌 해와 대조 (2026-08-18 신설, D-62)")
+# 포크 너클(부정정)의 하중 분배를 유도하는 `plane_frame` 의 검증.
+# fea.py(수치 FEA, numpy)와 달리 이것은 순수 파이썬 직교강성법이다 —
+# parts.py 가 numpy 없이 돌아야 하므로 따로 있다(중복이 아니라 의존성 분리).
+_E, _b, _h = 2000.0, 10.0, 20.0
+_A, _I = _b * _h, _b * _h ** 3 / 12.0          # 200 mm² · 6666.67 mm⁴
+_P, _L = 100.0, 200.0
+
+# ① 캔틸레버 끝하중 — 처짐 PL³/3EI · 회전 PL²/2EI · 반력 (0, +P, +PL)
+_r1 = calc.plane_frame([(0, 0), (_L, 0)],
+                       [{"n": (0, 1), "E": _E, "A": _A, "I": _I}],
+                       {1: (0.0, -_P, 0.0)}, {0: (True, True, True)})
+chk("캔틸레버 끝처짐 = PL³/3EI", -_r1["disp"][1][1],
+    _P * _L ** 3 / (3 * _E * _I), 1e-6, "mm", "Gere/Timoshenko 부록")
+chk("캔틸레버 끝회전 = PL²/2EI", -_r1["disp"][1][2],
+    _P * _L ** 2 / (2 * _E * _I), 1e-9, "rad", "닫힌 해")
+chk("고정단 수직반력 = +P", _r1["reactions"][0][1], _P, 1e-9, "N", "평형")
+chk("고정단 모멘트 = PL", abs(_r1["reactions"][0][2]), _P * _L, 1e-6,
+    "N·mm", "평형")
+chk("부재 전단 = P", _r1["forces"][0]["shear"], _P, 1e-9, "N", "정정")
+chk("부재 최대모멘트 = PL", _r1["forces"][0]["m_max"], _P * _L, 1e-6,
+    "N·mm", "고정단")
+yes("평형 잔차 ≈ 0", _r1["residual"] < 1e-8, f"{_r1['residual']:.2e}")
+
+# ② 축봉 — u = PL/EA · 부재 축력 +P(인장)
+_r2 = calc.plane_frame([(0, 0), (_L, 0)],
+                       [{"n": (0, 1), "E": _E, "A": _A, "I": _I}],
+                       {1: (_P, 0.0, 0.0)}, {0: (True, True, True)})
+chk("축봉 신장 = PL/EA", _r2["disp"][1][0], _P * _L / (_E * _A), 1e-12,
+    "mm", "훅 법칙")
+chk("축력 = +P (인장 양)", _r2["forces"][0]["axial"], _P, 1e-9, "N", "부호 규약")
+
+# ③ 단순보 중앙하중 — 처짐 PL³/48EI · 반력 P/2 · M_max = PL/4
+_L3 = 400.0
+_r3 = calc.plane_frame([(0, 0), (_L3 / 2, 0), (_L3, 0)],
+                       [{"n": (0, 1), "E": _E, "A": _A, "I": _I},
+                        {"n": (1, 2), "E": _E, "A": _A, "I": _I}],
+                       {1: (0.0, -_P, 0.0)},
+                       {0: (True, True, False), 2: (False, True, False)})
+chk("단순보 중앙처짐 = PL³/48EI", -_r3["disp"][1][1],
+    _P * _L3 ** 3 / (48 * _E * _I), 1e-6, "mm", "닫힌 해")
+chk("좌측 반력 = P/2", _r3["reactions"][0][1], _P / 2, 1e-9, "N", "대칭")
+chk("우측 반력 = P/2", _r3["reactions"][2][1], _P / 2, 1e-9, "N", "대칭")
+chk("M_max = PL/4", _r3["forces"][0]["m_max"], _P * _L3 / 4, 1e-6,
+    "N·mm", "중앙 단면")
+
+# ④ 세운 캔틸레버 — 좌표변환 검증 (수평 하중 → 같은 닫힌 해)
+_r4 = calc.plane_frame([(0, 0), (0, _L)],
+                       [{"n": (0, 1), "E": _E, "A": _A, "I": _I}],
+                       {1: (_P, 0.0, 0.0)}, {0: (True, True, True)})
+chk("세운 캔틸레버 끝처짐(x)", _r4["disp"][1][0],
+    _P * _L ** 3 / (3 * _E * _I), 1e-6, "mm", "①과 같은 해 — 변환 검증")
+chk("세운 고정단 모멘트 = PL", abs(_r4["reactions"][0][2]), _P * _L, 1e-6,
+    "N·mm", "평형")
+
+# ⑤ 45° 축봉 — 경사 부재의 축력·변위 방향
+_a5 = 100.0
+_c45 = _P / math.sqrt(2.0)
+_r5 = calc.plane_frame([(0, 0), (_a5, _a5)],
+                       [{"n": (0, 1), "E": _E, "A": _A, "I": _I}],
+                       {1: (_c45, _c45, 0.0)}, {0: (True, True, True)})
+_L5 = _a5 * math.sqrt(2.0)
+chk("경사 축력 = P", _r5["forces"][0]["axial"], _P, 1e-9, "N", "축방향 합력")
+chk("경사 변위 x = δ/√2", _r5["disp"][1][0],
+    _P * _L5 / (_E * _A) / math.sqrt(2.0), 1e-12, "mm", "축방향 신장 분해")
+chk("경사 변위 등방 (x=y)", _r5["disp"][1][0] - _r5["disp"][1][1], 0.0,
+    1e-15, "mm", "대칭")
+
+# ⑥ 양단고정 보 중앙하중 — **부정정** 검증: M단 = M중앙 = PL/8 · δ = PL³/192EI
+_r6 = calc.plane_frame([(0, 0), (_L3 / 2, 0), (_L3, 0)],
+                       [{"n": (0, 1), "E": _E, "A": _A, "I": _I},
+                        {"n": (1, 2), "E": _E, "A": _A, "I": _I}],
+                       {1: (0.0, -_P, 0.0)},
+                       {0: (True, True, True), 2: (True, True, True)})
+chk("양단고정 중앙처짐 = PL³/192EI", -_r6["disp"][1][1],
+    _P * _L3 ** 3 / (192 * _E * _I), 1e-6, "mm", "부정정 닫힌 해")
+chk("고정단 모멘트 = PL/8", abs(_r6["reactions"][0][2]), _P * _L3 / 8,
+    1e-6, "N·mm", "부정정 닫힌 해")
+chk("부재 최대모멘트 = PL/8", _r6["forces"][0]["m_max"], _P * _L3 / 8,
+    1e-6, "N·mm", "단부=중앙 (같은 크기)")
+yes("부정정 평형 잔차 ≈ 0", _r6["residual"] < 1e-8, f"{_r6['residual']:.2e}")
+
+# ⑦ 입력 방어 — 기구·무지지·길이 0 은 조용한 값을 내지 않는다
+for _bad_fn, _nm in (
+        (lambda: calc.plane_frame([(0, 0), (_L, 0)],
+                                  [{"n": (0, 1), "E": _E, "A": _A, "I": _I}],
+                                  {1: (0, -_P, 0)}, {}), "지지 없음"),
+        (lambda: calc.plane_frame([(0, 0), (_L, 0)],
+                                  [{"n": (0, 1), "E": _E, "A": _A, "I": _I}],
+                                  {1: (0, -_P, 0)},
+                                  {0: (False, False, True)}), "기구(병진 자유)"),
+        (lambda: calc.plane_frame([(0, 0), (0, 0)],
+                                  [{"n": (0, 1), "E": _E, "A": _A, "I": _I}],
+                                  {1: (0, -_P, 0)},
+                                  {0: (True, True, True)}), "부재 길이 0")):
+    try:
+        _bad_fn()
+        yes(f"거부함: {_nm}", False, "조용한 값")
+    except ValueError as _e_pf:
+        yes(f"거부함: {_nm}", True, str(_e_pf)[:40])
 
 sections.dump("test_calc")
 head(f"결과:  통과 {PASS}  실패 {FAIL}")

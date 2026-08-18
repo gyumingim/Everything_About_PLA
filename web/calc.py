@@ -1814,6 +1814,146 @@ def shear_deflection_factor(L: float, h: float, nu: float = 0.36,
     return 1.0 + 0.5 * k * (1.0 + nu) * (h / L) ** 2
 
 
+
+# ═════════════════════════════════════════════════════════════════════════
+# 평면 프레임 강성해석 (2026-08-16, D-62)
+# ═════════════════════════════════════════════════════════════════════════
+#
+# 왜 필요한가: 포크형 너클(레그 2 + 크라운 + 힐)은 **부정정**이다 — 가로하중이
+# 레그 캔틸레버로 가는지, 힐-킹핀 경로로 가는지는 강성비가 정한다. 손으로
+# "보수적으로" 경로 하나를 고르면 다른 경로의 부재가 **검사에서 빠진다**.
+# 저장소의 규율은 "근거 없는 값 금지"다 — 하중 분배도 값이다. 유도한다.
+#
+# 범위: 소변위 · 선형탄성 · Euler-Bernoulli(전단변형 무시 — 개별 부재 검사가
+# `deep_beam_factor`/`shear_deflection_factor` 로 따로 보정한다).
+
+def plane_frame(nodes, members, loads, supports):
+    """2D 평면 프레임. 절점당 3 자유도 (u, v, θ).
+
+    nodes    : [(x, y), ...]  [mm]
+    members  : [{"n": (i, j), "E": MPa, "A": mm², "I": mm⁴}, ...]
+    loads    : {절점: (Fx [N], Fy [N], M [N·mm])}
+    supports : {절점: (x고정, y고정, 회전고정)}  — bool 3개
+
+    돌려주는 것
+      disp      : 절점별 (u, v, θ)
+      reactions : 지지 절점별 (Rx, Ry, M)
+      forces    : 부재별 {"axial"(+인장), "shear", "m_i", "m_j", "m_max"}
+      residual  : 전체 평형 잔차 |Σ외력+Σ반력| (x·y 각각의 절대값 합) — 0 이어야 한다(검증용)
+    """
+    n = len(nodes)
+    ndof = 3 * n
+    K = [[0.0] * ndof for _ in range(ndof)]
+    F = [0.0] * ndof
+
+    def _elem(m):
+        i, j = m["n"]
+        xi, yi = nodes[i]
+        xj, yj = nodes[j]
+        L = math.hypot(xj - xi, yj - yi)
+        if L <= 0:
+            raise ValueError("부재 길이 0")
+        c, s_ = (xj - xi) / L, (yj - yi) / L
+        E, A, I = m["E"], m["A"], m["I"]
+        a = E * A / L
+        b = E * I / L ** 3
+        # 국소 강성 (축 + 굽힘)
+        k = [[a, 0, 0, -a, 0, 0],
+             [0, 12 * b, 6 * b * L, 0, -12 * b, 6 * b * L],
+             [0, 6 * b * L, 4 * b * L * L, 0, -6 * b * L, 2 * b * L * L],
+             [-a, 0, 0, a, 0, 0],
+             [0, -12 * b, -6 * b * L, 0, 12 * b, -6 * b * L],
+             [0, 6 * b * L, 2 * b * L * L, 0, -6 * b * L, 4 * b * L * L]]
+        # 변환 T: 전역 → 국소
+        T = [[c, s_, 0, 0, 0, 0], [-s_, c, 0, 0, 0, 0], [0, 0, 1, 0, 0, 0],
+             [0, 0, 0, c, s_, 0], [0, 0, 0, -s_, c, 0], [0, 0, 0, 0, 0, 1]]
+        # 전역 강성 Tᵀ k T
+        kt = [[sum(k[r][q] * T[q][col] for q in range(6)) for col in range(6)]
+              for r in range(6)]
+        kg = [[sum(T[q][r] * kt[q][col] for q in range(6)) for col in range(6)]
+              for r in range(6)]
+        return L, c, s_, k, T, kg
+
+    elems = [_elem(m) for m in members]
+    for m, (_L, _c, _s, _k, _T, kg) in zip(members, elems):
+        i, j = m["n"]
+        dof = [3 * i, 3 * i + 1, 3 * i + 2, 3 * j, 3 * j + 1, 3 * j + 2]
+        for r in range(6):
+            for col in range(6):
+                K[dof[r]][dof[col]] += kg[r][col]
+    for nd, (fx, fy, mz) in (loads or {}).items():
+        F[3 * nd] += fx
+        F[3 * nd + 1] += fy
+        F[3 * nd + 2] += mz
+
+    fixed = set()
+    for nd, (bx, by, br) in (supports or {}).items():
+        if bx:
+            fixed.add(3 * nd)
+        if by:
+            fixed.add(3 * nd + 1)
+        if br:
+            fixed.add(3 * nd + 2)
+    if not fixed:
+        raise ValueError("지지가 없다 — 강체운동")
+    free = [d for d in range(ndof) if d not in fixed]
+
+    # 축소계 가우스 소거 (부분 피벗). 자유도 수십 개라 이걸로 충분하다.
+    A_ = [[K[r][c2] for c2 in free] for r in free]
+    b_ = [F[r] for r in free]
+    nf = len(free)
+    for col in range(nf):
+        piv = max(range(col, nf), key=lambda r: abs(A_[r][col]))
+        if abs(A_[piv][col]) < 1e-12:
+            raise ValueError("특이 강성행렬 — 기구(mechanism)다")
+        A_[col], A_[piv] = A_[piv], A_[col]
+        b_[col], b_[piv] = b_[piv], b_[col]
+        inv = 1.0 / A_[col][col]
+        for r in range(col + 1, nf):
+            f = A_[r][col] * inv
+            if f:
+                for c2 in range(col, nf):
+                    A_[r][c2] -= f * A_[col][c2]
+                b_[r] -= f * b_[col]
+    x = [0.0] * nf
+    for r in range(nf - 1, -1, -1):
+        x[r] = (b_[r] - sum(A_[r][c2] * x[c2] for c2 in range(r + 1, nf)))             / A_[r][r]
+    U = [0.0] * ndof
+    for d, v in zip(free, x):
+        U[d] = v
+
+    # 반력 = K·U − F (고정 자유도에서)
+    KU = [sum(K[r][c2] * U[c2] for c2 in range(ndof) if U[c2]) for r in range(ndof)]
+    reactions = {}
+    for nd in (supports or {}):
+        reactions[nd] = tuple(KU[3 * nd + k_] - F[3 * nd + k_] if (3 * nd + k_) in fixed
+                              else 0.0 for k_ in range(3))
+
+    forces = []
+    for m, (_L, c, s_, k, T, _kg) in zip(members, elems):
+        i, j = m["n"]
+        ug = [U[3 * i], U[3 * i + 1], U[3 * i + 2], U[3 * j], U[3 * j + 1], U[3 * j + 2]]
+        ul = [sum(T[r][q] * ug[q] for q in range(6)) for r in range(6)]
+        fl = [sum(k[r][q] * ul[q] for q in range(6)) for r in range(6)]
+        # 국소: fl[0] = i단 축력(−가 인장이 아니라, i단에 작용하는 힘) — 부재
+        # 인장 = j단 축력 fl[3] 이 +. 모멘트는 양 끝 절점값.
+        forces.append({"axial": fl[3], "shear": max(abs(fl[1]), abs(fl[4])),
+                       "m_i": fl[2], "m_j": fl[5],
+                       "m_max": max(abs(fl[2]), abs(fl[5]))})
+
+    resF = [0.0, 0.0]
+    for nd, (fx, fy, _m) in (loads or {}).items():
+        resF[0] += fx
+        resF[1] += fy
+    # 평형 잔차: **외력 합 + 반력 합 = 0** 이어야 한다. 초판은 차(−)를 내서
+    # 정확한 해에 잔차 2P 가 떴다 — 검증기 자신부터 반증하라(D-39).
+    sRx = sum(r[0] for r in reactions.values())
+    sRy = sum(r[1] for r in reactions.values())
+    residual = abs(resF[0] + sRx) + abs(resF[1] + sRy)
+    return {"disp": [(U[3 * i_], U[3 * i_ + 1], U[3 * i_ + 2]) for i_ in range(n)],
+            "reactions": reactions, "forces": forces, "residual": residual}
+
+
 def deep_beam_factor(L: float, h: float) -> float:
     """깊은 부재의 **응력** 보정 — 위 실측표를 선형보간(범위 밖은 끝값 유지).
 
