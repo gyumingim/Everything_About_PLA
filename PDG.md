@@ -14,14 +14,14 @@
 | req (requirements.json) | 36 | retires (quantity→폐기값) | 4 |
 | check (checks + result_probe) | 73 | verifies (req→check) | 49 |
 | quantity (registry 등가클래스) | 12 | evidences (req→const\|module\|artifact) | 91 |
-| doc (스캔한 .md) | 20 | ran (check→validation_runs) | 72 |
+| doc (스캔한 .md) | 20 | ran (check→validation_runs) | 73 |
 | fact (문서 앵커 유도값) | 12 | artifact (매니페스트 / 실재) | 15 / 13 |
 
 정적평가 커버리지 **96.6%** (140/145) — `ast.literal_eval` 단독 92.4% 대비 +4.1%p. 그중 수치 스칼라 81개.
 
-실행 6.852s (파싱 1.069s + 평가 0.003s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 6.908s (파싱 1.062s + 평가 0.003s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `c2b7388f27b9e011d5a1f85615dd8895806659e15817bb1fceef4b5320bff14e`
+`content_sha256` = `618ce6a92872e2e79fb239062b82b8b7573aa702c538bf38e3c63058784ae7ae`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라
