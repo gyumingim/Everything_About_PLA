@@ -1535,7 +1535,7 @@ def steering_knuckle(load: float = None,
                      wheel_od: float = 200.0, wheel_w: float = 40.0,
                      axle_bolt: str = "M12", kingpin_bolt: str = "M12",
                      joint_bolt: str = "M6", arm_bolt: str = "M6",
-                     w_leg: float = 140.0, w_plate: float = 130.0,
+                     w_leg: float = 140.0, w_plate: float = 114.0,
                      steer_lever: float = 48.0,
                      mu_brake: float = None,
                      t_leg: float = None, t_crown: float = None,
@@ -1547,9 +1547,15 @@ def steering_knuckle(load: float = None,
 
     load : 이 휠 1개의 수직 하중 [N]. None → `calc.load_cases()` 지속 최악.
     wheel_od/wheel_w : 휠 외피 — **휠 스펙과 계약으로 대조된다**(interfaces).
-    w_leg/w_plate : 판 폭 [mm]. ⚠️근거: 장부·볼트·눈 배치가 들어가는 최소
-                    폭에 여유를 둔 값 — 두께처럼 자동 사이징하지 않는다
-                    (폭은 조인트 기하를 함께 움직여 탐색이 불안정하다).
+    w_leg/w_plate : 판 폭 [mm]. 두께처럼 자동 사이징하지 않는다(폭은 조인트
+                    기하를 함께 움직여 탐색이 불안정하다). 기본값 근거(배치 62
+                    스윕 실측, A8):
+                    · w_leg 140 유지 — 레그는 굽힘 지배(w·t² 일정)라 좁히면
+                      t 가 상쇄해 질량이 오히려 는다(110 에서 +2 %).
+                    · w_plate 114 — 크라운 두께는 암핀 지압(t 만 관여)이,
+                      힐 두께는 장부 지압이 정하므로 폭은 특징부 하한까지
+                      자유다(질량 ∝ 폭, 130→114 에서 1조 −153 g). 하한은
+                      조향 레버 기하 111.6(steer_lever 48 + e/D 3) + 여유.
     ground_clear : 힐 밑면 지상고 [mm]. ⚠️근거없음 — 실내 강당 평지(문지방·
                    케이블 덮개 상정)의 판단값.
     kingpin_bolt : 킹핀 로드 규격. M12 전산봉/장볼트 — 액슬과 같은 규격으로

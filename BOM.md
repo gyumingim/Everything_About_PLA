@@ -18,14 +18,14 @@
 | handlebar_hub | 핸들 허브 | 1 | 61 | 61 | 0.8 | PLA |
 | disc_adapter | 브레이크 디스크 어댑터 | 2 | 84 | 168 | 2.3 | PLA |
 | knuckle_leg | 너클 레그 | 4 | 961 | 3842 | 51.4 | PLA |
-| knuckle_crown | 너클 크라운 | 2 | 650 | 1301 | 17.4 | PLA |
-| knuckle_heel | 너클 힐 | 2 | 281 | 562 | 7.6 | PLA |
+| knuckle_crown | 너클 크라운 | 2 | 555 | 1110 | 14.9 | PLA |
+| knuckle_heel | 너클 힐 | 2 | 240 | 481 | 6.5 | PLA |
 | wheel_pla | 휠 (PLA: 허브+스포크+밴드) | 4 | 0 | 0 | 0.0 | PLA |
 | wheel_tread | 휠 트레드 (TPU) | 4 | 78 | 311 | 4.4 | TPU |
 
-**총 필라멘트 9491 g · 총 인쇄 127.7 h** (≈ 5.3 일 연속 가동)
+**총 필라멘트 9219 g · 총 인쇄 124.0 h** (≈ 5.2 일 연속 가동)
 
-PLA 9179 g · TPU 311 g.
+PLA 8907 g · TPU 311 g.
 
 ⚠️ 시간·질량은 **1차 근사**다(`PRINT_PLAN.md` 의 한계 서술 참조). ±30 % 는 예사다.
 

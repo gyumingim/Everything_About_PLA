@@ -394,12 +394,12 @@
   {
    "bbox_match": {
     "declared": [
-     130.0,
+     114.0,
      166.55,
      28.8
     ],
     "measured": [
-     130.0,
+     114.0,
      166.55,
      28.8
     ],
@@ -411,7 +411,7 @@
    "bed_note": "그대로",
    "file": "out/knuckle_crown.stl",
    "header_count_ok": true,
-   "hours": 8.70502306859725,
+   "hours": 7.436070698009137,
    "key": "knuckle_crown",
    "label": "너클 크라운",
    "manifold_detail": {
@@ -420,20 +420,20 @@
     "pinched_vertices": 0,
     "winding": 0
    },
-   "mass_g": 650.3351060340644,
+   "mass_g": 555.1697692113348,
    "mate_ok": true,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
-    130.0,
+    114.0,
     166.55,
     28.8
    ],
    "spec": {},
    "structural_pass": true,
    "triangles": 1100,
-   "volume_mm3": 524463.7951887617,
+   "volume_mm3": 447717.5558155926,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "포크 4피스(D-62/63) · t 레그 31.4 · 크라운 28.8 · 힐 26.0 · 스크럽 63.6 · M12 액슬 이중전단"
@@ -441,12 +441,12 @@
   {
    "bbox_match": {
     "declared": [
-     130.0,
+     114.0,
      79.15,
      26.0
     ],
     "measured": [
-     130.0,
+     114.0,
      79.15,
      26.0
     ],
@@ -458,7 +458,7 @@
    "bed_note": "그대로",
    "file": "out/knuckle_heel.stl",
    "header_count_ok": true,
-   "hours": 3.7817871176028914,
+   "hours": 3.237369117689439,
    "key": "knuckle_heel",
    "label": "너클 힐",
    "manifold_detail": {
@@ -467,20 +467,20 @@
     "pinched_vertices": 0,
     "winding": 0
    },
-   "mass_g": 281.11604124205235,
+   "mass_g": 240.28730445494298,
    "mate_ok": true,
    "mode": null,
    "ok": true,
    "prescription": null,
    "size": [
-    130.0,
+    114.0,
     79.15,
     26.0
    ],
    "spec": {},
    "structural_pass": true,
    "triangles": 648,
-   "volume_mm3": 226706.48487262288,
+   "volume_mm3": 193780.08423785726,
    "watertight_indep": true,
    "watertight_self": true,
    "why": "포크 4피스(D-62/63) · t 레그 31.4 · 크라운 28.8 · 힐 26.0 · 스크럽 63.6 · M12 액슬 이중전단"

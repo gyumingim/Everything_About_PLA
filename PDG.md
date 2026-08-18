@@ -14,14 +14,14 @@
 | req (requirements.json) | 36 | retires (quantity→폐기값) | 4 |
 | check (checks + result_probe) | 73 | verifies (req→check) | 49 |
 | quantity (registry 등가클래스) | 12 | evidences (req→const\|module\|artifact) | 91 |
-| doc (스캔한 .md) | 20 | ran (check→validation_runs) | 72 |
+| doc (스캔한 .md) | 20 | ran (check→validation_runs) | 73 |
 | fact (문서 앵커 유도값) | 12 | artifact (매니페스트 / 실재) | 15 / 13 |
 
 정적평가 커버리지 **96.6%** (140/145) — `ast.literal_eval` 단독 92.4% 대비 +4.1%p. 그중 수치 스칼라 81개.
 
-실행 6.931s (파싱 1.052s + 평가 0.003s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
+실행 7.047s (파싱 1.057s + 평가 0.004s). 무거운 패키지 임포트: **numpy** — fastapi·numpy·scipy 가 깨져도 이 게이트는 돈다.
 
-`content_sha256` = `961960384b402471a338e0b63876406a6e5f239c2619960b6efed0afc445aed2`
+`content_sha256` = `efe36ae02f0e9455a62f2e12f5d5bb47197c3aa609ffd8e62d5066fab3d57d20`
 
 이 문서에서 **벽시계(위 실행시간 줄)를 뺀 전량**이 저 해시로 잠겨 있다. 캐시를
 지우고 다시 돌리면 해시가 같아야 한다 — 그것이 '이 문서는 진실원천이 아니라
@@ -52,8 +52,8 @@
 
 | fact | 유도값 | 출처 |
 |---|---|---|
-| bom.total_g | 9491 | `run:gate:bom.total_g` |
-| bom.total_h | 127.7 | `run:gate:bom.total_h` |
+| bom.total_g | 9219 | `run:gate:bom.total_g` |
+| bom.total_h | 124.0 | `run:gate:bom.total_h` |
 | design.load_n | 490.5 | `const:calc.DESIGN_LOAD_N` |
 | design.mass_kg | 50 | `const:calc.DESIGN_MASS_KG` |
 | pla.E_compressive | 1370.2 | `const:data.E_COMPRESSIVE` |

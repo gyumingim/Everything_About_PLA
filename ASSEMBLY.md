@@ -44,8 +44,8 @@ FDM 이 구멍을 작게 뽑는 것을 미리 상쇄한 값이다 — **드릴�
 | disc_adapter | 눕혀 출력. 볼트축 ⊥ 층. ⚠️ 로터 발열이 어댑터로 전도된다 — 아래 brake_energy 참조 | 84 g · 1.2 h ×2 |
 | steering_knuckle | 세 피스 전부 눕혀 출력(2.5D). 레그는 **하부 장부 단차면이 베드**에 닿는 방향 — 그래야 서포트 0. 볼트축 전부 층에 수직 | 0 g · 0.0 h ×2 |
 | knuckle_leg | steering_knuckle 절 참조(피스 공통) | 961 g · 12.8 h ×4 |
-| knuckle_crown | steering_knuckle 절 참조(피스 공통) | 650 g · 8.7 h ×2 |
-| knuckle_heel | steering_knuckle 절 참조(피스 공통) | 281 g · 3.8 h ×2 |
+| knuckle_crown | steering_knuckle 절 참조(피스 공통) | 555 g · 7.4 h ×2 |
+| knuckle_heel | steering_knuckle 절 참조(피스 공통) | 240 g · 3.2 h ×2 |
 | wheel_pla | - | 0 g · 0.0 h ×4 |
 | wheel_tread | - | 78 g · 1.1 h ×4 |
 
