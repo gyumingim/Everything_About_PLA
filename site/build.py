@@ -142,14 +142,38 @@ def cell(v, lo, hi, meas, sd=None, wt=""):
             f'<small>{f1(lo)}–{f1(hi)}</small>{wt}</td>')
 
 
-rows = ['<tr><th>벽 = 상하 층</th>' + "".join(f'<th class="num">{i}%</th>' for i in INF) + "</tr>"]
-for n in WALLS:
-    r = f"<tr><th>{n}겹 / {n}층</th>"
-    for i in INF:
-        v, lo, hi, m, _ = est(n, n, i)
-        r += cell(v, lo, hi, m, MEAS.get((n, i), (0, 0))[1], wlabel(n, n, i))
-    rows.append(r + "</tr>")
-T_MAIN = "\n".join(rows)
+def main_table(b, t):
+    rows = ['<tr><th>벽 = 상하 층</th>' + "".join(f'<th class="num">{i}%</th>' for i in INF) + "</tr>"]
+    E = {(n, i): list(est(n, n, i, b, t)[:4]) for n in WALLS for i in INF}
+    # 인필·벽을 늘려서 약해질 수는 없다 → 앞 칸(인필 낮은 칸, 벽 적은 칸)보다 작으면 그 값으로 올림.
+    # (시험편 기준 보정 배율을 다른 굵기에 쓰면 작은 역전이 생김 — 2026-12-10 6×3·80×40 에서 확인)
+    for q in range(3):
+        for n in WALLS:
+            for a, c in zip(INF, INF[1:]):
+                E[(n, c)][q] = max(E[(n, c)][q], E[(n, a)][q])
+        for i in INF:
+            for a, c in zip(WALLS, WALLS[1:]):
+                E[(c, i)][q] = max(E[(c, i)][q], E[(a, i)][q])
+    for n in WALLS:
+        r = f"<tr><th>{n}겹 / {n}층</th>"
+        for i in INF:
+            v, lo, hi, m = E[(n, i)]
+            r += cell(v, lo, hi, m, MEAS.get((n, i), (0, 0))[1], wlabel(n, n, i, b, t))
+        rows.append(r + "</tr>")
+    return NL.join(rows)
+
+
+NL = chr(10)
+T_MAIN = main_table(*SPEC)
+# 부품 단면 크기(폭×두께)별 탭 — JS 없이 CSS 라디오로 전환
+MAIN_SIZES = [(6, 3, "얇은 고리·브래킷"), (10, 4, "논문 시험편"), (20, 10, "보통 부품"), (40, 20, "두꺼운 부품"), (80, 40, "큰 블록")]
+_tabs, _panels = [], []
+for j, (b, t, lab) in enumerate(MAIN_SIZES):
+    chk = " checked" if (b, t) == SPEC else ""
+    _tabs.append(f'<input type="radio" name="sz" id="sz{j}"{chk}><label for="sz{j}">{b}×{t} mm<small>{lab}</small></label>')
+    _panels.append(f'<div class="szp" id="szp{j}"><div class="wrap"><table class="heat">{NL}{main_table(b, t)}{NL}</table></div></div>')
+T_MAIN_TABS = ('<div class="sztabs">' + "".join(_tabs) + "".join(_panels) + "</div>"
+               + "<style>" + "".join(f"#sz{j}:checked~#szp{j}{{display:block}}" for j in range(len(MAIN_SIZES))) + "</style>")
 
 # ── 표 2: 벽과 상하 층을 따로 (인필 15 % / 40 %) ───────────────────
 def split_table(i):
@@ -260,7 +284,7 @@ T_SHW = tbl(["인필 (gyroid)", "상하 층", "벽", "인장강도 (MPa)"],
 
 mid = SETS["mid"]
 repl = {
-    "{{T_MAIN}}": T_MAIN, "{{T_SPLIT15}}": T_SPLIT15, "{{T_SPLIT40}}": T_SPLIT40, "{{T_SIZE}}": T_SIZE,
+    "{{T_MAIN}}": T_MAIN, "{{T_MAIN_TABS}}": T_MAIN_TABS, "{{T_SPLIT15}}": T_SPLIT15, "{{T_SPLIT40}}": T_SPLIT40, "{{T_SIZE}}": T_SIZE,
     "{{MINE}}": MINE, "{{T_PAPER2}}": T_PAPER2, "{{T_PAPER1}}": T_PAPER1, "{{T_PAT}}": T_PAT,
     "{{T_DIR}}": T_DIR, "{{T_ANOVA}}": T_ANOVA,
     "{{PAT_SRC}}": html.escape(f"{P['source']} — {P['cond']}"),

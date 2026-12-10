@@ -47,6 +47,14 @@
   .legend span b { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; border-radius: 3px; }
   pre { white-space: pre-wrap; font-size: 14px; background: var(--bg); padding: 10px 12px; border-radius: 8px; }
   footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+  .sztabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .sztabs input { position: absolute; opacity: 0; pointer-events: none; }
+  .sztabs label { cursor: pointer; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; font-weight: 600; background: var(--card); line-height: 1.25; }
+  .sztabs label small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
+  .sztabs input:checked + label { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .sztabs input:checked + label small { color: #fff; opacity: .85; }
+  .sztabs input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .szp { display: none; width: 100%; }
 </style>
 </head>
 <body>
@@ -66,12 +74,11 @@
   </ul>
 
   <h2>1. 벽 × 인필 강도표</h2>
-  <p class="sub">기준은 PMC12251818 시험편입니다(허니콤 인필, 레이어 0.2 mm). 이 논문처럼 <b>상하 솔리드 층 수 = 벽 수</b>로 둔 값입니다.</p>
+  <p class="sub">실측 기준은 PMC12251818 시험편(단면 10×4 mm, 허니콤 인필, 레이어 0.2 mm)입니다. 이 논문처럼 <b>상하 솔리드 층 수 = 벽 수</b>로 둔 값입니다. 다른 굵기는 같은 공식으로 계산한 추정입니다.</p>
   <div class="legend"><span><b style="outline:2px solid var(--ink);outline-offset:-2px"></b>실측 (논문 값 그대로)</span><span>회색 숫자 = 공식 추정 · 아래 작은 숫자 = 가정에 따른 범위</span><span style="color:#7a5c2e">무게 % = 꽉 찬 것 대비 PLA 무게</span></div>
-  <div class="wrap"><table class="heat">
-{{T_MAIN}}
-  </table></div>
-  <p class="note"><b>무게:</b> 각 칸의 "무게 %"는 같은 모양을 꽉 채웠을 때 대비 PLA 무게입니다. 이 시험편 단면(10×4 mm)이면 길이 100 mm당 100 % = <b>{{G100}} g</b>입니다(PLA 1.24 g/cm³). 벽·상하 층은 꽉 차고 인필은 밀도만큼 찬다고 보고 단면 면적으로 계산했습니다. Bambu P1S 실측 필라멘트 무게(Sherrill, 16 패턴 × 10–100 %)와 비교하면 평균 1 %p 이내, 최대 9 %p 차이입니다.<br>추정 칸 = <b>공식 값 × 보정 배율</b>입니다. 보정 배율은 실측 5칸에서 "실측 ÷ 공식"을 구해, 가까운 칸일수록 크게 반영해 섞은 것입니다. 그래서 실측 칸에서는 논문 값과 정확히 같고, 사이 칸은 매끄럽게 이어집니다. 다만 기준 실측이 5칸뿐이고 공식도 검증되지 않았습니다(4절). 인필 100 % 실측은 line 패턴이고 나머지는 허니콤입니다.<br><b>벽 8겹 이상이 모두 49.1인 이유:</b> 이 시험편(10×4 mm)은 벽과 상하 층이 각 8겹이면 단면이 거의 다 차서 꽉 찬 값과 같아집니다. 큰 부품에서 벽 10겹까지의 효과는 3절 표를 보세요. 벽 1–10겹 실측은 8-2절(Kakošová)에 있습니다.<br><b>인필 100 % 열</b>은 단면이 전부 꽉 차서 벽 수와 관계없이 같은 값(49.1)으로 둡니다. 남는 차이는 선 방향뿐입니다. 벽 선은 하중 방향, 인필 선은 ±45°로 깔리는데, 래스터 방향별 실측(0°/45°/90° = 29.0/27.4/25.7 MPa, 항복강도)으로 보면 벽 선이 최대 13 % 강할 수 있습니다. 벽은 단면의 일부라서 전체로는 6겹에서도 약 +3 %(50.6)에 그칩니다. 작은 숫자가 그 범위입니다.</p>
+  <p style="margin:8px 0 6px"><b>부품 굵기를 고르세요</b> — 힘을 받아 끊어지는 부분의 단면 <b>폭 × 두께</b>입니다. 벽 두께(1겹 0.4 mm)는 부품 크기와 관계없이 같아서, 굵은 부품일수록 벽이 차지하는 몫이 작아지고 벽을 더 늘려도 계속 강해집니다.</p>
+{{T_MAIN_TABS}}
+  <p class="note"><b>무게:</b> 각 칸의 "무게 %"는 같은 모양을 꽉 채웠을 때 대비 PLA 무게입니다. 이 시험편 단면(10×4 mm)이면 길이 100 mm당 100 % = <b>{{G100}} g</b>입니다(PLA 1.24 g/cm³). 벽·상하 층은 꽉 차고 인필은 밀도만큼 찬다고 보고 단면 면적으로 계산했습니다. Bambu P1S 실측 필라멘트 무게(Sherrill, 16 패턴 × 10–100 %)와 비교하면 평균 1 %p 이내, 최대 9 %p 차이입니다.<br>추정 칸 = <b>공식 값 × 보정 배율</b>입니다. 보정 배율은 실측 5칸에서 "실측 ÷ 공식"을 구해, 가까운 칸일수록 크게 반영해 섞은 것입니다. 그래서 실측 칸에서는 논문 값과 정확히 같고, 사이 칸은 매끄럽게 이어집니다. 다만 기준 실측이 5칸뿐이고 공식도 검증되지 않았습니다(4절). 인필 100 % 실측은 line 패턴이고 나머지는 허니콤입니다.<br><b>얇은 단면에서 벽 많은 줄이 모두 49.1인 이유:</b> 10×4 mm 단면은 벽과 상하 층이 각 8겹이면 속이 거의 다 차서(인필 자리 7 %) 꽉 찬 값과 같아집니다. 굵은 단면 탭을 고르면 10겹까지 계속 오릅니다. 벽 1–10겹 실측은 8-2절(Kakošová)에 있습니다.<br><b>인필 100 % 열</b>은 단면이 전부 꽉 차서 벽 수와 관계없이 같은 값(49.1)으로 둡니다. 남는 차이는 선 방향뿐입니다. 벽 선은 하중 방향, 인필 선은 ±45°로 깔리는데, 래스터 방향별 실측(0°/45°/90° = 29.0/27.4/25.7 MPa, 항복강도)으로 보면 벽 선이 최대 13 % 강할 수 있습니다. 벽은 단면의 일부라서 전체로는 6겹에서도 약 +3 %(50.6)에 그칩니다. 작은 숫자가 그 범위입니다.</p>
 
   <h2>2. 벽과 상하 층을 따로 바꾸면</h2>
   <p class="sub">슬라이서에서는 벽과 상하 층을 따로 정할 수 있어서 나눠서 계산했습니다. 같은 시험편 기준입니다.</p>
