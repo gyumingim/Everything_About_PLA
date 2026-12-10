@@ -99,7 +99,7 @@ def bend_pick(kind, b, t, r, m, w, h, wfrac, target=0.85):
 # ── 3점 휨: 양끝 100 mm 받침, 가운데 누름. 두께도 고르는 변수 (2026-12-10) ──
 BT_LOADS = (2, 5, 10, 20, 50, 100)                     # 목표 kg (행)
 BT_T = [x / 2 for x in range(4, 41)]                  # 두께 2–20 mm, 0.5 단위
-BT_I = (15, 20, 30, 40, 50, 60, 70, 80, 90, 100)      # 인필 10 % 는 휨에서 제외 (코어 전단, 추정)
+BT_I = (15, 20, 30, 40, 50, 60, 70, 80, 90, 100)      # 인필 10 % 는 휨에서 제외 (코어 전단). 15 % 도 코어 전단·층 분리 위험은 남음 — 두꺼운 보(L/t < 10)·고하중에서 특히 (추정)
 BASE = (2, 4, 15)                                      # Bambu 기본 (벽, 상하, 인필)
 PIK = ("#e0782a", "#0f8a4a")
 
@@ -164,14 +164,15 @@ def bend_block(MP, b, w, h, wfrac):
     F = bend_front(P)
     solid = lambda p: p["i"] >= 100 and p["n"] == 0
     base = lambda p: (p["n"], p["k"], p["i"]) == BASE
-    rows = ['<tr><th class="num">목표</th><th>가장 가벼운 조합</th><th class="num">PLA 무게</th><th class="num">버팀 (범위)</th>'
+    rows = ['<tr><th class="num">목표</th><th>가장 가벼운 조합</th><th class="num">PLA 무게</th><th class="num">버팀 (추정 범위)</th>'
             '<th>꽉 채움으로 하면</th><th>Bambu 기본으로 하면</th></tr>']
-    picks, info, msg_ok = [], {}, []
+    picks, info, msg_ok, same_t, lighter, n_no = [], {}, [], [], [], 0
     for j, L in enumerate(BT_LOADS, 1):
         p = lightest(P, L)
         if p is None:
             rows.append(f'<tr><td class="num"><b>{L} kg</b></td><td colspan="5" class="tiny">불가 — 폭 {b} mm 로는 두께 20 mm 까지 해도 못 버팀 (추정)</td></tr>')
             info[L] = None
+            n_no += 1
             continue
         ps, pb = lightest(P, L, solid), lightest(P, L, base)
         picks.append((j, L, p))
@@ -182,12 +183,18 @@ def bend_block(MP, b, w, h, wfrac):
             d = (q["g"] / p["g"] - 1) * 100
             return f'<td>두께 <b>{q["t"]:g}</b> mm · <b>{q["g"]:.1f} g</b><small>{"같음" if abs(d) < 0.5 else f"{d:+.0f} % 무거움"}</small></td>'
         cfg = "꽉 채움" if solid(p) else f'벽 <b>{p["n"]}</b> · 상하 <b>{p["k"]}</b>층 · 인필 <b>{p["i"]} %</b>'
-        rows.append(f'<tr><td class="num"><b>{L} kg</b></td>'
+        warn = L >= 20 or SPAN / p["t"] < 10
+        wmark = ' <span title="20 kg 이상 또는 두께 &gt; 받침 간격의 1/10 — 전단·누름점 꺼짐이 먼저 올 수 있음 (추정)">⚠</span>' if warn else ""
+        rows.append(f'<tr><td class="num"><b>{L} kg</b>{wmark}</td>'
                     f'<td><span class="rn2">{j}</span> 두께 <b>{p["t"]:g} mm</b> · {cfg}</td>'
                     f'<td class="num"><b>{p["g"]:.1f} g</b></td><td class="num">{p["lo"]:.1f}–{p["hi"]:.1f} kg</td>{cmp(ps)}{cmp(pb)}</tr>')
         info[L] = (p, ps, pb)
         if ps:
-            msg_ok.append(p["t"] > ps["t"] and p["g"] < ps["g"] and p["i"] <= 30)
+            ok = p["t"] > ps["t"] and p["g"] < ps["g"] and p["i"] <= 30
+            msg_ok.append(ok)
+            lighter.append(p["g"] < ps["g"])
+            if not ok:
+                same_t.append(p["t"] == ps["t"] and p["g"] < ps["g"])
     table = '<table class="rec">' + NL.join(rows) + '</table>'
 
     # ── 그래프: x = 무게 g, y = 버티는 kg (둘 다 로그) ──
@@ -200,46 +207,67 @@ def bend_block(MP, b, w, h, wfrac):
     X = lambda g: ml + (math.log10(g) - math.log10(gx0)) / (math.log10(gx1) - math.log10(gx0)) * pw
     Y = lambda v: mt + ph - (math.log10(max(v, ky0)) - math.log10(ky0)) / (math.log10(ky1) - math.log10(ky0)) * ph
     o = [f'<svg class="sc" viewBox="0 0 {W} {H}" role="img" aria-label="휨 하중-무게 그래프 폭 {b} mm">']
-    for v in (0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500):
+    for v in (0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000):
         if ky0 <= v <= ky1:
             o.append(f'<line x1="{ml}" x2="{W - mr}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" class="gl"/><text x="{ml - 6}" y="{Y(v) + 4:.1f}" class="tk" text-anchor="end">{v:g}</text>')
     for g in (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000):
         if gx0 <= g <= gx1:
             o.append(f'<line y1="{mt}" y2="{mt + ph}" x1="{X(g):.1f}" x2="{X(g):.1f}" class="gl"/><text x="{X(g):.1f}" y="{H - mb + 16}" class="tk" text-anchor="middle">{g:g} g</text>')
     o.append(f'<text x="{ml + pw / 2}" y="{H - 4}" class="al" text-anchor="middle">PLA 무게 (받침 사이 100 mm 길이) →</text>')
-    o.append(f'<text x="12" y="{mt + ph / 2}" class="al" text-anchor="middle" transform="rotate(-90 12 {mt + ph / 2})">가운데 누름 버팀 kg →</text>')
+    o.append(f'<text x="12" y="{mt + ph / 2}" class="al" text-anchor="middle" transform="rotate(-90 12 {mt + ph / 2})">가운데 누름 버팀 kg (보수값, 추정) →</text>')
     n4 = min(4, max(q["n"] for q in P))
-    fams = [("꽉 채움", solid, "var(--ink)", "5 0"), ("Bambu 기본 (벽 2·상하 4·인필 15 %)", base, "#8a8a84", "5 3"),
-            ("벽 2·상하 3·인필 15 %", lambda p: (p["n"], p["k"], p["i"]) == (2, 3, 15), "#7fbf98", "2 2"),
-            (f"벽 {n4}·상하 6·인필 15 %", lambda p: (p["n"], p["k"], p["i"]) == (n4, 6, 15), "#0f8a4a", "2 2")]
+    # (이름, 조건, 색, 점선, 굵기) — 효율선(주황 굵은 선) 위에 그려서 겹쳐도 보이게
+    fams = [("꽉 채움", solid, "var(--ink)", "", 1.6), ("Bambu 기본 (벽 2·상하 4·인필 15 %)", base, "#2f6fd6", "7 4", 2.2),
+            ("벽 2·상하 3·인필 15 %", lambda p: (p["n"], p["k"], p["i"]) == (2, 3, 15), "#7fbf98", "2 2", 1.6),
+            (f"벽 {n4}·상하 6·인필 15 %", lambda p: (p["n"], p["k"], p["i"]) == (n4, 6, 15), "#8a3fb8", "1.5 3", 2.4)]
+    o.append('<polyline class="fr" points="' + " ".join(f'{X(q["g"]):.1f},{Y(q["c"]):.1f}' for q in F) + '"/>')
     lg = []
-    for name, f, col, da in fams:
+    for name, f, col, da, sw in fams:
         S = sorted((q for q in P if f(q)), key=lambda q: q["t"])
         if len(S) < 2:
             continue
-        o.append(f'<polyline fill="none" stroke="{col}" stroke-width="1.6" stroke-dasharray="{da}" points="'
+        dattr = f' stroke-dasharray="{da}"' if da else ""
+        o.append(f'<polyline fill="none" stroke="{col}" stroke-width="{sw}"{dattr} stroke-linecap="round" points="'
                  + " ".join(f'{X(q["g"]):.1f},{Y(q["c"]):.1f}' for q in S) + '"/>')
-        lab = S[-1]
-        lg.append(f'<span><i style="background:{col}"></i>{name} — 두께 2→20 mm</span>')
-    o.append('<polyline class="fr" points="' + " ".join(f'{X(q["g"]):.1f},{Y(q["c"]):.1f}' for q in F) + '"/>')
+        lg.append(f'<span><svg width="24" height="8" style="vertical-align:0;margin-right:4px"><line x1="1" y1="4" x2="23" y2="4" stroke="{col}" '
+                  f'stroke-width="{sw}"{dattr} stroke-linecap="round"/></svg>{name} — 두께 2→20 mm</span>')
+    # 같은 조합을 고른 행은 번호를 묶어 한 배지로 ("1·2")
+    grp = {}
     for j, L, p in picks:
         o.append(f'<line x1="{ml}" x2="{W - mr}" y1="{Y(L):.1f}" y2="{Y(L):.1f}" stroke="#e0782a" stroke-width=".6" opacity=".35"/>')
-        tip = f'<title>{L} kg 목표 → 두께 {p["t"]:g} mm · 벽 {p["n"]} · 상하 {p["k"]} · 인필 {p["i"]} % · {p["g"]:.1f} g</title>'
+        grp.setdefault(id(p), []).append((j, L, p))
+    for G in grp.values():
+        p = G[0][2]
+        ids = "·".join(str(j) for j, _, _ in G)
+        tgt = ", ".join(f"{L} kg" for _, L, _ in G)
+        tip = f'<title>{tgt} 목표 → 두께 {p["t"]:g} mm · 벽 {p["n"]} · 상하 {p["k"]} · 인필 {p["i"]} % · {p["g"]:.1f} g</title>'
+        bw = 15 if len(G) == 1 else 7 + 6.2 * len(ids)
+        cx, cy = X(p["g"]) - 4 - bw / 2, Y(p["c"]) - 11
+        if cx - bw / 2 < ml + 1:                       # 왼쪽 축을 넘으면 점 오른쪽 위로
+            cx = X(p["g"]) + 4 + bw / 2
         o.append(f'<circle cx="{X(p["g"]):.1f}" cy="{Y(p["c"]):.1f}" r="4" class="fp">{tip}</circle>'
-                 f'<circle cx="{X(p["g"]) - 11:.1f}" cy="{Y(p["c"]) - 11:.1f}" r="7.5" class="rb"/>'
-                 f'<text x="{X(p["g"]) - 11:.1f}" y="{Y(p["c"]) - 7.2:.1f}" class="rt" text-anchor="middle">{j}</text>')
+                 f'<rect x="{cx - bw / 2:.1f}" y="{cy - 7.5:.1f}" width="{bw:.1f}" height="15" rx="7.5" class="rb"/>'
+                 f'<text x="{cx:.1f}" y="{cy + 3.8:.1f}" class="rt" text-anchor="middle">{ids}</text>')
     o.append("</svg>")
     legend = ('<div class="seclg"><span><i style="background:#e0782a"></i>효율선: 그 무게로 버틸 수 있는 최대 kg (두께·벽·상하·인필 전부 바꿔 봄)</span>'
               + "".join(lg) + '<span>번호 = 위 표의 행</span><span>두 축 모두 로그 눈금</span></div>')
     msg = ""
-    if msg_ok and all(msg_ok):
-        msg = ('<p class="key">👉 <b>같은 하중이면 "두껍게 + 속은 비우기"가 가장 가볍습니다.</b> 모든 목표에서 가장 가벼운 조합은 꽉 채움보다 두껍고, '
-               '인필은 낮고, 그래도 더 가볍습니다 (추정 — 보 공식).</p>')
-    elif msg_ok:
-        msg = (f'<p class="key">👉 목표 {sum(msg_ok)}/{len(msg_ok)}개에서 "두껍게 + 속은 비우기"(꽉 채움보다 두껍고 인필 ≤ 30 %)가 가장 가볍습니다 (추정).</p>')
-    note = ('<p class="tiny">조합 고르기와 그래프 = <b>보수값</b>(공식 계수 r 범위 아래 끝 × 실측 휨강도 55.6 MPa). 범위 위 끝 = r 위 끝 × 70 MPa 가정. '
+    if msg_ok:
+        npos = len(msg_ok)
+        rest = ""
+        if not all(msg_ok) and same_t and all(same_t):
+            rest = " 나머지는 꽉 채움과 같은 두께에 속만 비운 것이 가장 가볍습니다."
+        allw = "가능한 목표 " if n_no else ""
+        head = (f'{allw}{npos}개 모두에서 가장 가벼운 조합은 꽉 채움보다 두껍고, 인필은 낮고(≤ 30 %), 그래도 더 가볍습니다' if all(msg_ok)
+                else f'목표 {sum(msg_ok)}/{npos}개에서 "두껍게 + 속은 비우기"(꽉 채움보다 두껍고 인필 ≤ 30 %)가 가장 가볍습니다 (추정).{rest}')
+        always = " 표의 모든 조합이 같은 목표의 꽉 채움보다 가볍습니다 (추정)." if all(lighter) else ""
+        msg = (f'<p class="key">👉 <b>같은 하중이면 "두껍게 + 속은 비우기"가 가볍습니다.</b> {head}{"" if head.endswith(".") else " (추정 — 보 공식)."}{always}<br>'
+               '⚠ 단, 20 kg 이상이거나 두께가 받침 간격의 1/10을 넘는 행은 실제로 전단·누름점 꺼짐이 먼저 올 수 있어, '
+               '<b>벽 3–4겹·인필 25–30 %</b>로 올리기를 권합니다 (추정, 미검증).</p>')
+    note = (f'<p class="tiny">조합 고르기와 그래프 = <b>보수값</b> — <b>공식 계수 r 하한 {MP["r_range"][0]:.2f}</b> × 실측 휨강도 {SIG_LO["flat"]:g} MPa. 범위 위 끝 = r 상한 {MP["r_range"][1]:.2f} × {SIG_F:g} MPa 가정. '
             '탐색: 두께 2–20 mm (0.5 단위) · 벽 ≥ 2 · 상하 ≥ 3층 · 인필 15–100 % (10 % 제외). 무게 = 받침 사이 100 mm 길이, 밀도 1.24 g/cm³. '
-            '모두 <b>추정</b> (보 공식 — 코어 전단·위판 좌굴·누름점 꺼짐 무시, 실제는 더 낮을 수 있음).<br>'
+            '모두 <b>추정</b> (보 공식 — 코어 전단·위판 좌굴·누름점 꺼짐 무시, 실제는 더 낮을 수 있음). '
+            '<b>무게 절감은 낙관적 상한</b>, 현실은 약 10–40 % 절감일 수 있음 (추정). ⚠ = 20 kg 이상 또는 두께 &gt; 받침 간격의 1/10.<br>'
             '두께 2배 → 약 4배, 폭 2배 → 2배, 받침 간격 2배 → 절반. 금은 <b>아랫면</b>(늘어나는 쪽)부터. '
             '<b>쳤을 때</b>(망치·떨어뜨림)는 천천히 누를 때보다 더 약할 수 있습니다 (추정).</p>')
     svgfig = ('<svg viewBox="0 0 320 62" style="width:100%;max-width:360px;display:block;margin:2px 0 6px" role="img" aria-label="양끝 받침, 가운데 누름, 간격 100 mm">'
@@ -248,7 +276,7 @@ def bend_block(MP, b, w, h, wfrac):
               '<line x1="160" y1="2" x2="160" y2="18" stroke="#e0782a" stroke-width="3"/><polygon points="160,23 153,13 167,13" fill="#e0782a"/>'
               '<text x="172" y="13" font-size="11" fill="#e0782a">가운데 누름</text>'
               '<text x="160" y="60" font-size="10" text-anchor="middle" fill="var(--muted)">← 받침 간격 100 mm →</text></svg>')
-    html = (f'<h3 class="ph">가운데를 누르면 — 폭 {b} mm, 양끝 받침 100 mm, <b>두께도 고름</b></h3>{svgfig}'
+    html = (f'<h3 class="ph">가운데를 누르면 — 폭 {b} mm, 양끝 받침 100 mm <small>(탭의 두께는 무시하고 <b>두께도 고름</b>)</small></h3>{svgfig}'
             f'{msg}<div class="wrap">{table}</div>'
             f'<div class="wrap">{"".join(o)}</div>{legend}{note}')
     return html, info
