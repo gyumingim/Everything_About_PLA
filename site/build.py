@@ -144,8 +144,7 @@ def cell(v, lo, hi, meas, sd=None, wt=""):
             f'<span class="sv">{f1(v)}</span>{wt}</td>')
 
 
-def main_table(b, t):
-    rows = ['<tr><th>벽 = 상하 층</th>' + "".join(f'<th class="num">{i}%</th>' for i in INF) + "</tr>"]
+def grid(b, t):
     E = {(n, i): list(est(n, n, i, b, t)[:4]) for n in WALLS for i in INF}
     # 인필·벽을 늘려서 약해질 수는 없다 → 앞 칸(인필 낮은 칸, 벽 적은 칸)보다 작으면 그 값으로 올림.
     # (시험편 기준 보정 배율을 다른 굵기에 쓰면 작은 역전이 생김 — 2026-12-10 6×3·80×40 에서 확인)
@@ -156,6 +155,12 @@ def main_table(b, t):
         for i in INF:
             for a, c in zip(WALLS, WALLS[1:]):
                 E[(c, i)][q] = max(E[(c, i)][q], E[(a, i)][q])
+    return E
+
+
+def main_table(b, t):
+    rows = ['<tr><th>벽 = 상하 층</th>' + "".join(f'<th class="num">{i}%</th>' for i in INF) + "</tr>"]
+    E = grid(b, t)
     for n in WALLS:
         r = f"<tr><th>{n}겹 / {n}층</th>"
         for i in INF:
@@ -207,7 +212,124 @@ def section_row(b, t):
                     f'<b>{f1(v)} MPa</b> · 무게 {wfrac(n, n, 15, b, t) * 100:.0f} %</figcaption></figure>')
     return (f'<div class="secs">{"".join(figs)}</div>'
             '<div class="seclg"><span><i style="background:#1f7a4a"></i>벽</span><span><i style="background:#4a7fc1"></i>상하 솔리드 층</span>'
-            '<span><i style="background:#c9a86a"></i>인필</span><span>· <b>실제 크기</b> (위 "화면 크기 맞추기" 기준, 선폭 0.4 · 레이어 0.2 mm)</span></div>')
+            '<span><i style="background:#c9a86a"></i>인필</span><span>· <b>실제 크기</b> (아래 "화면 크기 맞추기" 기준, 선폭 0.4 · 레이어 0.2 mm)</span></div>')
+
+
+def points(b, t):
+    E = grid(b, t)
+    P = [dict(n=n, i=i, v=E[(n, i)][0], lo=E[(n, i)][1], hi=E[(n, i)][2], m=E[(n, i)][3],
+              w=wfrac(n, n, i, b, t) * 100) for n in WALLS for i in INF]
+    front, best = [], -1
+    for p in sorted(P, key=lambda p: (p["w"], -p["v"])):    # 같은 무게면 강한 것 먼저
+        if p["v"] > best + 0.05:
+            front.append(p)
+            best = p["v"]
+    for p in P:
+        p["front"] = p in front
+    return P, front, E
+
+
+REC_T = [(0.3, "아주 가볍게"), (0.5, "가볍게"), (0.7, "보통"), (0.85, "튼튼"), (1.0, "최대 (꽉 채움급)")]
+
+
+def recommend(b, t):
+    """효율선에서 목표 강도(꽉 찬 것 대비)에 닿는 가장 가벼운 설정."""
+    P, front, E = points(b, t)
+    vmax = max(p["v"] for p in P)
+    base = next(p for p in P if p["n"] == 2 and p["i"] == 15)
+    picks, seen = [], set()
+    for frac, name in REC_T:
+        p = next((q for q in front if q["v"] >= frac * vmax - 0.05), front[-1])
+        if (p["n"], p["i"]) in seen:
+            continue
+        seen.add((p["n"], p["i"]))
+        picks.append((name, frac, p))
+    return picks, base, P, front, vmax
+
+
+def kg(v, b, t):
+    return v * b * t / 9.81
+
+
+def rec_table(b, t):
+    picks, base, P, front, vmax = recommend(b, t)
+    rows = ['<tr><th></th><th>목표</th><th>설정</th><th class="num">강도</th><th class="num">당기면 약</th><th>PLA 무게</th><th></th></tr>']
+    def row(tag, name, p, cls=""):
+        tagc = "실측" if p["m"] else f"추정 {f1(p['lo'])}–{f1(p['hi'])}"
+        return (f'<tr class="{cls}"><td class="rn">{tag}</td><td><b>{name}</b></td>'
+                f'<td>벽 <b>{p["n"]}</b> · 상하 <b>{p["n"]}</b>층 · 인필 <b>{p["i"]} %</b></td>'
+                f'<td class="num"><b>{f1(p["v"])}</b> MPa<small>기본의 {p["v"] / base["v"]:.1f}배</small></td>'
+                f'<td class="num">{kg(p["v"], b, t):,.0f} kg<small>{b}×{t} mm 단면</small></td>'
+                f'<td class="wcol"><span class="wbig"><i style="width:{p["w"]:.0f}%"></i></span><small>{p["w"]:.0f} %</small></td>'
+                f'<td><small class="{"tagm" if p["m"] else "tage"}">{tagc}</small></td></tr>')
+    rows.append(row("기준", "Bambu 기본쯤", base, "basel"))
+    for k, (name, frac, p) in enumerate(picks, 1):
+        rows.append(row(chr(0x2460 + k - 1), name, p))
+    return "<table class=\"rec\">" + NL.join(rows) + "</table>", picks
+
+
+def wall_color(n):
+    a, c = (183, 223, 197), (11, 77, 42)
+    f = (n - 1) / 9
+    return "#%02x%02x%02x" % tuple(round(x + (y - x) * f) for x, y in zip(a, c))
+
+
+def scatter(b, t):
+    picks, base, P, front, vmax = recommend(b, t)
+    W, H, ml, mr, mt, mb = 660, 320, 48, 58, 14, 40
+    pw, ph = W - ml - mr, H - mt - mb
+    x0 = max(0, (min(p["w"] for p in P) // 10) * 10 - 5)
+    ymax = 55
+    X = lambda w: ml + (w - x0) / (100 - x0) * pw
+    Y = lambda v: mt + ph - v / ymax * ph
+    o = [f'<svg class="sc" viewBox="0 0 {W} {H}" role="img" aria-label="강도-무게 그래프 {b}×{t} mm">']
+    for v in range(0, ymax + 1, 10):
+        o.append(f'<line x1="{ml}" x2="{W - mr}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" class="gl"/><text x="{ml - 6}" y="{Y(v) + 4:.1f}" class="tk" text-anchor="end">{v}</text>')
+    for w in range(int(x0 // 10 * 10 + 10), 101, 10):
+        o.append(f'<line y1="{mt}" y2="{mt + ph}" x1="{X(w):.1f}" x2="{X(w):.1f}" class="gl"/><text x="{X(w):.1f}" y="{H - mb + 16}" class="tk" text-anchor="middle">{w}%</text>')
+    o.append(f'<text x="{ml + pw / 2}" y="{H - 4}" class="al" text-anchor="middle">PLA 무게 (꽉 찬 것 = 100 %) →</text>')
+    o.append(f'<text x="12" y="{mt + ph / 2}" class="al" text-anchor="middle" transform="rotate(-90 12 {mt + ph / 2})">강도 MPa →</text>')
+    o.append(f'<line x1="{ml}" x2="{W - mr}" y1="{Y(base["v"]):.1f}" y2="{Y(base["v"]):.1f}" class="bl"/>'
+             f'<text x="{W - mr + 4}" y="{Y(base["v"]) + 4:.1f}" class="tk">기본</text>')
+    used = []
+    for n in WALLS:
+        S = [p for p in P if p["n"] == n]
+        o.append(f'<polyline fill="none" stroke="{wall_color(n)}" stroke-width="1.5" points="'
+                 + " ".join(f'{X(p["w"]):.1f},{Y(p["v"]):.1f}' for p in S) + '"/>')
+        p0 = S[0]
+        ly = Y(p0["v"]) + 4
+        if all(abs(ly - u) > 11 for u in used) and X(p0["w"]) > ml + 20:
+            used.append(ly)
+            o.append(f'<text x="{X(p0["w"]) - 5:.1f}" y="{ly:.1f}" class="wl" text-anchor="end" fill="{wall_color(max(n, 4))}">벽{n}</text>')
+    o.append('<polyline class="fr" points="' + " ".join(f'{X(p["w"]):.1f},{Y(p["v"]):.1f}' for p in front) + '"/>')
+    for p in P:
+        tip = f'<title>벽 {p["n"]} · 상하 {p["n"]} · 인필 {p["i"]} % → {f1(p["v"])} MPa, 무게 {p["w"]:.0f} %{" (실측)" if p["m"] else ""}</title>'
+        if p["front"]:
+            o.append(f'<line x1="{X(p["w"]):.1f}" x2="{X(p["w"]):.1f}" y1="{Y(p["lo"]):.1f}" y2="{Y(p["hi"]):.1f}" class="eb"/>')
+            o.append(f'<circle cx="{X(p["w"]):.1f}" cy="{Y(p["v"]):.1f}" r="4" class="fp">{tip}</circle>')
+        else:
+            o.append(f'<circle cx="{X(p["w"]):.1f}" cy="{Y(p["v"]):.1f}" r="2.6" fill="{wall_color(p["n"])}" opacity=".55">{tip}</circle>')
+        if p["m"]:
+            o.append(f'<circle cx="{X(p["w"]):.1f}" cy="{Y(p["v"]):.1f}" r="6" class="mp">{tip}</circle>')
+    for k, (name, frac, p) in enumerate(picks, 1):
+        o.append(f'<circle cx="{X(p["w"]):.1f}" cy="{Y(p["v"]) - 13:.1f}" r="7.5" class="rb"/>'
+                 f'<text x="{X(p["w"]):.1f}" y="{Y(p["v"]) - 9.2:.1f}" class="rt" text-anchor="middle">{k}</text>')
+    o.append("</svg>")
+    return "".join(o)
+
+
+def panel(b, t):
+    rt, _ = rec_table(b, t)
+    return (f'<h3 class="ph">추천 설정 — 목표 강도에 닿는 <b>가장 가벼운</b> 설정</h3><div class="wrap">{rt}</div>'
+            f'<p class="tiny">"당기면 약 kg" = 그 단면을 출력 방향(눕혀)으로 곧게 당길 때 끊어지는 무게, 대략. 휘거나 층 방향(세워 출력)으로 당기면 훨씬 약합니다(세우면 약 24 %).<br>'
+            f'추천이 대부분 "인필은 낮게, 벽·상하 층을 늘리기"인 것은 공식 결과(추정)입니다. 인필 지수 m이 불확실해서(4절) 인필 쪽 효율은 실제와 다를 수 있습니다.</p>'
+            f'<h3 class="ph">강도와 무게 — 모든 설정</h3>'
+            f'<div class="wrap">{scatter(b, t)}</div>'
+            f'<div class="seclg"><span><i style="background:#e0782a"></i>효율선: 이 무게로 낼 수 있는 최대 강도 (선 아래 점 = 같은 무게로 더 강한 설정이 있음)</span>'
+            f'<span>번호 = 위 추천 표</span><span>검은 고리 = 실측</span><span>선 = 같은 벽 수, 왼쪽→오른쪽 인필 10→100 %</span><span>세로 막대 = 추정 범위</span></div>'
+            f'<h3 class="ph">단면 실제 크기</h3>{section_row(b, t)}'
+            f'<details class="full"><summary>전체 표 보기 (벽 1–10 × 인필 10–100 %, 110칸)</summary>'
+            f'<div class="wrap"><table class="heat">{NL}{main_table(b, t)}{NL}</table></div></details>')
 
 
 T_MAIN = main_table(*SPEC)
@@ -217,7 +339,7 @@ _tabs, _panels = [], []
 for j, (b, t, lab) in enumerate(MAIN_SIZES):
     chk = " checked" if (b, t) == SPEC else ""
     _tabs.append(f'<input type="radio" name="sz" id="sz{j}"{chk}><label for="sz{j}">{b}×{t} mm<small>{lab}</small></label>')
-    _panels.append(f'<div class="szp" id="szp{j}">{section_row(b, t)}<div class="wrap"><table class="heat">{NL}{main_table(b, t)}{NL}</table></div></div>')
+    _panels.append(f'<div class="szp" id="szp{j}">{panel(b, t)}</div>')
 T_MAIN_TABS = ('<div class="sztabs">' + "".join(_tabs) + "".join(_panels) + "</div>"
                + "<style>" + "".join(f"#sz{j}:checked~#szp{j}{{display:block}}" for j in range(len(MAIN_SIZES))) + "</style>")
 

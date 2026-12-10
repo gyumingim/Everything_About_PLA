@@ -76,6 +76,26 @@
   .ruler { width: calc(var(--mm) * 100); height: 14px; margin-top: 4px; border-bottom: 1px solid var(--ink);
     background: repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px calc(var(--mm) * 10)); }
   .secs { overflow-x: auto; }
+  h3.ph { font-size: 15px; margin: 16px 0 6px; }
+  table.rec td, table.rec th { padding: 7px 10px; vertical-align: middle; }
+  table.rec td small { display: block; font-size: 11px; color: var(--muted); }
+  table.rec tr.basel td { background: var(--bg); color: var(--muted); }
+  td.rn { font-size: 17px; color: #e0782a; font-weight: 700; text-align: center; width: 44px; white-space: nowrap; }
+  tr.basel td.rn { font-size: 12px; color: var(--muted); }
+  td.wcol { min-width: 150px; }
+  .wbig { display: block; height: 12px; background: #0000001a; border-radius: 3px; overflow: hidden; }
+  .wbig i { display: block; height: 100%; background: #9a6b2f; }
+  .tagm { color: var(--ink); font-weight: 700; } .tage { color: var(--muted); }
+  .tiny { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+  svg.sc { width: 100%; max-width: 660px; height: auto; display: block; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  svg.sc .gl { stroke: var(--line); } svg.sc .tk { font-size: 11px; fill: var(--muted); } svg.sc .al { font-size: 12px; fill: var(--muted); }
+  svg.sc .bl { stroke: var(--muted); stroke-dasharray: 4 3; } svg.sc .wl { font-size: 10.5px; font-weight: 600; }
+  svg.sc .fr { fill: none; stroke: #e0782a; stroke-width: 3; stroke-linejoin: round; opacity: .9; }
+  svg.sc .fp { fill: #e0782a; stroke: var(--card); stroke-width: 1; } svg.sc .eb { stroke: #e0782a; stroke-width: 1; opacity: .5; }
+  svg.sc .mp { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+  svg.sc .rb { fill: #e0782a; } svg.sc .rt { font-size: 10.5px; font-weight: 700; fill: #fff; }
+  details.full { margin-top: 14px; } details.full summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  @media (prefers-color-scheme: dark) { .wbig { background: #ffffff22; } .wbig i { background: #d9a85a; } }
 </style>
 </head>
 <body>
@@ -98,6 +118,8 @@
   <p class="sub">실측 기준은 PMC12251818 시험편(단면 10×4 mm, 허니콤 인필, 레이어 0.2 mm)입니다. 이 논문처럼 <b>상하 솔리드 층 수 = 벽 수</b>로 둔 값입니다. 다른 굵기는 같은 공식으로 계산한 추정입니다.</p>
   <div class="legend"><span><b style="outline:2px solid var(--ink);outline-offset:-2px"></b>실측 (논문 값 그대로)</span><span>회색 숫자 = 공식 추정 (마우스를 올리면 범위)</span><span><span class="wb" style="width:40px;display:inline-block;vertical-align:middle"><i style="width:43%"></i></span> 갈색 막대 = PLA 무게 (꽉 찬 것 = 100 %)</span></div>
   <p style="margin:8px 0 6px"><b>부품 굵기를 고르세요</b> — 힘을 받아 끊어지는 부분의 단면 <b>폭 × 두께</b>입니다. 벽 두께(1겹 0.4 mm)는 부품 크기와 관계없이 같아서, 굵은 부품일수록 벽이 차지하는 몫이 작아지고 벽을 더 늘려도 계속 강해집니다.</p>
+
+{{T_MAIN_TABS}}
 <details class="cal" id="cal"><summary>📏 화면 크기 맞추기 — 그림을 <b>실제 크기</b>로 보려면 한 번만 <span id="calst"></span></summary>
   <p style="margin:6px 0">브라우저는 모니터의 실제 크기를 모릅니다. 둘 중 하나로 맞추면 이 컴퓨터에 저장됩니다.</p>
   <p style="margin:6px 0"><b>① 모니터 대각선</b> <input id="diag" type="number" min="5" max="100" step="0.1" placeholder="예: 27" style="width:70px"> 인치
@@ -108,7 +130,6 @@
   <p style="margin:4px 0 0;color:var(--muted);font-size:13px">지금: 1 mm = <span id="mmv"></span> px · 아래 자 눈금 1칸 = 10 mm</p>
   <div class="ruler"></div>
 </details>
-{{T_MAIN_TABS}}
 <script>
 (function(){
   var r=document.documentElement, K='pla_mm_px';
