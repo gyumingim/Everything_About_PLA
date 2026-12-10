@@ -130,16 +130,18 @@ SOLID_G100 = SPEC[0] * SPEC[1] * 100 / 1000 * RHO_PLA   # 시험편 단면 길�
 
 
 def wlabel(n, k, i, b=SPEC[0], t=SPEC[1]):
-    return f'<small class="wt">무게 {wfrac(n, k, i, b, t) * 100:.0f} %</small>'
+    p = wfrac(n, k, i, b, t) * 100
+    return (f'<span class="wb" title="무게 {p:.0f} % (꽉 찬 것 대비)"><i style="width:{p:.0f}%"></i></span>'
+            f'<small class="wt">{p:.0f}%</small>')
 
 
 def cell(v, lo, hi, meas, sd=None, wt=""):
     t = (v - vmin) / (vmax - vmin)
     bg = f"color-mix(in srgb, var(--accent) {round(6 + 55 * max(0, min(1, t)))}%, var(--card))"
     if meas:
-        return f'<td class="num m" style="background:{bg}" title="실측 ± {sd}">{f1(v)}{wt}</td>'
-    return (f'<td class="num e" style="background:{bg}">{f1(v)}'
-            f'<small>{f1(lo)}–{f1(hi)}</small>{wt}</td>')
+        return f'<td class="num m" style="background:{bg}" title="실측 ± {sd} MPa"><span class="sv">{f1(v)}</span>{wt}</td>'
+    return (f'<td class="num e" style="background:{bg}" title="추정 범위 {f1(lo)}–{f1(hi)} MPa">'
+            f'<span class="sv">{f1(v)}</span>{wt}</td>')
 
 
 def main_table(b, t):
@@ -164,6 +166,53 @@ def main_table(b, t):
 
 
 NL = chr(10)
+
+
+def section_svg(b, t, n, k, rho=0.15, W=230, w=W_LINE, h=H_LAYER):
+    """단면을 실제 비율로 그림. 벽 = 진녹색, 상하 층 = 파랑, 인필 = 격자(밀도만큼)."""
+    sc = W / b
+    H = t * sc
+    ww = min(n * w, b / 2) * sc
+    ib = max(W - 2 * ww, 0)
+    sk = min(k * h, t / 2) * sc
+    core_h = max(H - 2 * sk, 0)
+    out = [f'<svg viewBox="-1 -1 {W + 2:.1f} {H + 2:.1f}" width="{W + 2:.0f}" height="{H + 2:.0f}" role="img" '
+           f'aria-label="단면 {b}×{t} mm, 벽 {n}겹, 상하 {k}층">']
+    if core_h > 0 and ib > 0:
+        # 인필: 밀도만큼 줄 간격 — 선 굵기 w, 간격 = w/ρ (±45° 격자처럼)
+        gap = max(w / rho * sc, 3)
+        sw = max(w * sc, 0.6)
+        pid = f"inf{b}x{t}n{n}"
+        out.append(f'<defs><pattern id="{pid}" width="{gap:.2f}" height="{gap:.2f}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+                   f'<rect width="{gap:.2f}" height="{gap:.2f}" fill="var(--card)"/>'
+                   f'<rect width="{sw:.2f}" height="{gap:.2f}" fill="#c9a86a"/><rect width="{gap:.2f}" height="{sw:.2f}" fill="#c9a86a"/></pattern></defs>')
+        out.append(f'<rect x="{ww:.2f}" y="{sk:.2f}" width="{ib:.2f}" height="{core_h:.2f}" fill="url(#{pid})"/>')
+    if sk > 0 and ib > 0:
+        out.append(f'<rect x="{ww:.2f}" y="0" width="{ib:.2f}" height="{sk:.2f}" fill="#4a7fc1"/>')
+        out.append(f'<rect x="{ww:.2f}" y="{H - sk:.2f}" width="{ib:.2f}" height="{sk:.2f}" fill="#4a7fc1"/>')
+    if ww > 0:
+        out.append(f'<rect x="0" y="0" width="{ww:.2f}" height="{H:.2f}" fill="#1f7a4a"/>')
+        out.append(f'<rect x="{W - ww:.2f}" y="0" width="{ww:.2f}" height="{H:.2f}" fill="#1f7a4a"/>')
+        if w * sc >= 3:   # 벽 한 겹씩 구분선
+            for q in range(1, n):
+                for x in (q * w * sc, W - q * w * sc):
+                    if 0 < x < W and q * w < b / 2:
+                        out.append(f'<line x1="{x:.2f}" y1="0" x2="{x:.2f}" y2="{H:.2f}" stroke="#ffffff55" stroke-width=".7"/>')
+    out.append(f'<rect x="0" y="0" width="{W:.2f}" height="{H:.2f}" fill="none" stroke="var(--ink)" stroke-width="1"/></svg>')
+    return "".join(out)
+
+
+def section_row(b, t):
+    figs = []
+    for n in (2, 5, 10):
+        v = est(n, n, 15, b, t)[0]
+        figs.append(f'<figure class="sec">{section_svg(b, t, n, n)}<figcaption>벽 {n}겹 · 상하 {n}층 · 인필 15 %<br>'
+                    f'<b>{f1(v)} MPa</b> · 무게 {wfrac(n, n, 15, b, t) * 100:.0f} %</figcaption></figure>')
+    return (f'<div class="secs">{"".join(figs)}</div>'
+            '<div class="seclg"><span><i style="background:#1f7a4a"></i>벽</span><span><i style="background:#4a7fc1"></i>상하 솔리드 층</span>'
+            '<span><i style="background:#c9a86a"></i>인필</span><span>· 실제 비율로 그림 (선폭 0.4 · 레이어 0.2 mm)</span></div>')
+
+
 T_MAIN = main_table(*SPEC)
 # 부품 단면 크기(폭×두께)별 탭 — JS 없이 CSS 라디오로 전환
 MAIN_SIZES = [(6, 3, "얇은 고리·브래킷"), (10, 4, "논문 시험편"), (20, 10, "보통 부품"), (40, 20, "두꺼운 부품"), (80, 40, "큰 블록")]
@@ -171,7 +220,7 @@ _tabs, _panels = [], []
 for j, (b, t, lab) in enumerate(MAIN_SIZES):
     chk = " checked" if (b, t) == SPEC else ""
     _tabs.append(f'<input type="radio" name="sz" id="sz{j}"{chk}><label for="sz{j}">{b}×{t} mm<small>{lab}</small></label>')
-    _panels.append(f'<div class="szp" id="szp{j}"><div class="wrap"><table class="heat">{NL}{main_table(b, t)}{NL}</table></div></div>')
+    _panels.append(f'<div class="szp" id="szp{j}">{section_row(b, t)}<div class="wrap"><table class="heat">{NL}{main_table(b, t)}{NL}</table></div></div>')
 T_MAIN_TABS = ('<div class="sztabs">' + "".join(_tabs) + "".join(_panels) + "</div>"
                + "<style>" + "".join(f"#sz{j}:checked~#szp{j}{{display:block}}" for j in range(len(MAIN_SIZES))) + "</style>")
 
