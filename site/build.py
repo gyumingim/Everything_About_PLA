@@ -264,7 +264,7 @@ def rec_table(b, t):
                 f'<td><small class="{"tagm" if p["m"] else "tage"}">{tagc}</small></td></tr>')
     rows.append(row("기준", "Bambu 기본쯤", base, "basel"))
     for k, (name, frac, p) in enumerate(picks, 1):
-        rows.append(row(chr(0x2460 + k - 1), name, p))
+        rows.append(row("", name, p))
     return "<table class=\"rec\">" + NL.join(rows) + "</table>", picks
 
 
@@ -274,63 +274,18 @@ def wall_color(n):
     return "#%02x%02x%02x" % tuple(round(x + (y - x) * f) for x, y in zip(a, c))
 
 
-def scatter(b, t):
-    picks, base, P, front, vmax = recommend(b, t)
-    W, H, ml, mr, mt, mb = 660, 320, 48, 58, 14, 40
-    pw, ph = W - ml - mr, H - mt - mb
-    x0 = max(0, (min(p["w"] for p in P) // 10) * 10 - 5)
-    ymax = 55
-    X = lambda w: ml + (w - x0) / (100 - x0) * pw
-    Y = lambda v: mt + ph - v / ymax * ph
-    o = [f'<svg class="sc" viewBox="0 0 {W} {H}" role="img" aria-label="강도-무게 그래프 {b}×{t} mm">']
-    for v in range(0, ymax + 1, 10):
-        o.append(f'<line x1="{ml}" x2="{W - mr}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" class="gl"/><text x="{ml - 6}" y="{Y(v) + 4:.1f}" class="tk" text-anchor="end">{v}</text>')
-    for w in range(int(x0 // 10 * 10 + 10), 101, 10):
-        o.append(f'<line y1="{mt}" y2="{mt + ph}" x1="{X(w):.1f}" x2="{X(w):.1f}" class="gl"/><text x="{X(w):.1f}" y="{H - mb + 16}" class="tk" text-anchor="middle">{w}%</text>')
-    o.append(f'<text x="{ml + pw / 2}" y="{H - 4}" class="al" text-anchor="middle">PLA 무게 (꽉 찬 것 = 100 %) →</text>')
-    o.append(f'<text x="12" y="{mt + ph / 2}" class="al" text-anchor="middle" transform="rotate(-90 12 {mt + ph / 2})">강도 MPa →</text>')
-    o.append(f'<line x1="{ml}" x2="{W - mr}" y1="{Y(base["v"]):.1f}" y2="{Y(base["v"]):.1f}" class="bl"/>'
-             f'<text x="{W - mr + 4}" y="{Y(base["v"]) + 4:.1f}" class="tk">기본</text>')
-    used = []
-    for n in WALLS:
-        S = [p for p in P if p["n"] == n]
-        o.append(f'<polyline fill="none" stroke="{wall_color(n)}" stroke-width="1.5" points="'
-                 + " ".join(f'{X(p["w"]):.1f},{Y(p["v"]):.1f}' for p in S) + '"/>')
-        p0 = S[0]
-        ly = Y(p0["v"]) + 4
-        if all(abs(ly - u) > 11 for u in used) and X(p0["w"]) > ml + 20:
-            used.append(ly)
-            o.append(f'<text x="{X(p0["w"]) - 5:.1f}" y="{ly:.1f}" class="wl" text-anchor="end" fill="{wall_color(max(n, 4))}">벽{n}</text>')
-    o.append('<polyline class="fr" points="' + " ".join(f'{X(p["w"]):.1f},{Y(p["v"]):.1f}' for p in front) + '"/>')
-    for p in P:
-        tip = f'<title>벽 {p["n"]} · 상하 {p["n"]} · 인필 {p["i"]} % → {f1(p["v"])} MPa, 무게 {p["w"]:.0f} %{" (실측)" if p["m"] else ""}</title>'
-        if p["front"]:
-            o.append(f'<line x1="{X(p["w"]):.1f}" x2="{X(p["w"]):.1f}" y1="{Y(p["lo"]):.1f}" y2="{Y(p["hi"]):.1f}" class="eb"/>')
-            o.append(f'<circle cx="{X(p["w"]):.1f}" cy="{Y(p["v"]):.1f}" r="4" class="fp">{tip}</circle>')
-        else:
-            o.append(f'<circle cx="{X(p["w"]):.1f}" cy="{Y(p["v"]):.1f}" r="2.6" fill="{wall_color(p["n"])}" opacity=".55">{tip}</circle>')
-        if p["m"]:
-            o.append(f'<circle cx="{X(p["w"]):.1f}" cy="{Y(p["v"]):.1f}" r="6" class="mp">{tip}</circle>')
-    for k, (name, frac, p) in enumerate(picks, 1):
-        o.append(f'<circle cx="{X(p["w"]):.1f}" cy="{Y(p["v"]) - 13:.1f}" r="7.5" class="rb"/>'
-                 f'<text x="{X(p["w"]):.1f}" y="{Y(p["v"]) - 9.2:.1f}" class="rt" text-anchor="middle">{k}</text>')
-    o.append("</svg>")
-    return "".join(o)
-
-
 def panel(b, t):
     rt, _ = rec_table(b, t)
     return (f'<h3 class="ph">추천 설정 — 목표 강도에 닿는 <b>가장 가벼운</b> 설정</h3><div class="wrap">{rt}</div>'
             f'<p class="tiny">"당기면 약 kg" = 그 단면을 출력 방향(눕혀)으로 곧게 당길 때 끊어지는 무게, 대략. 휘거나 층 방향(세워 출력)으로 당기면 훨씬 약합니다(세우면 약 24 %).<br>'
             f'추천이 대부분 "인필은 낮게, 벽·상하 층을 늘리기"인 것은 공식 결과(추정)입니다. 인필 지수 m이 불확실해서(4절) 인필 쪽 효율은 실제와 다를 수 있습니다.</p>'
-            f'<h3 class="ph">강도와 무게 — 모든 설정</h3>'
-            f'<div class="wrap">{scatter(b, t)}</div>'
-            f'<div class="seclg"><span><i style="background:#e0782a"></i>효율선: 이 무게로 낼 수 있는 최대 강도 (선 아래 점 = 같은 무게로 더 강한 설정이 있음)</span>'
-            f'<span>번호 = 위 추천 표</span><span>검은 고리 = 실측</span><span>선 = 같은 벽 수, 왼쪽→오른쪽 인필 10→100 %</span><span>세로 막대 = 추정 범위</span></div>'
+            f'{force.bend_block(MP, b, W_LINE, H_LAYER, wfrac)[0]}'
             f'<h3 class="ph">단면 실제 크기</h3>{section_row(b, t)}'
             f'<details class="full"><summary>전체 표 보기 (벽 1–10 × 인필 10–100 %, 110칸)</summary>'
             f'<div class="wrap"><table class="heat">{NL}{main_table(b, t)}{NL}</table></div></details>')
 
+
+import force  # noqa: E402
 
 T_MAIN = main_table(*SPEC)
 # 부품 단면 크기(폭×두께)별 탭 — JS 없이 CSS 라디오로 전환
@@ -450,7 +405,6 @@ SW = X["sherrill2026"]["wall_study_text_values"]
 T_SHW = tbl(["인필 (gyroid)", "상하 층", "벽", "인장강도 (MPa)"],
             [[f"{r['infill']} %", f"{r['tb_layers']}층", f"{r['walls']}겹", f"{r['uts']}"] for r in SW])
 
-import force  # noqa: E402
 T_FORCE_TABS, T_CHAMFER, FORCE_INFO = force.build(MP, wfrac, recommend, kg, *SPEC, W_LINE, H_LAYER)
 
 mid = SETS["mid"]

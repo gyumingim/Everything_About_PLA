@@ -93,6 +93,8 @@
   svg.sc .fr { fill: none; stroke: #e0782a; stroke-width: 3; stroke-linejoin: round; opacity: .9; }
   svg.sc .fp { fill: #e0782a; stroke: var(--card); stroke-width: 1; } svg.sc .eb { stroke: #e0782a; stroke-width: 1; opacity: .5; }
   svg.sc .mp { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+  .rn2 { display:inline-block; width:18px; height:18px; border-radius:50%; background:#e0782a; color:#fff; font-size:11px; font-weight:700; text-align:center; line-height:18px; margin-right:4px; }
+  p.key { background: var(--accent-soft); border-radius: 10px; padding: 8px 12px; font-size: 14px; margin: 6px 0 10px; }
   svg.sc .rb { fill: #e0782a; } svg.sc .rt { font-size: 10.5px; font-weight: 700; fill: #fff; }
   details.full { margin-top: 14px; } details.full summary { cursor: pointer; color: var(--muted); font-size: 14px; }
   @media (prefers-color-scheme: dark) { .wbig { background: #ffffff22; } .wbig i { background: #d9a85a; } }
@@ -117,7 +119,7 @@
     <li>출력 방향이 더 중요할 수 있습니다. 세워 출력하면 눕힌 것의 약 <b>24 %</b> 강도입니다 (실측).</li>
   </ul>
 
-  <h2>1. 벽 × 인필 강도표</h2>
+  <h2 id="s1">1. 벽 × 인필 강도표</h2>
   <p class="sub">실측 기준은 PMC12251818 시험편(단면 10×4 mm, 허니콤 인필, 레이어 0.2 mm)입니다. 이 논문처럼 <b>상하 솔리드 층 수 = 벽 수</b>로 둔 값입니다. 다른 굵기는 같은 공식으로 계산한 추정입니다.</p>
   <div class="legend"><span><b style="outline:2px solid var(--ink);outline-offset:-2px"></b>실측 (논문 값 그대로)</span><span>회색 숫자 = 공식 추정 (마우스를 올리면 범위)</span><span><span class="wb" style="width:40px;display:inline-block;vertical-align:middle"><i style="width:43%"></i></span> 갈색 막대 = PLA 무게 (꽉 찬 것 = 100 %)</span></div>
   <p style="margin:8px 0 6px"><b>부품 굵기를 고르세요</b> — 힘을 받아 끊어지는 부분의 단면 <b>폭 × 두께</b>입니다. 벽 두께(1겹 0.4 mm)는 부품 크기와 관계없이 같아서, 굵은 부품일수록 벽이 차지하는 몫이 작아지고 벽을 더 늘려도 계속 강해집니다.</p>
@@ -154,7 +156,7 @@
 {{T_FORCE_TABS}}
   <h3 class="ph">챔퍼·필렛 — 얼마나 주나 (공통)</h3>
   <div class="wrap"><table class="rec">{{T_CHAMFER}}</table></div>
-  <p class="tiny">FDM 설계 경험칙과 응력집중 계수 도표에서 가져온 대략값입니다 (추정, 이 페이지에서 측정하지 않음). 휨 kg = 50 mm 간격으로 받치고 가운데를 누를 때, 꽉 찬 PLA 휨강도를 범위로 둔 값입니다(추정). 아래 끝 = 6절 실측 굽힘강도(Reverte 2020, 인필 100 %: 눕혀 55.6 MPa, 모로 휨은 모로 세워 출력한 값 42.5 MPa), 위 끝 = 70 MPa 가정. 휨 % 괄호는 공식 계수 r 범위({{RLO}}–{{RHI}})에서 다시 계산한 범위입니다.</p>
+  <p class="tiny">FDM 설계 경험칙과 응력집중 계수 도표에서 가져온 대략값입니다 (추정, 이 페이지에서 측정하지 않음). 휨 kg = 양끝을 100 mm 간격으로 받치고 가운데를 누를 때, 꽉 찬 PLA 휨강도를 범위로 둔 값입니다(추정). 아래 끝 = 6절 실측 굽힘강도(Reverte 2020, 인필 100 %: 눕혀 55.6 MPa, 모로 휨은 모로 세워 출력한 값 42.5 MPa), 위 끝 = 70 MPa 가정. 휨 % 괄호는 공식 계수 r 범위({{RLO}}–{{RHI}})에서 다시 계산한 범위입니다.</p>
 
   <h2>2. 벽과 상하 층을 따로 바꾸면</h2>
   <p class="sub">슬라이서에서는 벽과 상하 층을 따로 정할 수 있어서 나눠서 계산했습니다. 같은 시험편 기준입니다.</p>
