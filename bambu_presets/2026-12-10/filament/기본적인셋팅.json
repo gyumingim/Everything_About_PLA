@@ -1,0 +1,19 @@
+{
+    "filament_extruder_variant": [
+        "Direct Drive Standard",
+        "Direct Drive High Flow"
+    ],
+    "filament_settings_id": [
+        "기본적인셋팅"
+    ],
+    "from": "User",
+    "inherits": "Bambu PLA Basic @BBL P1S 0.4 nozzle",
+    "name": "기본적인셋팅",
+    "textured_plate_temp": [
+        "70"
+    ],
+    "textured_plate_temp_initial_layer": [
+        "70"
+    ],
+    "version": "2.5.0.7"
+}

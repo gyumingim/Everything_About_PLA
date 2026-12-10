@@ -1,0 +1,45 @@
+{
+    "additional_cooling_fan_speed": [
+        "100"
+    ],
+    "close_fan_the_first_x_layers": [
+        "3"
+    ],
+    "filament_extruder_variant": [
+        "Direct Drive Standard",
+        "Direct Drive High Flow"
+    ],
+    "filament_flow_ratio": [
+        "nil",
+        "0.98"
+    ],
+    "filament_settings_id": [
+        "Bambu PLA Basic @BBL P1S 0.4 nozzle - 복사"
+    ],
+    "filament_z_hop": [
+        "0.4",
+        "0.4"
+    ],
+    "filament_z_hop_types": [
+        "Spiral Lift",
+        "Spiral Lift"
+    ],
+    "from": "User",
+    "inherits": "Bambu PLA Basic @BBL P1S 0.4 nozzle",
+    "name": "Bambu PLA Basic @BBL P1S 0.4 nozzle - 복사",
+    "nozzle_temperature": [
+        "215",
+        "nil"
+    ],
+    "nozzle_temperature_initial_layer": [
+        "215",
+        "nil"
+    ],
+    "textured_plate_temp": [
+        "60"
+    ],
+    "textured_plate_temp_initial_layer": [
+        "60"
+    ],
+    "version": "2.5.0.14"
+}

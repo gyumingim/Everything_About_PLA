@@ -1,0 +1,41 @@
+{
+    "enable_support": "1",
+    "from": "User",
+    "inherits": "0.20mm Standard @BBL X1C",
+    "initial_layer_infill_speed": [
+        "50",
+        "nil"
+    ],
+    "initial_layer_print_height": "0.18",
+    "initial_layer_speed": [
+        "25",
+        "nil"
+    ],
+    "inner_wall_speed": [
+        "200",
+        "nil"
+    ],
+    "interlocking_beam": "1",
+    "interlocking_beam_width": "2",
+    "ironing_type": "top",
+    "name": "기본적인셋팅ㅇㅇ",
+    "outer_wall_speed": [
+        "150",
+        "nil"
+    ],
+    "print_extruder_id": [
+        "1",
+        "1"
+    ],
+    "print_extruder_variant": [
+        "Direct Drive Standard",
+        "Direct Drive High Flow"
+    ],
+    "print_settings_id": "기본적인셋팅ㅇㅇ",
+    "skeleton_infill_density": "20%",
+    "skin_infill_density": "20%",
+    "sparse_infill_density": "20%",
+    "support_threshold_angle": "60",
+    "version": "2.5.0.7",
+    "wall_loops": "3"
+}
