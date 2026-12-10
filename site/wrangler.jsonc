@@ -1,0 +1,6 @@
+{
+  // PLA 출력 설정 페이지 — public/ 의 정적 파일만 올린다. 배포: cd site && npx -y wrangler@4 deploy
+  "name": "pla-print-settings",
+  "compatibility_date": "2026-11-10",
+  "assets": { "directory": "public" }
+}

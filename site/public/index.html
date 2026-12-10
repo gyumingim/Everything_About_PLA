@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PLA 출력 설정 — P1S</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #fff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e4e3de;
+    --accent: #0f8a4a; --accent-soft: #e6f4ec; --warn: #9a5b00; --warn-soft: #fdf3e2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151514; --card: #1e1e1c; --ink: #ecebe6; --muted: #9b9a93; --line: #33322e;
+      --accent: #4cc883; --accent-soft: #1c3226; --warn: #e0a64a; --warn-soft: #362a17; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  h2 { font-size: 19px; margin: 40px 0 12px; }
+  .hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .stat b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; color: var(--accent); }
+  .stat span { color: var(--muted); font-size: 14px; }
+  .note { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 14px; font-size: 14px; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; overflow: hidden; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 13px; color: var(--muted); font-weight: 600; background: var(--bg); }
+  tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.mine { color: var(--accent); font-weight: 600; }
+  td.def { color: var(--muted); }
+  code { font-size: 12px; color: var(--muted); }
+  .group td { background: var(--accent-soft); font-weight: 600; font-size: 14px; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+  .wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>PLA 출력 설정</h1>
+  <p class="sub">Bambu Lab P1S · 0.4 노즐 · Bambu PLA Basic · Textured PEI 판 · 2026-12-10 기준</p>
+
+  <div class="hero">
+    <div class="stat"><b>210–215 °C</b><span>노즐 온도 (적정)</span></div>
+    <div class="stat"><b>60 °C</b><span>베드 온도</span></div>
+    <div class="stat"><b>100 %</b><span>부품 냉각 팬 · 보조 팬</span></div>
+    <div class="stat"><b>첫 3층</b><span>팬 끔</span></div>
+  </div>
+  <p class="note">노즐 210–215 °C 는 실제 출력해 보고 괜찮았던 범위입니다. 210 °C 보다 낮은 온도는 시험하지 않았습니다.</p>
+
+  <h2>냉각 설정</h2>
+  <div class="wrap"><table>
+    <tr><th>항목</th><th class="num">값</th></tr>
+    <tr><td>특수 냉각: 첫 몇 개 레이어</td><td class="num">3층, 팬 0 %</td></tr>
+    <tr><td>최소 팬 속도 임계값</td><td class="num">팬 100 % · 레이어 시간 100 s</td></tr>
+    <tr><td>최대 팬 속도 임계값</td><td class="num">팬 100 % · 레이어 시간 4 s</td></tr>
+    <tr><td>팬 항상 켜두기</td><td class="num">켬</td></tr>
+    <tr><td>레이어 냉각을 위해 출력 속도 늦춤</td><td class="num">켬</td></tr>
+    <tr><td>외벽 속도를 늦추지 마세요</td><td class="num">끔</td></tr>
+    <tr><td>최소 출력 속도</td><td class="num">20 mm/s</td></tr>
+    <tr><td>오버행·브리지 강제 냉각</td><td class="num">켬</td></tr>
+    <tr><td>냉각 오버행 임계값</td><td class="num">50 %</td></tr>
+    <tr><td>참여 냉각을 위한 오버행 임계값</td><td class="num">100 %</td></tr>
+    <tr><td>오버행에서의 팬 속도</td><td class="num">100 %</td></tr>
+    <tr><td>팬 타임 시작 전</td><td class="num">0 s</td></tr>
+    <tr><td>보조 부품 냉각 팬</td><td class="num">100 %</td></tr>
+  </table></div>
+
+  <h2>Bambu 기본값과 다른 점</h2>
+  <p class="sub" style="margin-bottom:12px">P1S 가 쓰는 Direct Drive Standard 기준. 다른 값만 표시.</p>
+  <div class="wrap"><table>
+    <tr><th>항목</th><th class="num">기본값</th><th class="num">내 값</th></tr>
+    <tr class="group"><td colspan="3">필라멘트 — Bambu PLA Basic @BBL P1S 0.4 nozzle</td></tr>
+    <tr><td>노즐 온도 (첫 층 포함) <code>nozzle_temperature</code></td><td class="num def">220</td><td class="num mine">210</td></tr>
+    <tr><td>베드 온도, Textured 판 (첫 층 포함) <code>textured_plate_temp</code></td><td class="num def">55</td><td class="num mine">60</td></tr>
+    <tr><td>보조 냉각 팬 <code>additional_cooling_fan_speed</code></td><td class="num def">70</td><td class="num mine">100</td></tr>
+    <tr><td>팬 끄는 첫 층 수 <code>close_fan_the_first_x_layers</code></td><td class="num def">1</td><td class="num mine">3</td></tr>
+    <tr><td>Z-hop 높이·방식 <code>filament_z_hop</code></td><td class="num def">프린터 설정 따름</td><td class="num mine">0.4 · 나선</td></tr>
+
+    <tr class="group"><td colspan="3">공정 — 0.20mm Standard @BBL X1C → “외벽느림”</td></tr>
+    <tr><td>벽 수 <code>wall_loops</code></td><td class="num def">2</td><td class="num mine">5</td></tr>
+    <tr><td>벽 생성기 <code>wall_generator</code></td><td class="num def">classic</td><td class="num mine">arachne</td></tr>
+    <tr><td>정밀 외벽 <code>precise_outer_wall</code></td><td class="num def">끔</td><td class="num mine">켬</td></tr>
+    <tr><td>외벽 속도 (mm/s) <code>outer_wall_speed</code></td><td class="num def">200</td><td class="num mine">100</td></tr>
+    <tr><td>외벽 가속도 (mm/s²) <code>outer_wall_acceleration</code></td><td class="num def">5000</td><td class="num mine">2000</td></tr>
+    <tr><td>내벽 속도 (mm/s) <code>inner_wall_speed</code></td><td class="num def">300</td><td class="num mine">200</td></tr>
+    <tr><td>윗면 속도 (mm/s) <code>top_surface_speed</code></td><td class="num def">200</td><td class="num mine">120</td></tr>
+    <tr><td>첫 층 속도 (mm/s) <code>initial_layer_speed</code></td><td class="num def">50</td><td class="num mine">25</td></tr>
+    <tr><td>첫 층 채움 속도 (mm/s) <code>initial_layer_infill_speed</code></td><td class="num def">105</td><td class="num mine">60</td></tr>
+    <tr><td>채움 패턴 <code>sparse_infill_pattern</code></td><td class="num def">grid</td><td class="num mine">gyroid</td></tr>
+    <tr><td>skin · skeleton 채움 밀도 <code>skin_infill_density</code></td><td class="num def">15 %</td><td class="num mine">5 %</td></tr>
+    <tr><td>상단 층 수 <code>top_shell_layers</code></td><td class="num def">5</td><td class="num mine">6</td></tr>
+    <tr><td>다림질 <code>ironing_type</code></td><td class="num def">없음</td><td class="num mine">윗면</td></tr>
+    <tr><td>서포트 <code>enable_support</code></td><td class="num def">끔</td><td class="num mine">켬</td></tr>
+    <tr><td>서포트 임계각 <code>support_threshold_angle</code></td><td class="num def">30°</td><td class="num mine">45°</td></tr>
+    <tr><td>브림 <code>brim_type · brim_width</code></td><td class="num def">자동 · 5 mm</td><td class="num mine">바깥만 · 9 mm</td></tr>
+    <tr><td>XY 구멍 보정 (mm) <code>xy_hole_compensation</code></td><td class="num def">0</td><td class="num mine">0.1</td></tr>
+    <tr><td>벽 넘는 이동 줄이기 <code>reduce_crossing_wall</code></td><td class="num def">끔</td><td class="num mine">켬</td></tr>
+    <tr><td>채움 리트랙션 줄이기 <code>reduce_infill_retraction</code></td><td class="num def">켬</td><td class="num mine">끔</td></tr>
+  </table></div>
+
+  <h2>참고</h2>
+  <p>노즐 온도를 올리거나 팬을 줄이면 층 사이 접착(Z 방향 강도)이 좋아지는 경향이 있습니다. 대신 오버행과 디테일 품질은 떨어집니다. 일반적인 경향이며 이 설정으로 측정한 값은 아닙니다.</p>
+
+  <footer>프리셋 원본: Everything_About_PLA / bambu_presets/2026-12-10</footer>
+</main>
+</body>
+</html>
