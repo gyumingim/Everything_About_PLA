@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나사·너트 치수 — PLA P1S</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #fff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e4e3de;
+    --accent: #0f8a4a; --accent-soft: #e6f4ec; --warn: #9a5b00; --warn-soft: #fdf3e2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151514; --card: #1e1e1c; --ink: #ecebe6; --muted: #9b9a93; --line: #33322e;
+      --accent: #4cc883; --accent-soft: #1c3226; --warn: #e0a64a; --warn-soft: #362a17; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 20px 80px; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  h2 { font-size: 19px; margin: 40px 0 12px; }
+  .hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .stat b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; color: var(--accent); }
+  .stat span { color: var(--muted); font-size: 14px; }
+  .note { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 14px; font-size: 14px; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; overflow: hidden; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 13px; color: var(--muted); font-weight: 600; background: var(--bg); }
+  tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.mine { color: var(--accent); font-weight: 600; }
+  td.def { color: var(--muted); }
+  code { font-size: 12px; color: var(--muted); }
+  .group td { background: var(--accent-soft); font-weight: 600; font-size: 14px; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+  .wrap { overflow-x: auto; }
+  nav { display: flex; gap: 6px; margin-bottom: 24px; flex-wrap: wrap; }
+  nav a { padding: 6px 12px; border-radius: 999px; text-decoration: none; color: var(--muted); border: 1px solid var(--line); font-size: 14px; }
+  nav a.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  td.todo { color: var(--muted); font-style: italic; }
+  td.ok { color: var(--accent); font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <nav><a href="/">출력 설정</a><a href="/strength.html">벽·인필 강도</a><a class="on" href="/fit.html">나사·너트 치수</a></nav>
+  <h1>나사·너트 치수</h1>
+  <p class="sub">P1S · 0.4 노즐 · PLA · 내 설정으로 실제 끼워 본 CAD 치수 · 2026-12-10 기준</p>
+
+  <p>CAD 에 이 값을 그대로 넣으면 됩니다. <b>내 값</b>은 실제로 끼워 보고 맞은 값, <b>규격</b>은 비교용 공칭 치수입니다.</p>
+
+  <h2>M3</h2>
+  <div class="wrap"><table>
+    <tr><th>자리</th><th class="num">규격 (공칭)</th><th class="num">내 값 (CAD)</th><th>메모</th></tr>
+    <tr><td>너트 자리 (육각)</td><td class="num def">5.5</td><td class="num ok">5.6</td><td>딱 맞게 들어감</td></tr>
+    <tr><td>나사 구멍 (통과)</td><td class="num def">3.2–3.4</td><td class="num ok">3.2</td><td></td></tr>
+    <tr><td>카운터보어 지름</td><td class="num def">머리 5.5</td><td class="num ok">6.0</td><td></td></tr>
+    <tr><td>카운터보어 깊이</td><td class="num def">머리 높이 3</td><td class="num ok">2.0</td><td></td></tr>
+  </table></div>
+
+  <h2>M4</h2>
+  <div class="wrap"><table>
+    <tr><th>자리</th><th class="num">규격 (공칭)</th><th class="num">내 값 (CAD)</th><th>메모</th></tr>
+    <tr><td>너트 자리 (육각)</td><td class="num def">7.0</td><td class="num todo">미정</td><td></td></tr>
+    <tr><td>나사 구멍 (통과)</td><td class="num def">4.3–4.5</td><td class="num todo">미정</td><td></td></tr>
+    <tr><td>카운터보어 지름</td><td class="num def">머리 7.0</td><td class="num todo">미정</td><td></td></tr>
+    <tr><td>카운터보어 깊이</td><td class="num def">머리 높이 4</td><td class="num todo">미정</td><td></td></tr>
+  </table></div>
+
+  <p class="note">규격: 너트는 맞변 거리(ISO 4032), 통과 구멍은 ISO 273 fine–medium, 머리는 육각 렌치 볼트(ISO 4762) 기준. 내 프리셋은 XY 구멍 보정 0.1 이 켜져 있습니다. 그 상태로 맞춘 값으로 보고 있으며(가정), 그 설정을 바꾸면 다시 맞춰야 할 수 있습니다.</p>
+
+  <footer>값 추가·수정: site/public/fit.html</footer>
+</main>
+</body>
+</html>
