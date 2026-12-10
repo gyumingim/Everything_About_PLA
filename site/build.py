@@ -170,6 +170,55 @@ T_DIR = tbl(["방향", "인장강도 (MPa)", "굽힘강도 (MPa)"],
 T_ANOVA = tbl(["인자", "수준", "인장강도 기여율", "강성 기여율"],
               [[r["factor"], r["levels"], f"{r['ts_pct']} %", f"{r['e_pct']} %"] for r in data.ANOVA["factors"]])
 
+# ── 8절: 추가 실측 (docs/data) — 논문별로 따로, 값 그대로 ──────────────
+import csv  # noqa: E402
+X = json.loads((ROOT / "docs" / "data" / "extra_measured.json").read_text(encoding="utf-8"))
+SH = [r for r in csv.reader(l for l in (ROOT / "docs" / "data" / "sherrill2026_pattern_infill.csv")
+      .read_text(encoding="utf-8").splitlines() if not l.startswith("#"))][1:]
+sh = {}
+for p, i, g, E, u, e in SH:
+    sh.setdefault(p, {})[int(i)] = float(u)
+SH_INF = list(range(10, 101, 10))
+allu = [v for d in sh.values() for v in d.values()]
+umin, umax = min(allu), max(allu)
+
+
+def hcell(v, lo, hi, bold=False):
+    t = (v - lo) / (hi - lo) if hi > lo else 0
+    bg = f"color-mix(in srgb, var(--accent) {round(6 + 55 * t)}%, var(--card))"
+    return f'<td class="num{" m" if bold else ""}" style="background:{bg}">{v:.1f}</td>'
+
+
+order = sorted(sh, key=lambda p: -sh[p][10])
+rows = ['<tr><th>패턴 / 인필</th>' + "".join(f'<th class="num">{i}%</th>' for i in SH_INF) + "</tr>"]
+for p in order:
+    star = " ★" if p == "Gyroid" else ""
+    rows.append(f"<tr><th>{html.escape(p)}{star}</th>" + "".join(hcell(sh[p][i], umin, umax, p == "Gyroid") for i in SH_INF) + "</tr>")
+T_SHERRILL = "\n".join(rows)
+G15 = (sh["Gyroid"][10] + sh["Gyroid"][20]) / 2
+
+K = X["kakosova2025"]
+T_KAK = ('<tr><th>벽 수</th>' + "".join(f'<th class="num">{n}</th>' for n in K["walls"]) + "</tr><tr><th>인장강도 (MPa)</th>"
+         + "".join(hcell(v, min(K["uts"]), max(K["uts"]), n in (1, 10)) for n, v in zip(K["walls"], K["uts"])) + "</tr>")
+
+TU = X["tuncay2023"]
+ang = {0: "눕혀 (0°)", 45: "45°", 90: "옆으로 세워 (90°)"}
+T_TUN = tbl(["출력 방향", "인필", "벽", "인장강도 (MPa)"],
+            [[ang[a], f"{i} %", f"{w}겹", f"{u:.2f}"] for a, i, w, u in sorted(TU["runs"], key=lambda r: (r[0], r[2], r[1]))] +
+            [[ang[a] + " · 검증시험", f"{i} %", f"{w}겹", f"{u:.2f}"] for a, i, w, u in TU["validation"]])
+
+HO = X["homrani2024"]
+T_HOM = tbl(["벽", "상하 층", "인필", "항복강도 (MPa)", "범위"],
+            [[f"{w}겹", f"{t}층", f"{i} %", f"{y:.2f}", f"{r:.2f}"] for w, t, i, y, r in sorted(HO["groups"], key=lambda g: (g[2], g[1], g[0]))])
+
+FA = X["faizaan2025"]
+T_FAI = tbl(["레이어 (mm)", "속도 (mm/s)", "상하 ±45° 층", "인장강도 (MPa)"],
+            [[f"{l}", f"{v}", f"{t}층", f"{u:.2f} ± {sd:.2f}"] for l, v, t, u, sd in FA["runs"]])
+
+SW = X["sherrill2026"]["wall_study_text_values"]
+T_SHW = tbl(["인필 (gyroid)", "상하 층", "벽", "인장강도 (MPa)"],
+            [[f"{r['infill']} %", f"{r['tb_layers']}층", f"{r['walls']}겹", f"{r['uts']}"] for r in SW])
+
 mid = SETS["mid"]
 repl = {
     "{{T_MAIN}}": T_MAIN, "{{T_SPLIT15}}": T_SPLIT15, "{{T_SPLIT40}}": T_SPLIT40, "{{T_SIZE}}": T_SIZE,
@@ -179,6 +228,9 @@ repl = {
     "{{DIR_SRC}}": html.escape(f"{data.DIRECTION['source']} — {data.DIRECTION['cond']}"),
     "{{ANOVA_SRC}}": html.escape(f"{data.ANOVA['source']} — {data.ANOVA['cond']}"),
     "{{SIG}}": f"{mid['sigma_s']:.0f}", "{{M}}": f"{mid['m']:.1f}",
+    "{{T_SHERRILL}}": T_SHERRILL, "{{T_KAK}}": T_KAK, "{{T_TUN}}": T_TUN, "{{T_HOM}}": T_HOM,
+    "{{T_FAI}}": T_FAI, "{{T_SHW}}": T_SHW, "{{G15}}": f"{G15:.1f}",
+    "{{G10}}": f"{sh['Gyroid'][10]:.2f}", "{{G20}}": f"{sh['Gyroid'][20]:.2f}",
     "{{BUILT}}": date.today().isoformat(),
 }
 out = (HERE / "strength.tpl.html").read_text(encoding="utf-8")

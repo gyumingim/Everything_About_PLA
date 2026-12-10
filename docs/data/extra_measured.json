@@ -1,0 +1,69 @@
+{
+  "_note": "2026-12-10 추가 실측 자료. 값은 원문 그대로. verified = 이 저장소 작업에서 원문과 대조했는지. site/build.py 가 읽는다. 패턴×인필 표(Sherrill)는 sherrill2026_pattern_infill.csv.",
+  "sherrill2026": {
+    "cite": "Sherrill & Bishay 2026, Polymers 18(23):3004",
+    "url": "https://www.mdpi.com/2073-4360/18/23/3004",
+    "cond": "Bambu P1S · Bambu PLA Basic · OrcaSlicer 2.0.0 기본값 · 레이어 0.2 mm · 베드 65 °C · 유량 0.98 · ASTM D638 Type I",
+    "pattern_csv": "docs/data/sherrill2026_pattern_infill.csv",
+    "pattern_note": "16 패턴 × 인필 10–100 %, 조합당 n=1 (3회 반복 확인에서 CV 0.29 %). 벽·상하 층 수는 슬라이서 기본값(논문 미기재).",
+    "wall_study_text_values": [
+      {"infill": 15, "tb_layers": 0, "walls": 0, "uts": 2.48},
+      {"infill": 15, "tb_layers": 5, "walls": 0, "uts": 28.08},
+      {"infill": 60, "tb_layers": 5, "walls": 3, "uts": 33.04},
+      {"infill": 60, "tb_layers": 0, "walls": "0–3", "uts": "< 27"}
+    ],
+    "wall_study_note": "gyroid, 인필 15/60 % × 상하 0/5 층 × 벽 0–3, n=5. 칸별 값은 그래프뿐 — 본문에 숫자로 나온 것만. 벽 실험은 패턴 실험과 다른 슬라이서 버전.",
+    "verified": "본문(웹페이지)·보조 엑셀 직접 확인"
+  },
+  "kakosova2025": {
+    "cite": "Kakošová et al. 2025, Preprints.org 202506.0925 (심사 전 프리프린트)",
+    "url": "https://www.preprints.org/manuscript/202506.0925/v1",
+    "cond": "Bambu P1S · Bambu Lab PLA · 노즐 240 °C · 베드 55 °C · 레이어 0.2 mm · 인필 cubic 20 % · 눕혀 출력 · ASTM D638 · 5 mm/min · n=5 · 상하 층 미기재",
+    "walls": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    "uts": [12.89, 14.34, 13.39, 16.84, 18.13, 19.48, 19.96, 21.31, 22.42, 23.62],
+    "verified": "1·10겹(12.89 / 23.62)과 조건은 본문 확인. 2–9겹은 그래프 막대 라벨(검색 에이전트 판독), 본문 미확인. 결론부의 13.01→22.06 과 불일치",
+    "sd": null
+  },
+  "tuncay2023": {
+    "cite": "Tunçay 2023, J. Mater. Eng. Perform. doi:10.1007/s11665-023-08395-2",
+    "url": "https://openaccess.marmara.edu.tr/bitstreams/62efbe80-8be6-4468-8d7c-ed7d264acaf7/download",
+    "cond": "Zaxe X1 · Zaxe PLA · ASTM D638-14 Type IV (폭 6 × 두께 4) · 레이어 0.2 · 상하 4/4 층 · 래스터 45° 고정 · 5 mm/min · SD·n 미기재",
+    "angle_note": "각도 = 시편을 길이축으로 돌린 출력 방향. 0° 눕혀, 90° 옆으로 세워. 래스터각 아님",
+    "runs": [
+      [0, 20, 5, 44.58], [90, 20, 5, 56.18], [0, 100, 5, 52.12], [90, 100, 5, 59.15],
+      [0, 60, 2, 32.12], [90, 60, 2, 39.91], [0, 60, 8, 51.50], [90, 60, 8, 56.55],
+      [45, 20, 2, 28.42], [45, 100, 2, 52.42], [45, 20, 8, 46.14], [45, 100, 8, 49.46],
+      [45, 60, 5, 53.89]
+    ],
+    "validation": [[90, 40, 3, 47.10], [0, 40, 3, 34.87], [0, 80, 6, 51.77]],
+    "run_fields": ["angle_deg", "infill_pct", "walls", "uts"],
+    "caveat": "중심점 5회가 모두 53.89 로 똑같음 (순수오차 0) — 사실상 1개 값",
+    "verified": "원문 PDF 대조 (독립 검증 에이전트)"
+  },
+  "homrani2024": {
+    "cite": "Homrani et al. 2024, Polymers 16:2253",
+    "url": "https://www.mdpi.com/2073-4360/16/16/2253",
+    "cond": "Ultimaker 2+ · UltiMaker PLA · Cura 4.3 · 노즐 210 °C · 베드 60 °C · 60 mm/s · 레이어 0.15 · grid 인필 · ASTM D638 Type IV · 3 mm/min · n=3",
+    "quantity": "항복강도 (인장강도 아님). 범위 = 최대−최소",
+    "groups": [
+      [2, 4, 50, 35.225, 2.345], [3, 6, 75, 49.370, 0.677], [1, 2, 25, 16.443, 0.906],
+      [3, 2, 75, 36.974, 0.102], [1, 2, 75, 26.93, 0.376], [3, 6, 25, 48.77, 0.171],
+      [1, 6, 25, 40.54, 0.177], [3, 2, 25, 31.66, 0.113], [1, 6, 75, 46.31, 0.951]
+    ],
+    "group_fields": ["walls", "tb_layers", "infill_pct", "yield", "range"],
+    "verified": "원문 대조 (독립 검증 에이전트)"
+  },
+  "faizaan2025": {
+    "cite": "Faizaan et al. 2025, Sci Rep 15 (PMC11760914)",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11760914/",
+    "cond": "Ender 3 V2 · eSun PLA+ · 인필 100 % concentric · 노즐 0.6 · 210 °C · ASTM D638 Type I (두께 6) · 5 mm/min · n=5",
+    "runs": [
+      [0.15, 20, 0, 48.91, 0.87], [0.15, 60, 2, 47.91, 0.37], [0.15, 100, 4, 46.19, 0.45],
+      [0.24, 20, 2, 47.53, 0.27], [0.24, 60, 4, 46.19, 0.65], [0.24, 100, 0, 45.83, 0.36],
+      [0.30, 20, 4, 44.65, 0.41], [0.30, 60, 0, 49.50, 0.38], [0.30, 100, 2, 43.60, 0.51]
+    ],
+    "run_fields": ["layer_mm", "speed_mms", "tb_layers", "uts", "sd"],
+    "anova": "상하 층 p = 0.351 (유의하지 않음, 모형 R²adj 34.9 %)",
+    "verified": "원문 대조 (독립 검증 에이전트)"
+  }
+}
