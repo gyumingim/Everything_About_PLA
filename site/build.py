@@ -168,37 +168,34 @@ def main_table(b, t):
 NL = chr(10)
 
 
-def section_svg(b, t, n, k, rho=0.15, W=230, w=W_LINE, h=H_LAYER):
-    """단면을 실제 비율로 그림. 벽 = 진녹색, 상하 층 = 파랑, 인필 = 격자(밀도만큼)."""
-    sc = W / b
-    H = t * sc
-    ww = min(n * w, b / 2) * sc
-    ib = max(W - 2 * ww, 0)
-    sk = min(k * h, t / 2) * sc
-    core_h = max(H - 2 * sk, 0)
-    out = [f'<svg viewBox="-1 -1 {W + 2:.1f} {H + 2:.1f}" width="{W + 2:.0f}" height="{H + 2:.0f}" role="img" '
-           f'aria-label="단면 {b}×{t} mm, 벽 {n}겹, 상하 {k}층">']
+def section_svg(b, t, n, k, rho=0.15, w=W_LINE, h=H_LAYER):
+    """단면을 mm 좌표로 그림 → 화면에서는 CSS 변수 --mm(1 mm 의 px) 로 실제 크기 표시.
+    벽 = 진녹색, 상하 층 = 파랑, 인필 = 격자(선폭 w, 간격 w/ρ)."""
+    ww = min(n * w, b / 2)
+    ib = max(b - 2 * ww, 0)
+    sk = min(k * h, t / 2)
+    core_h = max(t - 2 * sk, 0)
+    ns = 'vector-effect="non-scaling-stroke"'
+    out = [f'<svg viewBox="0 0 {b} {t}" style="width:calc(var(--mm) * {b});height:calc(var(--mm) * {t})" '
+           f'preserveAspectRatio="none" role="img" aria-label="단면 {b}×{t} mm, 벽 {n}겹, 상하 {k}층">']
     if core_h > 0 and ib > 0:
-        # 인필: 밀도만큼 줄 간격 — 선 굵기 w, 간격 = w/ρ (±45° 격자처럼)
-        gap = max(w / rho * sc, 3)
-        sw = max(w * sc, 0.6)
+        gap = w / rho
         pid = f"inf{b}x{t}n{n}"
-        out.append(f'<defs><pattern id="{pid}" width="{gap:.2f}" height="{gap:.2f}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
-                   f'<rect width="{gap:.2f}" height="{gap:.2f}" fill="var(--card)"/>'
-                   f'<rect width="{sw:.2f}" height="{gap:.2f}" fill="#c9a86a"/><rect width="{gap:.2f}" height="{sw:.2f}" fill="#c9a86a"/></pattern></defs>')
-        out.append(f'<rect x="{ww:.2f}" y="{sk:.2f}" width="{ib:.2f}" height="{core_h:.2f}" fill="url(#{pid})"/>')
+        out.append(f'<defs><pattern id="{pid}" width="{gap:.3f}" height="{gap:.3f}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+                   f'<rect width="{gap:.3f}" height="{gap:.3f}" fill="var(--card)"/>'
+                   f'<rect width="{w}" height="{gap:.3f}" fill="#c9a86a"/><rect width="{gap:.3f}" height="{w}" fill="#c9a86a"/></pattern></defs>')
+        out.append(f'<rect x="{ww:.3f}" y="{sk:.3f}" width="{ib:.3f}" height="{core_h:.3f}" fill="url(#{pid})"/>')
     if sk > 0 and ib > 0:
-        out.append(f'<rect x="{ww:.2f}" y="0" width="{ib:.2f}" height="{sk:.2f}" fill="#4a7fc1"/>')
-        out.append(f'<rect x="{ww:.2f}" y="{H - sk:.2f}" width="{ib:.2f}" height="{sk:.2f}" fill="#4a7fc1"/>')
+        out.append(f'<rect x="{ww:.3f}" y="0" width="{ib:.3f}" height="{sk:.3f}" fill="#4a7fc1"/>')
+        out.append(f'<rect x="{ww:.3f}" y="{t - sk:.3f}" width="{ib:.3f}" height="{sk:.3f}" fill="#4a7fc1"/>')
     if ww > 0:
-        out.append(f'<rect x="0" y="0" width="{ww:.2f}" height="{H:.2f}" fill="#1f7a4a"/>')
-        out.append(f'<rect x="{W - ww:.2f}" y="0" width="{ww:.2f}" height="{H:.2f}" fill="#1f7a4a"/>')
-        if w * sc >= 3:   # 벽 한 겹씩 구분선
-            for q in range(1, n):
-                for x in (q * w * sc, W - q * w * sc):
-                    if 0 < x < W and q * w < b / 2:
-                        out.append(f'<line x1="{x:.2f}" y1="0" x2="{x:.2f}" y2="{H:.2f}" stroke="#ffffff55" stroke-width=".7"/>')
-    out.append(f'<rect x="0" y="0" width="{W:.2f}" height="{H:.2f}" fill="none" stroke="var(--ink)" stroke-width="1"/></svg>')
+        out.append(f'<rect x="0" y="0" width="{ww:.3f}" height="{t}" fill="#1f7a4a"/>')
+        out.append(f'<rect x="{b - ww:.3f}" y="0" width="{ww:.3f}" height="{t}" fill="#1f7a4a"/>')
+        for q in range(1, n):          # 벽 한 겹씩 구분선 (0.4 mm 간격)
+            for x in (q * w, b - q * w):
+                if 0 < x < b and q * w < b / 2:
+                    out.append(f'<line x1="{x:.3f}" y1="0" x2="{x:.3f}" y2="{t}" stroke="#ffffff66" stroke-width=".6" {ns}/>')
+    out.append(f'<rect x="0" y="0" width="{b}" height="{t}" fill="none" stroke="var(--ink)" stroke-width="1" {ns}/></svg>')
     return "".join(out)
 
 
@@ -210,7 +207,7 @@ def section_row(b, t):
                     f'<b>{f1(v)} MPa</b> · 무게 {wfrac(n, n, 15, b, t) * 100:.0f} %</figcaption></figure>')
     return (f'<div class="secs">{"".join(figs)}</div>'
             '<div class="seclg"><span><i style="background:#1f7a4a"></i>벽</span><span><i style="background:#4a7fc1"></i>상하 솔리드 층</span>'
-            '<span><i style="background:#c9a86a"></i>인필</span><span>· 실제 비율로 그림 (선폭 0.4 · 레이어 0.2 mm)</span></div>')
+            '<span><i style="background:#c9a86a"></i>인필</span><span>· <b>실제 크기</b> (위 "화면 크기 맞추기" 기준, 선폭 0.4 · 레이어 0.2 mm)</span></div>')
 
 
 T_MAIN = main_table(*SPEC)
