@@ -442,8 +442,10 @@ def build_md(recs):
       "베드 %.0f×%.0f×%.0f" % (NOZZLE, LINE_W, LAYER_H, PRINT_SPEED,
                                BED_X, BED_Y, BED_Z))
     A("- ⚠️ **위 인쇄 조건은 PLA 기준이다.** TPU 95A 트레드는 속도를 크게 낮춰야")
-    A("  한다(통상 25~40 mm/s 급) — **속도 200 은 TPU 에 적용 불가**. 노즐·베드")
-    A("  온도는 이 저장소에 실측 근거가 없다: **필라멘트 제조사 TDS 를 따르라**.")
+    A("  한다(통상 25~40 mm/s 급) — **속도 200 은 TPU 에 적용 불가**.")
+    A("- PLA 온도(사용자 실출력 확인, P1S): **노즐 210~215 °C 적정**(210 미만 미시험) ·")
+    A("  **베드 약 60 °C** · 팬 설정은 `bambu_presets/2026-12-10/README.md`. TPU 온도는")
+    A("  실측 근거 없음: **필라멘트 제조사 TDS 를 따르라**.")
     A("- 파일명 = `out/<부품키>.stl` (표의 부품 칸 그대로). 휠은 전/후륜 변형:")
     A("  wheel_front_pla(보어 28) · wheel_rear_pla(보어 20) · wheel_tread(공용 ×4).")
     A("- 조향 너클은 **4피스 1조**(D-62): knuckle_leg ×2 · knuckle_crown · ")
