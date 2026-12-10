@@ -67,7 +67,7 @@ def bend_kg(kind, b, t, frac, sig=SIG_F):
 
 
 def kg_rng(kind, b, t, frac):
-    return f"약 {bend_kg(kind, b, t, frac, SIG_LO[kind]):.0f}–{bend_kg(kind, b, t, frac):.0f} kg (추정)"
+    return f"약 {bend_kg(kind, b, t, frac, SIG_LO[kind]):.0f}–{bend_kg(kind, b, t, frac):.0f} kg (추정, 휨만 — 전단·꺼짐 미포함)"
 
 
 def frac_rng(MP, kind, b, t, n, k, rho, w, h):
@@ -99,8 +99,76 @@ def bend_pick(kind, b, t, r, m, w, h, wfrac, target=0.85):
 # ── 3점 휨: 양끝 100 mm 받침, 가운데 누름. 두께도 고르는 변수 (2026-12-10) ──
 BT_LOADS = (2, 5, 10, 20, 50, 100)                     # 목표 kg (행)
 BT_T = [x / 2 for x in range(4, 41)]                  # 두께 2–20 mm, 0.5 단위
-BT_I = (15, 20, 30, 40, 50, 60, 70, 80, 90, 100)      # 인필 10 % 는 휨에서 제외 (코어 전단). 15 % 도 코어 전단·층 분리 위험은 남음 — 두꺼운 보(L/t < 10)·고하중에서 특히 (추정)
+BT_I = (10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100)   # 인필 10 % 도 넣음 — 코어 전단·주름은 아래 파괴 모드가 따로 걸러 냄
+BT_N = (2, 8)                                          # 벽 탐색 범위 (폭 안에 들어가는 만큼만)
+BT_K = (3, 12)                                         # 상하 층 탐색 범위 (두께 안에 들어가는 만큼만)
 BASE = (2, 4, 15)                                      # Bambu 기본 (벽, 상하, 인필)
+
+# ── 휨 말고 다른 파괴 모드 (2026-12-10, 전부 추정 — 실측 아님) ──
+# 값은 (보수, 낙관) 쌍. 조합 고르기·그래프는 보수 쪽, 범위 위 끝은 낙관 쪽.
+TAU_IL = (18.0, 36.0)   # 층과 나란한 면의 전단 강도 MPa. 출력 PLA 전단시험: 세워(층간) 약 18, 눕혀 45° 약 36 (Springer, doi:10.1007/s00170-020-06138-4)
+                        #   눕혀 출력한 보의 중립면 = 층 경계 → 벽 웹은 층간 값 18 이 보수
+SIG_CS = 60.0           # 꽉 찬 PLA 압축 강도 MPa (가정 — 일반 값 60–90 의 아래쪽)
+C_CORE = 0.7            # 인필 압축 강도 = C·σ_cs·ρ^1.5 (Gibson-Ashby 꼴). C 는 '인필 80 % ≈ 30 MPa' (PMC8876005) 에 맞춤 → 15 % ≈ 2.4 MPa
+TAU_CORE_R = 0.5        # 인필 전단 강도 = 0.5 × 인필 압축 강도 (Gibson-Ashby 굽힘형 셀 비 0.2/0.3≈0.67 보다 보수)
+E_PLA = 3000.0          # 출력 PLA 탄성계수 MPa (가정)
+NU = 0.35
+ROLL_A = 2.0            # 누름 롤러(반경 5 mm 가정)가 닿는 길이 mm (가정)
+SIG_FACE = 50.0         # 윗판(상하층) 소성 휨 강도 MPa (가정 — 인장 실측 S≈49 근처)
+MODES = ("휨", "전단", "꺼짐", "주름")
+
+
+def core_sc(rho):
+    """인필 압축·전단 강도 (MPa) — Gibson-Ashby 꼴, 추정."""
+    sc = C_CORE * SIG_CS * rho ** 1.5
+    return sc, TAU_CORE_R * sc
+
+
+def face_buckle(k, rho, w, h):
+    """윗판이 인필 칸 사이에서 꺾이는(셀 사이 좌굴) 또는 주름지는 응력 MPa — 둘 중 작은 값.
+    셀 사이 좌굴: 2E/(1−ν²)·(t_f/s)², 칸 간격 s = 2w/ρ (격자형 가정). 주름: 0.5·(E_f·E_c·G_c)^(1/3), E_c = E·ρ², G_c = 3/8·E_c (Gibson-Ashby)."""
+    tf = k * h
+    s = 2 * w / rho
+    ic = 2 * E_PLA / (1 - NU ** 2) * (tf / s) ** 2
+    ec = E_PLA * rho ** 2
+    wr = 0.5 * (E_PLA * ec * 0.375 * ec) ** (1 / 3)
+    return min(ic, wr)
+
+
+def other_modes(b, t, n, k, rho, m, w, h, opt):
+    """(전단 kg, 꺼짐 kg, 주름 skin 상한 MPa). opt = 0 보수 / 1 낙관. 꽉 채움(rho ≥ 1 또는 n=k=0) 은 단일 재료."""
+    j = opt
+    tau = TAU_IL[j]
+    if rho >= 1 or (n, k) == (0, 0):
+        # 꽉 찬 직사각형: τ_max = 1.5V/(bt), V = F/2. 꺼짐 = 롤러 아래 압축 (a + t/2 로 퍼짐 가정)
+        Fs = 2 * tau * b * t / 1.5
+        Fi = b * (ROLL_A + t / 2) * SIG_CS
+        return Fs / 9.81, Fi / 9.81, 1e9
+    wb, ib, sk, tc = parts(b, t, n, k, w, h)
+    cw = rho ** m                                  # 인필 강성 가중 (휨 모델과 같은 지수)
+    # 수평 전단: 강성 가중 단면의 중립면에서 q = V·Q*/I*, 웹(벽)과 코어가 전단 강성비로 나눠 받음 → 먼저 깨지는 쪽
+    I = wb * t ** 3 / 12 + ib * (t ** 3 - tc ** 3) / 12 + ib * tc ** 3 / 12 * cw
+    Q = wb * (t / 2) ** 2 / 2 + ib * ((t / 2) ** 2 - (tc / 2) ** 2) / 2 + ib * (tc / 2) ** 2 / 2 * cw
+    if tc > 0:
+        _, tcore = core_sc(rho)
+        den = wb + ib * cw                          # 중립면 단면 폭 (강성 가중)
+        V = min(tau * den, tcore * den / cw) * I / Q
+    else:
+        V = tau * b * I / Q                         # 상하층이 가운데서 만남 → 전부 층간 전단
+    Fs = 2 * V
+    # 누름점 꺼짐 (Steeves & Fleck 2004 꼴): 코어 위 = 2·b·t_f·√(σ_f·σ_c) + a·b·σ_c, 벽은 기둥처럼 (a + 퍼짐 길이)로 받음
+    sc, _ = core_sc(rho) if tc > 0 else (SIG_CS, 0)
+    tf = min(k * h, t / 2)
+    lw = ROLL_A + (t / 2 if opt else 2 * tf)        # 벽이 받는 길이: 보수 = 윗판 두께만큼 퍼짐, 낙관 = 두께 절반만큼 (가정)
+    Fi = 2 * ib * tf * (SIG_FACE * sc) ** 0.5 + ROLL_A * ib * sc + wb * lw * SIG_CS
+    fb = face_buckle(k, rho, w, h) if tc > 0 else 1e9
+    return Fs / 9.81, Fi / 9.81, fb * (1.5 if opt else 1.0)
+
+
+def bend_frac_capped(b, t, n, k, rho, r, m, w, h, skin_cap):
+    """휨 % — 윗판이 skin_cap 응력에서 먼저 꺾이면 상하층 몫을 그 비율로 줄임 (주름 모드)."""
+    Iw, Is, Ic = share_flat(b, t, n, k, rho, r, m, w, h)
+    return min(1.0, (Iw + Is * skin_cap + Ic) / I_total(b, t, "flat"))
 PIK = ("#e0782a", "#0f8a4a")
 
 
@@ -115,31 +183,53 @@ def r_ends(MP):
     return _RE[key]
 
 
-def bend_eval(MP, b, t, n, k, i, w, h, wfrac):
-    """(보수 kg, kg 범위 아래, 위, 무게 g). 보수 = r 범위 아래 끝 × 실측 휨강도 55.6 MPa → 고를 때 씀."""
-    if i >= 100 or (n, k) == (0, 0):
-        f_lo = f_hi = 1.0
+def modes_kg(MP, b, t, n, k, i, w, h, opt):
+    """모드별 버팀 kg {휨, 전단, 꺼짐, 주름}. opt 0 = 보수(r 하한·55.6 MPa·강도 하한), 1 = 낙관(r 상한·70 MPa)."""
+    rho = i / 100
+    sig = SIG_F if opt else SIG_LO["flat"]
+    solid = i >= 100 or (n, k) == (0, 0)
+    ends = r_ends(MP)
+    r, m = ends[1] if opt else ends[0]
+    if solid:
+        fb = fw = 1.0
     else:
-        fs = [bend_frac("flat", b, t, n, k, i / 100, r, m, w, h) for r, m in r_ends(MP)]
-        f_lo, f_hi = min(fs), max(fs)
-    lo = bend_kg("flat", b, t, f_lo, SIG_LO["flat"])
-    hi = bend_kg("flat", b, t, f_hi, SIG_F)
+        fs = [bend_frac("flat", b, t, n, k, rho, rr, mm, w, h) for rr, mm in ends]
+        fb = max(fs) if opt else min(fs)
+    Fs, Fi, fbk = other_modes(b, t, n, k, rho, m, w, h, opt)
+    out = {"휨": bend_kg("flat", b, t, fb, sig), "전단": Fs, "꺼짐": Fi}
+    if not solid and fbk < sig:
+        fw = bend_frac_capped(b, t, n, k, rho, r, m, w, h, fbk / sig)
+        out["주름"] = bend_kg("flat", b, t, fw, sig)
+    else:
+        out["주름"] = float("inf")
+    return out
+
+
+def bend_eval(MP, b, t, n, k, i, w, h, wfrac):
+    """(보수 kg, kg 범위 아래, 위, 무게 g, 먼저 깨지는 곳, 보수 모드별 kg).
+    보수 = 네 모드 중 최소 (r 하한 × 실측 휨강도 55.6 MPa, 전단·꺼짐·주름은 강도 하한) → 고를 때 씀. 위 = 낙관 값들의 최소."""
+    M0 = modes_kg(MP, b, t, n, k, i, w, h, 0)
+    M1 = modes_kg(MP, b, t, n, k, i, w, h, 1)
+    mode = min(M0, key=M0.get)
+    lo, hi = M0[mode], min(M1.values())
     g = (1.0 if i >= 100 else wfrac(n, k, i, b, t)) * b * t * SPAN / 1000 * RHO
-    return lo, lo, hi, g
+    return lo, lo, max(hi, lo), g, mode, M0
 
 
 def bend_space(MP, b, w, h, wfrac):
-    """폭 b 에서 (두께, 벽, 상하, 인필) 전부. 벽은 폭 안에 들어가는 만큼만."""
-    nmax = max(2, min(10, int(b / (2 * w) + 1e-9)))
+    """폭 b 에서 (두께, 벽, 상하, 인필) 전부. 벽 2–8 (폭 안에 들어가는 만큼), 상하 3–12 (두께 안에 들어가는 만큼)."""
+    nmax = max(BT_N[0], min(BT_N[1], int(b / (2 * w) + 1e-9)))
+    keys = ("c", "lo", "hi", "g", "mode", "M")
     P = []
     for t in BT_T:
-        kmax = max(3, int(round(t / (2 * h))))
-        for n in range(2, nmax + 1):
-            for k in range(3, kmax + 1):
+        kmax = max(BT_K[0], min(BT_K[1], int(round(t / (2 * h)))))
+        for n in range(BT_N[0], nmax + 1):
+            for k in range(BT_K[0], kmax + 1):
                 for i in BT_I:
-                    c, lo, hi, g = bend_eval(MP, b, t, n, k, i, w, h, wfrac)
-                    P.append(dict(t=t, n=n, k=k, i=i, c=c, lo=lo, hi=hi, g=g))
-        P.append(dict(t=t, n=0, k=0, i=100, **dict(zip(("c", "lo", "hi", "g"), bend_eval(MP, b, t, 0, 0, 100, w, h, wfrac)))))
+                    if i >= 100 and (n, k) != (BT_N[0], BT_K[0]):
+                        continue                      # 인필 100 % 는 벽·상하 무관 → 하나만
+                    P.append(dict(t=t, n=n, k=k, i=i, **dict(zip(keys, bend_eval(MP, b, t, n, k, i, w, h, wfrac)))))
+        P.append(dict(t=t, n=0, k=0, i=100, **dict(zip(keys, bend_eval(MP, b, t, 0, 0, 100, w, h, wfrac)))))
     return P
 
 
@@ -158,19 +248,28 @@ def lightest(P, kgt, cond=lambda p: True):
     return min(ok, key=lambda p: (p["g"], p["t"])) if ok else None
 
 
+MODE_TIP = {"휨": "아랫면이 늘어나 끊어짐", "전단": "벽·인필이 층 따라 미끄러짐", "꺼짐": "누르는 곳이 찌그러짐", "주름": "윗판이 인필 칸 사이에서 꺾임"}
+
+
+def mode_cell(p):
+    M = p["M"]
+    v, k = sorted((v, k) for k, v in M.items() if k != p["mode"])[0]
+    return f'<b title="{MODE_TIP[p["mode"]]}">{p["mode"]}</b><small>다음: {k} {v:.0f} kg</small>'
+
+
 def bend_block(MP, b, w, h, wfrac):
     """1절 굵기 탭 안: 목표 하중별 가장 가벼운 조합 표 + 무게–kg 그래프."""
     P = bend_space(MP, b, w, h, wfrac)
     F = bend_front(P)
     solid = lambda p: p["i"] >= 100 and p["n"] == 0
     base = lambda p: (p["n"], p["k"], p["i"]) == BASE
-    rows = ['<tr><th class="num">목표</th><th>가장 가벼운 조합</th><th class="num">PLA 무게</th><th class="num">버팀 (추정 범위)</th>'
+    rows = ['<tr><th class="num">목표</th><th>가장 가벼운 조합</th><th class="num">PLA 무게</th><th class="num">버팀 (추정 범위)</th><th>먼저 깨지는 곳</th>'
             '<th>꽉 채움으로 하면</th><th>Bambu 기본으로 하면</th></tr>']
     picks, info, msg_ok, same_t, lighter, n_no = [], {}, [], [], [], 0
     for j, L in enumerate(BT_LOADS, 1):
         p = lightest(P, L)
         if p is None:
-            rows.append(f'<tr><td class="num"><b>{L} kg</b></td><td colspan="5" class="tiny">불가 — 폭 {b} mm 로는 두께 20 mm 까지 해도 못 버팀 (추정)</td></tr>')
+            rows.append(f'<tr><td class="num"><b>{L} kg</b></td><td colspan="6" class="tiny">불가 — 폭 {b} mm 로는 두께 20 mm 까지 해도 못 버팀 (추정)</td></tr>')
             info[L] = None
             n_no += 1
             continue
@@ -183,11 +282,16 @@ def bend_block(MP, b, w, h, wfrac):
             d = (q["g"] / p["g"] - 1) * 100
             return f'<td>두께 <b>{q["t"]:g}</b> mm · <b>{q["g"]:.1f} g</b><small>{"같음" if abs(d) < 0.5 else f"{d:+.0f} % 무거움"}</small></td>'
         cfg = "꽉 채움" if solid(p) else f'벽 <b>{p["n"]}</b> · 상하 <b>{p["k"]}</b>층 · 인필 <b>{p["i"]} %</b>'
-        warn = L >= 20 or SPAN / p["t"] < 10
-        wmark = ' <span title="20 kg 이상 또는 두께 &gt; 받침 간격의 1/10 — 전단·누름점 꺼짐이 먼저 올 수 있음 (추정)">⚠</span>' if warn else ""
+        bnd = [] if solid(p) else [nm for nm, hit in (("벽", p["n"] == BT_N[0]), ("상하", p["k"] == BT_K[0]), ("인필", p["i"] == BT_I[0])) if hit]
+        if bnd:
+            cfg += f' <small style="color:var(--warn);display:inline" title="탐색 범위 아래 끝에 붙음 — 공식은 더 줄이고 싶어 함. 최적이 아니라 범위가 정한 값">({"·".join(bnd)} 하한)</small>'
+        if not solid(p) and p["t"] == BT_T[-1]:
+            cfg += ' <small style="color:var(--warn);display:inline" title="두께 탐색 위 끝(20 mm)에 붙음">(두께 상한)</small>'
+        warn = p["mode"] != "휨"
+        wmark = ' <span title="휨보다 다른 파괴(전단·꺼짐·주름)가 먼저 — 그 식은 휨보다 더 거친 추정">⚠</span>' if warn else ""
         rows.append(f'<tr><td class="num"><b>{L} kg</b>{wmark}</td>'
                     f'<td><span class="rn2">{j}</span> 두께 <b>{p["t"]:g} mm</b> · {cfg}</td>'
-                    f'<td class="num"><b>{p["g"]:.1f} g</b></td><td class="num">{p["lo"]:.1f}–{p["hi"]:.1f} kg</td>{cmp(ps)}{cmp(pb)}</tr>')
+                    f'<td class="num"><b>{p["g"]:.1f} g</b></td><td class="num">{p["lo"]:.1f}–{p["hi"]:.1f} kg</td><td>{mode_cell(p)}</td>{cmp(ps)}{cmp(pb)}</tr>')
         info[L] = (p, ps, pb)
         if ps:
             ok = p["t"] > ps["t"] and p["g"] < ps["g"] and p["i"] <= 30
@@ -262,12 +366,17 @@ def bend_block(MP, b, w, h, wfrac):
                 else f'목표 {sum(msg_ok)}/{npos}개에서 "두껍게 + 속은 비우기"(꽉 채움보다 두껍고 인필 ≤ 30 %)가 가장 가볍습니다 (추정).{rest}')
         always = " 표의 모든 조합이 같은 목표의 꽉 채움보다 가볍습니다 (추정)." if all(lighter) else ""
         msg = (f'<p class="key">👉 <b>같은 하중이면 "두껍게 + 속은 비우기"가 가볍습니다.</b> {head}{"" if head.endswith(".") else " (추정 — 보 공식)."}{always}<br>'
-               '⚠ 단, 20 kg 이상이거나 두께가 받침 간격의 1/10을 넘는 행은 실제로 전단·누름점 꺼짐이 먼저 올 수 있어, '
-               '<b>벽 3–4겹·인필 25–30 %</b>로 올리기를 권합니다 (추정, 미검증).</p>')
+               '버팀 = <b>휨·전단·꺼짐·주름 네 가지 중 가장 약한 값</b>. ⚠ = 휨이 아닌 다른 파괴가 먼저인 행 (그 식은 더 거친 추정). '
+               '<b>(…하한)</b> = 공식이 더 줄이고 싶어 하는데 탐색 범위 끝에서 멈춘 값 — 실측 전에는 한 단계 위(벽 3 · 인필 20 %)가 안전 (추정, 미검증).</p>')
     note = (f'<p class="tiny">조합 고르기와 그래프 = <b>보수값</b> — <b>공식 계수 r 하한 {MP["r_range"][0]:.2f}</b> × 실측 휨강도 {SIG_LO["flat"]:g} MPa. 범위 위 끝 = r 상한 {MP["r_range"][1]:.2f} × {SIG_F:g} MPa 가정. '
-            '탐색: 두께 2–20 mm (0.5 단위) · 벽 ≥ 2 · 상하 ≥ 3층 · 인필 15–100 % (10 % 제외). 무게 = 받침 사이 100 mm 길이, 밀도 1.24 g/cm³. '
-            '모두 <b>추정</b> (보 공식 — 코어 전단·위판 좌굴·누름점 꺼짐 무시, 실제는 더 낮을 수 있음). '
-            '<b>무게 절감은 낙관적 상한</b>, 현실은 약 10–40 % 절감일 수 있음 (추정). ⚠ = 20 kg 이상 또는 두께 &gt; 받침 간격의 1/10.<br>'
+            '탐색: 두께 2–20 mm (0.5 단위) · 벽 2–8 · 상하 3–12층 · 인필 10–100 %. 무게 = 받침 사이 100 mm 길이, 밀도 1.24 g/cm³.<br>'
+            '<b>파괴 모드 (모두 추정, 실측 아님)</b> — '
+            '휨 = 위 보 공식 · '
+            f'전단 = 중립면 전단 흐름 V·Q/I 를 벽과 인필이 강성비로 나눠 받음 (벽 = 층과 나란한 면 {TAU_IL[0]:g} MPa, 출력 PLA 층간 전단시험 한 논문 · 인필 = {TAU_CORE_R:g} × 인필 압축 강도) · '
+            f'인필 압축 강도 = {C_CORE:g} × {SIG_CS:g} MPa × ρ^1.5 (Gibson-Ashby 꼴, 인필 80 % ≈ 30 MPa 실측 하나에 맞춤) · '
+            f'꺼짐 = Steeves &amp; Fleck 2004 꼴: 2·폭·윗판 두께·√(σ_윗판 {SIG_FACE:g} × σ_인필) + 닿는 길이 {ROLL_A:g} mm × 폭 × σ_인필 + 벽이 기둥처럼 받음 (롤러 반경 5 mm 가정) · '
+            f'주름 = 윗판이 인필 칸(간격 2·선폭/ρ, 격자 가정) 사이에서 꺾이거나 주름지는 응력(E {E_PLA:g} MPa)으로 상하층 몫을 깎음. '
+            '범위 위 끝은 낙관 값 (층간 전단 36 MPa 등). 인필 패턴·실제 접착에 따라 크게 달라질 수 있음.<br>'
             '두께 2배 → 약 4배, 폭 2배 → 2배, 받침 간격 2배 → 절반. 금은 <b>아랫면</b>(늘어나는 쪽)부터. '
             '<b>쳤을 때</b>(망치·떨어뜨림)는 천천히 누를 때보다 더 약할 수 있습니다 (추정).</p>')
     svgfig = ('<svg viewBox="0 0 320 62" style="width:100%;max-width:360px;display:block;margin:2px 0 6px" role="img" aria-label="양끝 받침, 가운데 누름, 간격 100 mm">'
