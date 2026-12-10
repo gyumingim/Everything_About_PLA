@@ -101,7 +101,7 @@
   <p class="note">계산 방식: <b>강도 = 인필 실측값 × 벽 배율</b>. 두 값은 서로 다른 논문에서 왔고, 곱하는 것은 가정입니다. 벽과 인필이 서로 영향을 준다는(교호작용) 연구도 있어서 실제와 다를 수 있습니다. 저장소 <code>web/calc.py</code>의 <code>material()</code>과 같은 식입니다.</p>
 
   <h2>벽 × 인필 강도표 (MPa)</h2>
-  <p class="sub">셀을 누르면 계산기에 들어갑니다. 흐린 칸은 실측 범위 밖이라 끝값으로 고정한 값입니다.</p>
+  <p class="sub">셀을 누르면 계산기에 들어갑니다. <b>?</b> 칸은 실측 데이터가 없는 조합입니다. 벽은 1–3겹, 인필은 40–100 %만 시험됐습니다. 벽 2/4/6겹을 시험한 논문은 있지만 겹 수별 강도값을 공개하지 않았습니다.</p>
   <div class="wrap"><table class="grid" id="grid"></table></div>
 
   <h2>근거 실측값</h2>
@@ -181,15 +181,15 @@ function update(from) {
   if (from === "infN") $("inf").value = $("infN").value;
   const w = +$("wallN").value, i = +$("infN").value, lw = +$("lw").value, b = +$("b").value, h = +$("h").value;
   const m = material(i, w), sf = solidFraction(b, h, w, lw, i);
-  $("oTs").textContent = f(m.ts);
+  $("oTs").textContent = (m.clI || m.clW) ? "? (" + f(m.ts) + ")" : f(m.ts);
   $("oPct").textContent = f(100 * m.ts / FULL, 0) + " %";
   $("oFrac").textContent = f(100 * sf.frac, 0) + " %";
   $("oEff").textContent = f((m.ts / FULL) / sf.frac, 2);
   $("oWt").textContent = f(sf.t, 2);
   $("oE").textContent = f(m.E, 0);
   const ws = [];
-  if (m.clW) ws.push(`벽 ${w}겹: 실측은 1–3겹뿐이라 3겹 값으로 고정했습니다. 4겹 이상의 효과는 데이터가 없습니다.`);
-  if (m.clI) ws.push(`인필 ${i} %: 실측은 40–100 %뿐이라 40 % 값으로 고정했습니다. 실제는 더 약할 수 있습니다.`);
+  if (m.clW) ws.push(`벽 ${w}겹: 실측은 1–3겹뿐입니다. 괄호 안 숫자는 3겹 값을 그대로 쓴 것이고, 4겹 이상의 실제 강도는 모릅니다.`);
+  if (m.clI) ws.push(`인필 ${i} %: 실측은 40–100 %뿐입니다. 괄호 안 숫자는 40 % 값을 쓴 것이고, 실제는 더 약할 수 있습니다.`);
   ws.push("상하 솔리드 층·출력 방향·패턴은 반영되지 않습니다.");
   $("warns").innerHTML = ws.map(s => `<div>⚠ ${s}</div>`).join("");
   drawGrid(w, i);
@@ -205,8 +205,12 @@ function drawGrid(selW, selI) {
     for (const i of infs) {
       const m = material(i, w), t = (m.ts - min) / (max - min);
       const bg = `color-mix(in srgb, var(--accent) ${Math.round(8 + 60 * t)}%, var(--card))`;
-      const cls = ["cell", (m.clI || m.clW) ? "ext" : "", (w === selW && i === Math.round(selI / 10) * 10) ? "sel" : ""].join(" ");
-      html += `<td class="${cls}" style="background:${bg};cursor:pointer" data-w="${w}" data-i="${i}">${f(m.ts)}</td>`;
+      const out = m.clI || m.clW;
+      const cls = ["cell", out ? "ext" : "", (w === selW && i === Math.round(selI / 10) * 10) ? "sel" : ""].join(" ");
+      const why = m.clW ? "벽 4겹 이상은 실측 없음" : "인필 40 % 미만은 실측 없음";
+      html += out
+        ? `<td class="${cls}" style="cursor:pointer" title="${why}" data-w="${w}" data-i="${i}">?</td>`
+        : `<td class="${cls}" style="background:${bg};cursor:pointer" data-w="${w}" data-i="${i}">${f(m.ts)}</td>`;
     }
     html += "</tr>";
   }
@@ -245,7 +249,7 @@ $("tOpt").innerHTML = "<tr><th>인자</th><th>방향</th><th>근거</th></tr>" +
   const m = material(15, 5);
   $("mine").innerHTML = `
     <p style="margin-top:0">외벽느림 프리셋: <b>벽 5겹</b> · 인필 <b>15 % gyroid</b>(기본값 유지) · 상단 층 <b>6</b>.</p>
-    <p>계산기 값: <b>${f(m.ts)} MPa</b> (꽉 찬 것의 ${f(100 * m.ts / FULL, 0)} %). 다만 이 숫자는 <b>실측 범위 밖</b>입니다.
+    <p>계산기로는 <b>값을 낼 수 없습니다</b>. 벽 5겹과 인필 15 % 모두 실측 범위 밖입니다. 끝값으로 대신 계산하면 ${f(m.ts)} MPa이지만 근거 없는 숫자입니다.
     벽은 3겹까지, 인필은 40 %부터만 데이터가 있어 둘 다 끝값으로 고정됐습니다. 벽 4–5겹은 이 값보다 강할 가능성이 크고, 인필 15 %는 이 값보다 약할 수 있습니다.</p>
     <p style="margin-bottom:0">얇은 부품은 벽 5겹(약 ${f(5 * 0.42, 1)} mm)만으로 단면 대부분이 채워져 사실상 꽉 찬 상태가 됩니다. 이때는 인필 밀도가 거의 상관없습니다. 상단 층 6은 ANOVA에서 가장 큰 인자(상하 솔리드 층)를 늘린 쪽입니다.</p>`;
 }
