@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>벽·인필 강도 — PLA</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #fff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e4e3de;
+    --accent: #0f8a4a; --accent-soft: #e6f4ec; --warn: #9a5b00; --warn-soft: #fdf3e2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151514; --card: #1e1e1c; --ink: #ecebe6; --muted: #9b9a93; --line: #33322e;
+      --accent: #4cc883; --accent-soft: #1c3226; --warn: #e0a64a; --warn-soft: #362a17; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 20px 80px; }
+  nav { display: flex; gap: 6px; margin-bottom: 24px; flex-wrap: wrap; }
+  nav a { padding: 6px 12px; border-radius: 999px; text-decoration: none; color: var(--muted); border: 1px solid var(--line); font-size: 14px; }
+  nav a.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  h2 { font-size: 19px; margin: 40px 0 12px; }
+  .note { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 14px; font-size: 14px; margin: 12px 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; overflow: hidden; font-size: 15px; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 13px; color: var(--muted); font-weight: 600; background: var(--bg); }
+  tr:last-child td { border-bottom: 0; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wrap { overflow-x: auto; }
+  .src { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .src a { color: var(--muted); }
+  .key { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .key li { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+  .key b { color: var(--accent); }
+  /* calculator */
+  .calc { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(260px, 1.2fr); gap: 16px; }
+  @media (max-width: 680px) { .calc { grid-template-columns: 1fr; } }
+  label { display: block; font-size: 14px; color: var(--muted); margin: 10px 0 4px; }
+  label:first-child { margin-top: 0; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  input[type=range] { flex: 1; accent-color: var(--accent); }
+  input[type=number] { width: 80px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; }
+  .out { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { background: var(--bg); border-radius: 10px; padding: 12px 14px; }
+  .stat b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; color: var(--accent); }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .warns { margin-top: 10px; }
+  .warns div { font-size: 13px; color: var(--warn); }
+  /* heat grid */
+  .grid td.cell { text-align: center; font-variant-numeric: tabular-nums; font-size: 13px; padding: 6px 4px; }
+  .grid td.cell.sel { outline: 2px solid var(--ink); outline-offset: -2px; font-weight: 700; }
+  .grid td.cell.ext { opacity: .45; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <nav><a href="/">출력 설정</a><a class="on" href="/strength.html">벽·인필 강도</a></nav>
+  <h1>벽·인필에 따른 강도</h1>
+  <p class="sub">PLA 출력물의 인장강도를 벽 수와 인필 밀도로 추정합니다. 문헌 실측값 기반.</p>
+
+  <h2>결론 먼저</h2>
+  <ul class="key">
+    <li><b>인장강도(부러지는 힘)</b>는 벽 두께가 가장 크게 좌우합니다. 벽 1→3겹이면 <b>+51 %</b>.</li>
+    <li><b>강성(덜 휘는 정도)과 압축</b>은 인필 밀도가 좌우합니다. 인필 40→100 %면 인장강도 약 <b>2배</b>(22.5→45.0 MPa).</li>
+    <li><b>상하 솔리드 층 수</b>가 인장강도 기여율 <b>78 %</b>로 가장 큰 인자라는 연구도 있습니다. 다만 층 수별 강도값이 없어 계산기에는 넣지 못했습니다.</li>
+    <li><b>세워 출력(층에 수직 하중)</b>은 눕힌 것의 약 <b>24 %</b>밖에 안 됩니다. 방향이 벽·인필보다 더 중요할 수 있습니다.</li>
+    <li>인필 패턴 순위는 밀도에 따라 뒤집힙니다. 같은 60 %에서는 Grid가 가장 강했습니다.</li>
+  </ul>
+
+  <h2>계산기</h2>
+  <div class="card calc">
+    <div>
+      <label>벽(둘레) 수</label>
+      <div class="row"><input id="wall" type="range" min="1" max="6" step="1" value="3"><input id="wallN" type="number" min="1" max="6" step="1" value="3"></div>
+      <label>인필 밀도 (%)</label>
+      <div class="row"><input id="inf" type="range" min="0" max="100" step="5" value="15"><input id="infN" type="number" min="0" max="100" step="5" value="15"></div>
+      <label>선폭 (mm)</label>
+      <div class="row"><input id="lw" type="number" min="0.2" max="1" step="0.01" value="0.42"></div>
+      <label>단면 폭 × 높이 (mm) — 질량 비율 계산용</label>
+      <div class="row"><input id="b" type="number" min="1" step="1" value="20"> × <input id="h" type="number" min="1" step="1" value="10"></div>
+    </div>
+    <div>
+      <div class="out">
+        <div class="stat"><b id="oTs">–</b><span>추정 인장강도 (MPa)</span></div>
+        <div class="stat"><b id="oPct">–</b><span>꽉 찬 PLA(인필 100 %, 벽 3) 대비</span></div>
+        <div class="stat"><b id="oFrac">–</b><span>단면 중 재료 비율 (≈ 질량 비율)</span></div>
+        <div class="stat"><b id="oEff">–</b><span>질량 대비 강도 (꽉 찬 것 = 1)</span></div>
+        <div class="stat"><b id="oWt">–</b><span>벽 두께 (mm)</span></div>
+        <div class="stat"><b id="oE">–</b><span>추정 탄성계수 E (MPa)</span></div>
+      </div>
+      <div class="warns" id="warns"></div>
+    </div>
+  </div>
+  <p class="note">계산 방식: <b>강도 = 인필 실측값 × 벽 배율</b>. 두 값은 서로 다른 논문에서 왔고, 곱하는 것은 가정입니다. 벽과 인필이 서로 영향을 준다는(교호작용) 연구도 있어서 실제와 다를 수 있습니다. 저장소 <code>web/calc.py</code>의 <code>material()</code>과 같은 식입니다.</p>
+
+  <h2>벽 × 인필 강도표 (MPa)</h2>
+  <p class="sub">셀을 누르면 계산기에 들어갑니다. 흐린 칸은 실측 범위 밖이라 끝값으로 고정한 값입니다.</p>
+  <div class="wrap"><table class="grid" id="grid"></table></div>
+
+  <h2>근거 실측값</h2>
+  <div class="wrap"><table id="tInfill"></table></div>
+  <p class="src" id="sInfill"></p>
+  <div style="height:14px"></div>
+  <div class="wrap"><table id="tWall"></table></div>
+  <p class="src" id="sWall"></p>
+
+  <h2>인필 패턴 (같은 밀도 60 %, 벽 3겹)</h2>
+  <div class="wrap"><table id="tPat"></table></div>
+  <p class="src" id="sPat"></p>
+
+  <h2>출력 방향</h2>
+  <div class="wrap"><table id="tDir"></table></div>
+  <p class="src" id="sDir"></p>
+
+  <h2>무엇이 강도를 가장 좌우하나 (ANOVA)</h2>
+  <div class="wrap"><table id="tAnova"></table></div>
+  <p class="src" id="sAnova"></p>
+
+  <h2>최대 강도를 위한 조합</h2>
+  <div class="wrap"><table id="tOpt"></table></div>
+
+  <h2>내 설정(외벽느림)에 대입하면</h2>
+  <div class="card" id="mine"></div>
+
+  <footer>숫자 원본: Everything_About_PLA / web/data.py · docs/02-pla-infill-wall.md · 생성 {{BUILT}}</footer>
+</main>
+<script>
+const D = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const f = (x, d = 1) => Number(x).toFixed(d);
+
+function lerp(pts, x, kx, ky) {
+  pts = [...pts].sort((a, b) => a[kx] - b[kx]);
+  if (x <= pts[0][kx]) return [pts[0][ky], x < pts[0][kx]];
+  const last = pts[pts.length - 1];
+  if (x >= last[kx]) return [last[ky], x > last[kx]];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1];
+    if (a[kx] <= x && x <= b[kx]) {
+      const t = (x - a[kx]) / (b[kx] - a[kx]);
+      return [a[ky] + t * (b[ky] - a[ky]), false];
+    }
+  }
+}
+// = web/calc.py material()
+function material(infill, wall) {
+  const [tsI, clI] = lerp(D.INFILL, infill, "infill", "ts");
+  const [eI] = lerp(D.INFILL.filter(r => !r.e_excluded), infill, "infill", "e");
+  const [tsW, clW] = lerp(D.WALL, wall, "wall", "ts");
+  const ref = D.WALL.find(w => w.wall === D.WALL_REF).ts;
+  return { ts: tsI * tsW / ref, E: eI, clI, clW };
+}
+// = web/calc.py solid_fraction() rect
+function solidFraction(b, h, wall, lw, infill) {
+  const A = b * h, t = wall * lw;
+  let wa = Math.min(2 * (b + h) * t - 4 * t * t, A); wa = Math.max(wa, 0);
+  const core = Math.max(A - wa, 0);
+  return { frac: (wa + core * infill / 100) / A, t };
+}
+const FULL = material(100, 3).ts;
+
+function srcLine(el, key) {
+  const s = D.SOURCES[key];
+  if (s) el.textContent = `출처 [${key}] ${s.id} — ${s.cond}`;
+}
+function linkSrc(el, obj) {
+  el.innerHTML = `출처: <a href="${obj.url}" target="_blank" rel="noopener">${obj.source}</a> — ${obj.cond}`;
+}
+
+function update(from) {
+  if (from === "wall") $("wallN").value = $("wall").value;
+  if (from === "wallN") $("wall").value = $("wallN").value;
+  if (from === "inf") $("infN").value = $("inf").value;
+  if (from === "infN") $("inf").value = $("infN").value;
+  const w = +$("wallN").value, i = +$("infN").value, lw = +$("lw").value, b = +$("b").value, h = +$("h").value;
+  const m = material(i, w), sf = solidFraction(b, h, w, lw, i);
+  $("oTs").textContent = f(m.ts);
+  $("oPct").textContent = f(100 * m.ts / FULL, 0) + " %";
+  $("oFrac").textContent = f(100 * sf.frac, 0) + " %";
+  $("oEff").textContent = f((m.ts / FULL) / sf.frac, 2);
+  $("oWt").textContent = f(sf.t, 2);
+  $("oE").textContent = f(m.E, 0);
+  const ws = [];
+  if (m.clW) ws.push(`벽 ${w}겹: 실측은 1–3겹뿐이라 3겹 값으로 고정했습니다. 4겹 이상의 효과는 데이터가 없습니다.`);
+  if (m.clI) ws.push(`인필 ${i} %: 실측은 40–100 %뿐이라 40 % 값으로 고정했습니다. 실제는 더 약할 수 있습니다.`);
+  ws.push("상하 솔리드 층·출력 방향·패턴은 반영되지 않습니다.");
+  $("warns").innerHTML = ws.map(s => `<div>⚠ ${s}</div>`).join("");
+  drawGrid(w, i);
+}
+
+function drawGrid(selW, selI) {
+  const infs = []; for (let i = 10; i <= 100; i += 10) infs.push(i);
+  const walls = [1, 2, 3, 4, 5];
+  const max = FULL, min = material(10, 1).ts;
+  let html = "<tr><th>벽 \\ 인필</th>" + infs.map(i => `<th class="num">${i}%</th>`).join("") + "</tr>";
+  for (const w of walls) {
+    html += `<tr><th>${w}겹</th>`;
+    for (const i of infs) {
+      const m = material(i, w), t = (m.ts - min) / (max - min);
+      const bg = `color-mix(in srgb, var(--accent) ${Math.round(8 + 60 * t)}%, var(--card))`;
+      const cls = ["cell", (m.clI || m.clW) ? "ext" : "", (w === selW && i === Math.round(selI / 10) * 10) ? "sel" : ""].join(" ");
+      html += `<td class="${cls}" style="background:${bg};cursor:pointer" data-w="${w}" data-i="${i}">${f(m.ts)}</td>`;
+    }
+    html += "</tr>";
+  }
+  $("grid").innerHTML = html;
+}
+$("grid").addEventListener("click", e => {
+  const td = e.target.closest("td.cell"); if (!td) return;
+  $("wallN").value = td.dataset.w; $("infN").value = td.dataset.i;
+  update("wallN"); update("infN");
+});
+for (const id of ["wall", "wallN", "inf", "infN", "lw", "b", "h"]) $(id).addEventListener("input", () => update(id));
+
+// tables
+$("tInfill").innerHTML = "<tr><th>인필 (%)</th><th class='num'>인장강도 (MPa)</th><th class='num'>탄성계수 (MPa)</th></tr>" +
+  D.INFILL.map(r => `<tr><td>${r.infill}</td><td class="num">${f(r.ts, 2)} ± ${f(r.ts_sd, 2)}</td><td class="num">${f(r.e, 0)} ± ${f(r.e_sd, 0)}${r.e_excluded ? " ⚠ 역전, 계산 제외" : ""}</td></tr>`).join("");
+srcLine($("sInfill"), "1");
+const wref = D.WALL.find(w => w.wall === D.WALL_REF).ts;
+$("tWall").innerHTML = "<tr><th>벽 수</th><th class='num'>인장강도 (MPa)</th><th class='num'>탄성계수 (MPa)</th><th class='num'>배율 (2겹 = 1)</th></tr>" +
+  D.WALL.map(r => `<tr><td>${r.wall}겹</td><td class="num">${f(r.ts, 2)}</td><td class="num">${f(r.e, 0)}</td><td class="num">${f(r.ts / wref, 2)}</td></tr>`).join("");
+srcLine($("sWall"), "2");
+$("tPat").innerHTML = "<tr><th>패턴</th><th class='num'>인장강도 (MPa)</th></tr>" +
+  D.INFILL_PATTERN.rows.map(r => `<tr><td>${r.pattern}</td><td class="num">${f(r.ts, 2)} ± ${f(r.sd, 2)}</td></tr>`).join("");
+$("sPat").innerHTML = `${D.INFILL_PATTERN.note} 출처: <a href="${D.INFILL_PATTERN.url}" target="_blank" rel="noopener">${D.INFILL_PATTERN.source}</a> — ${D.INFILL_PATTERN.cond}. Gyroid는 이 비교에 없습니다.`;
+const dirKo = { "Flat": "눕혀서 (Flat)", "On-edge": "옆으로 세워 (On-edge)", "Upright": "똑바로 세워 (Upright)" };
+$("tDir").innerHTML = "<tr><th>방향</th><th class='num'>인장강도 (MPa)</th><th class='num'>굽힘강도 (MPa)</th></tr>" +
+  D.DIRECTION.rows.map(r => `<tr><td>${dirKo[r.dir] || r.dir}</td><td class="num">${f(r.ts)} ± ${f(r.ts_sd)}</td><td class="num">${f(r.fs)} ± ${f(r.fs_sd)}</td></tr>`).join("");
+linkSrc($("sDir"), D.DIRECTION);
+$("tAnova").innerHTML = "<tr><th>인자</th><th>수준</th><th class='num'>인장강도 기여율</th><th class='num'>강성 기여율</th></tr>" +
+  D.ANOVA.factors.map(r => `<tr><td>${r.factor}</td><td>${r.levels}</td><td class="num">${f(r.ts_pct)} %</td><td class="num">${f(r.e_pct)} %</td></tr>`).join("");
+$("sAnova").innerHTML = `${D.ANOVA.warning} 출처: <a href="${D.ANOVA.url}" target="_blank" rel="noopener">${D.ANOVA.source}</a> — ${D.ANOVA.cond}`;
+$("tOpt").innerHTML = "<tr><th>인자</th><th>방향</th><th>근거</th></tr>" +
+  D.OPTIMUM.map(r => `<tr><td>${r.factor}</td><td>${r.dir}</td><td>${r.evidence} <span class="src">[${r.src}]</span></td></tr>`).join("");
+
+// my settings: 벽 5, sparse infill 15 % (기본값), gyroid, 상단 6층
+{
+  const m = material(15, 5);
+  $("mine").innerHTML = `
+    <p style="margin-top:0">외벽느림 프리셋: <b>벽 5겹</b> · 인필 <b>15 % gyroid</b>(기본값 유지) · 상단 층 <b>6</b>.</p>
+    <p>계산기 값: <b>${f(m.ts)} MPa</b> (꽉 찬 것의 ${f(100 * m.ts / FULL, 0)} %). 다만 이 숫자는 <b>실측 범위 밖</b>입니다.
+    벽은 3겹까지, 인필은 40 %부터만 데이터가 있어 둘 다 끝값으로 고정됐습니다. 벽 4–5겹은 이 값보다 강할 가능성이 크고, 인필 15 %는 이 값보다 약할 수 있습니다.</p>
+    <p style="margin-bottom:0">얇은 부품은 벽 5겹(약 ${f(5 * 0.42, 1)} mm)만으로 단면 대부분이 채워져 사실상 꽉 찬 상태가 됩니다. 이때는 인필 밀도가 거의 상관없습니다. 상단 층 6은 ANOVA에서 가장 큰 인자(상하 솔리드 층)를 늘린 쪽입니다.</p>`;
+}
+update();
+</script>
+</body>
+</html>

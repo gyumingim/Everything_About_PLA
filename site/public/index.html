@@ -16,7 +16,7 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink);
     font: 16px/1.6 system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; }
-  main { max-width: 860px; margin: 0 auto; padding: 40px 20px 80px; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 20px 80px; }
   h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.01em; }
   .sub { color: var(--muted); margin: 0 0 28px; }
   h2 { font-size: 19px; margin: 40px 0 12px; }
@@ -37,10 +37,14 @@
   .group td { background: var(--accent-soft); font-weight: 600; font-size: 14px; }
   footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
   .wrap { overflow-x: auto; }
+  nav { display: flex; gap: 6px; margin-bottom: 24px; flex-wrap: wrap; }
+  nav a { padding: 6px 12px; border-radius: 999px; text-decoration: none; color: var(--muted); border: 1px solid var(--line); font-size: 14px; }
+  nav a.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 </style>
 </head>
 <body>
 <main>
+  <nav><a class="on" href="/">출력 설정</a><a href="/strength.html">벽·인필 강도</a></nav>
   <h1>PLA 출력 설정</h1>
   <p class="sub">Bambu Lab P1S · 0.4 노즐 · Bambu PLA Basic · Textured PEI 판 · 2026-12-10 기준</p>
 
