@@ -46,11 +46,11 @@ def rom(P, b, t, n, k, rho, w=W_LINE, h=H_LAYER):
 def corr(P, n, i):
     """실측/공식 보정 배율을 거리 가중(IDW, 거듭제곱 4)으로 섞는다.
     실측 칸에서는 그 칸의 배율과 정확히 같고, 사이에서는 매끄럽게 이어진다.
-    거리: 벽 1겹 차이 ≈ 인필 20 %p 차이."""
+    거리: 벽 1겹 차이 ≈ 인필 10 %p 차이 (5–20 을 훑어 모든 표에서 역전이 없는 값으로 정함)."""
     num = den = 0.0
     for (an, ai), (av, _) in MEAS.items():
         c = av / rom(P, *SPEC, an, an, ai / 100)
-        d2 = ((an - n) * 20) ** 2 + (ai - i) ** 2
+        d2 = ((an - n) * 10) ** 2 + (ai - i) ** 2
         if d2 == 0:
             return c
         num += c / d2 ** 2
@@ -58,11 +58,30 @@ def corr(P, n, i):
     return num / den
 
 
+# 인필 100 % = 단면이 전부 꽉 참 → 벽·상하 층 수와 무관하게 같다.
+# 남는 차이는 선 방향뿐: 벽 선은 하중 방향(0°), 인필·상하 선은 ±45°.
+# 근거 [9] Polymers 2026 18(2):158, 인필 100 %, 항복강도 래스터 0°/45°/90° = 29.0/27.4/25.7 MPa
+#   → 벽/인필 강도비 1.0(같다고 봄, 가운데) ~ 29.0/25.7 = 1.13(최대) 를 범위로 쓴다.
+SOLID_RATIO = (1.0, 29.0 / 25.7)
+
+
+def est_solid(n, k, b=SPEC[0], t=SPEC[1]):
+    v0 = MEAS[(3, 100)][0]
+    def r(q):
+        P = {"sigma_w": q, "sigma_s": 1.0, "m": 1.0}
+        return v0 * rom(P, b, t, n, k, 1.0) / rom(P, *SPEC, 3, 3, 1.0)
+    vals = [r(q) for q in SOLID_RATIO]
+    return vals[0], min(vals), max(vals)
+
+
 def est(n, k, i, b=SPEC[0], t=SPEC[1]):
     """(값, 하한, 상한, 실측여부). 공식 × 보정 배율(실측 5칸에 정확히 맞춤)."""
     if (n, i) in MEAS and k == n and (b, t) == SPEC:
         v = MEAS[(n, i)][0]
         return v, v, v, True, (n, i)
+    if i >= 100:
+        v, lo, hi = est_solid(n, k, b, t)
+        return v, lo, hi, False, None
     vals = [rom(SETS[s], b, t, n, k, i / 100) * corr(SETS[s], n, i) for s in ("lo", "mid", "hi")]
     return vals[1], min(vals), max(vals), False, None
 
@@ -171,6 +190,8 @@ assert "{{" not in out, "치환 안 된 자리표시자"
 # 자체 검사: 실측 칸은 논문 값과 정확히 같아야 한다
 for (n, i), (v, _) in MEAS.items():
     assert abs(est(n, n, i)[0] - v) < 1e-9
+# 자체 검사: 인필 100 % 는 벽 수와 무관하게 같다 (가운데 값)
+assert all(abs(est(n, n, 100)[0] - MEAS[(3, 100)][0]) < 1e-9 for n in WALLS)
 # 자체 검사 2: 벽·인필이 늘면 강도가 줄지 않아야 한다 (인필 100 % 근처의 0.5 MPa 이내 차이는 허용 — 꽉 찬 단면이라 사실상 같음)
 for n in WALLS:
     seq = [est(n, n, i)[0] for i in INF]
