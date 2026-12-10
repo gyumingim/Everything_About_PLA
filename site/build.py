@@ -112,13 +112,34 @@ vmin = est(1, 1, 10)[0]
 vmax = max(est(n, n, 100)[0] for n in WALLS)
 
 
-def cell(v, lo, hi, meas, sd=None):
+RHO_PLA = data.RHO_PLA   # g/cm³ (제조사 공칭)
+
+
+def wfrac(n, k, i, b=SPEC[0], t=SPEC[1], w=W_LINE, h=H_LAYER):
+    """무게 비율 (꽉 찬 단면 = 1). 벽·상하 = 꽉 참, 인필 = 밀도만큼. 단면 면적 기준.
+    검증: Sherrill 2026 실측 필라멘트 g (16 패턴 × 10–100 %, 벽2·상하4 가정) 평균 −0.7 %p, 최대 9 %p."""
+    A = b * t
+    wall = min(2 * n * w, b) * t
+    ib = max(b - 2 * n * w, 0.0)
+    skin = ib * min(2 * k * h, t)
+    core = ib * max(t - 2 * k * h, 0.0)
+    return (wall + skin + core * i / 100) / A
+
+
+SOLID_G100 = SPEC[0] * SPEC[1] * 100 / 1000 * RHO_PLA   # 시험편 단면 길이 100 mm 꽉 찬 무게 (g)
+
+
+def wlabel(n, k, i, b=SPEC[0], t=SPEC[1]):
+    return f'<small class="wt">무게 {wfrac(n, k, i, b, t) * 100:.0f} %</small>'
+
+
+def cell(v, lo, hi, meas, sd=None, wt=""):
     t = (v - vmin) / (vmax - vmin)
     bg = f"color-mix(in srgb, var(--accent) {round(6 + 55 * max(0, min(1, t)))}%, var(--card))"
     if meas:
-        return f'<td class="num m" style="background:{bg}" title="실측 ± {sd}">{f1(v)}</td>'
+        return f'<td class="num m" style="background:{bg}" title="실측 ± {sd}">{f1(v)}{wt}</td>'
     return (f'<td class="num e" style="background:{bg}">{f1(v)}'
-            f'<small>{f1(lo)}–{f1(hi)}</small></td>')
+            f'<small>{f1(lo)}–{f1(hi)}</small>{wt}</td>')
 
 
 rows = ['<tr><th>벽 = 상하 층</th>' + "".join(f'<th class="num">{i}%</th>' for i in INF) + "</tr>"]
@@ -126,7 +147,7 @@ for n in WALLS:
     r = f"<tr><th>{n}겹 / {n}층</th>"
     for i in INF:
         v, lo, hi, m, _ = est(n, n, i)
-        r += cell(v, lo, hi, m, MEAS.get((n, i), (0, 0))[1])
+        r += cell(v, lo, hi, m, MEAS.get((n, i), (0, 0))[1], wlabel(n, n, i))
     rows.append(r + "</tr>")
 T_MAIN = "\n".join(rows)
 
@@ -138,7 +159,7 @@ def split_table(i):
         r = f"<tr><th>{n}겹</th>"
         for k in ks:
             v, lo, hi, m, _ = est(n, k, i)
-            r += cell(v, lo, hi, m, MEAS.get((n, i), (0, 0))[1])
+            r += cell(v, lo, hi, m, MEAS.get((n, i), (0, 0))[1], wlabel(n, k, i))
         out.append(r + "</tr>")
     return "\n".join(out)
 
@@ -153,7 +174,8 @@ for b, t in SIZES:
     r = f"<tr><th>{b:g}×{t:g}</th>"
     for n in range(2, 11):
         v = est(n, n, 15, b, t)[0]
-        r += f'<td class="num">{f1(v)}<small>{"기준" if n == 2 else f"+{(v / base - 1) * 100:.0f} %"}</small></td>'
+        r += (f'<td class="num">{f1(v)}<small>{"기준" if n == 2 else f"+{(v / base - 1) * 100:.0f} %"}</small>'
+              f'{wlabel(n, n, 15, b, t)}</td>')
     rows.append(r + "</tr>")
 T_SIZE = "\n".join(rows)
 
@@ -190,25 +212,27 @@ import csv  # noqa: E402
 X = json.loads((ROOT / "docs" / "data" / "extra_measured.json").read_text(encoding="utf-8"))
 SH = [r for r in csv.reader(l for l in (ROOT / "docs" / "data" / "sherrill2026_pattern_infill.csv")
       .read_text(encoding="utf-8").splitlines() if not l.startswith("#"))][1:]
-sh = {}
+sh, shg = {}, {}
 for p, i, g, E, u, e in SH:
     sh.setdefault(p, {})[int(i)] = float(u)
+    shg.setdefault(p, {})[int(i)] = float(g)
 SH_INF = list(range(10, 101, 10))
 allu = [v for d in sh.values() for v in d.values()]
 umin, umax = min(allu), max(allu)
 
 
-def hcell(v, lo, hi, bold=False):
+def hcell(v, lo, hi, bold=False, g=None):
     t = (v - lo) / (hi - lo) if hi > lo else 0
     bg = f"color-mix(in srgb, var(--accent) {round(6 + 55 * t)}%, var(--card))"
-    return f'<td class="num{" m" if bold else ""}" style="background:{bg}">{v:.1f}</td>'
+    gl = f'<small class="wt">{g:.2f} g</small>' if g is not None else ""
+    return f'<td class="num{" m" if bold else ""}" style="background:{bg}">{v:.1f}{gl}</td>'
 
 
 order = sorted(sh, key=lambda p: -sh[p][10])
 rows = ['<tr><th>패턴 / 인필</th>' + "".join(f'<th class="num">{i}%</th>' for i in SH_INF) + "</tr>"]
 for p in order:
     star = " ★" if p == "Gyroid" else ""
-    rows.append(f"<tr><th>{html.escape(p)}{star}</th>" + "".join(hcell(sh[p][i], umin, umax, p == "Gyroid") for i in SH_INF) + "</tr>")
+    rows.append(f"<tr><th>{html.escape(p)}{star}</th>" + "".join(hcell(sh[p][i], umin, umax, p == "Gyroid", shg[p][i]) for i in SH_INF) + "</tr>")
 T_SHERRILL = "\n".join(rows)
 G15 = (sh["Gyroid"][10] + sh["Gyroid"][20]) / 2
 
@@ -247,6 +271,7 @@ repl = {
     "{{T_SHERRILL}}": T_SHERRILL, "{{T_KAK}}": T_KAK, "{{T_TUN}}": T_TUN, "{{T_HOM}}": T_HOM,
     "{{T_FAI}}": T_FAI, "{{T_SHW}}": T_SHW, "{{G15}}": f"{G15:.1f}",
     "{{G10}}": f"{sh['Gyroid'][10]:.2f}", "{{G20}}": f"{sh['Gyroid'][20]:.2f}",
+    "{{G100}}": f"{SOLID_G100:.2f}",
     "{{BUILT}}": date.today().isoformat(),
 }
 out = (HERE / "strength.tpl.html").read_text(encoding="utf-8")
