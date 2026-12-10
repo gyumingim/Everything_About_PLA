@@ -107,7 +107,7 @@ def f1(x):
 
 # ── 표 1: 벽(=상하 층) × 인필, 시험편 단면 ─────────────────────────
 INF = [10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100]
-WALLS = [1, 2, 3, 4, 5, 6]
+WALLS = list(range(1, 11))   # 벽 1–10겹 (Kakošová 실측 범위)
 vmin = est(1, 1, 10)[0]
 vmax = max(est(n, n, 100)[0] for n in WALLS)
 
@@ -134,7 +134,7 @@ T_MAIN = "\n".join(rows)
 def split_table(i):
     ks = [2, 3, 4, 5, 6]
     out = ['<tr><th>벽 \\ 상하 층</th>' + "".join(f'<th class="num">{k}층</th>' for k in ks) + "</tr>"]
-    for n in [2, 3, 4, 5, 6]:
+    for n in range(1, 11):
         r = f"<tr><th>{n}겹</th>"
         for k in ks:
             v, lo, hi, m, _ = est(n, k, i)
@@ -147,11 +147,11 @@ T_SPLIT15, T_SPLIT40 = split_table(15), split_table(40)
 
 # ── 표 3: 부품 크기별 — 벽(=상하 층) 늘릴 때 강도 (인필 15 %), 벽 2겹 대비 % ──
 SIZES = [(6, 3), (10, 4), (20, 10), (40, 20), (80, 40)]
-rows = ['<tr><th>단면 (폭×두께 mm)</th>' + "".join(f'<th class="num">벽 {n}</th>' for n in [2, 3, 4, 5, 6]) + "</tr>"]
+rows = ['<tr><th>단면 (폭×두께 mm)</th>' + "".join(f'<th class="num">벽 {n}</th>' for n in range(2, 11)) + "</tr>"]
 for b, t in SIZES:
     base = est(2, 2, 15, b, t)[0]
     r = f"<tr><th>{b:g}×{t:g}</th>"
-    for n in [2, 3, 4, 5, 6]:
+    for n in range(2, 11):
         v = est(n, n, 15, b, t)[0]
         r += f'<td class="num">{f1(v)}<small>{"기준" if n == 2 else f"+{(v / base - 1) * 100:.0f} %"}</small></td>'
     rows.append(r + "</tr>")
@@ -269,9 +269,9 @@ for i in INF:
     assert all(b >= a - 0.5 for a, b in zip(seq, seq[1:])), f"벽 방향 역전 인필{i}: {seq}"
 for i in (15, 40):
     for k in (2, 3, 4, 5, 6):
-        seq = [est(n, k, i)[0] for n in (2, 3, 4, 5, 6)]
+        seq = [est(n, k, i)[0] for n in range(1, 11)]
         assert all(b >= a - 0.5 for a, b in zip(seq, seq[1:])), f"2절 벽 방향 역전 인필{i} 상하{k}: {seq}"
-    for n in (2, 3, 4, 5, 6):
+    for n in range(1, 11):
         seq = [est(n, k, i)[0] for k in (2, 3, 4, 5, 6)]
         assert all(b >= a - 0.5 for a, b in zip(seq, seq[1:])), f"2절 상하 방향 역전 인필{i} 벽{n}: {seq}"
 print("wrote site/public/strength.html — 실측 5칸 일치 · 단조 증가 확인 (1·2절)")
