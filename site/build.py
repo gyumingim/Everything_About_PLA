@@ -22,6 +22,7 @@ D = {
     "OPTIMUM": data.OPTIMUM,
     "SOURCES": {str(k): v for k, v in data.SOURCES.items()},
     "RHO": data.RHO_PLA,
+    "ROM": json.loads((Path(__file__).parent / "fit" / "rom_params.json").read_text(encoding="utf-8")),
 }
 
 tpl = (Path(__file__).parent / "strength.tpl.html").read_text(encoding="utf-8")
