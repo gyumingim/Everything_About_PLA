@@ -19,8 +19,19 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "web"))
 import data  # noqa: E402
 
-ROM = json.loads((HERE / "fit" / "rom_params.json").read_text(encoding="utf-8"))
-SETS = ROM["sets"]
+# 공식 계수: 5개 논문 공동 맞춤 (site/fit/fit_multi.py). r = 벽/상하 강도비, m = 인필 지수.
+# 범위(lo/hi) = r 프로파일에서 RMS ≤ 최소×1.1 인 양 끝. 절대 수준은 아래 보정으로 PMC12251818 실측에 맞춘다.
+MP = json.loads((HERE / "fit" / "multi_params.json").read_text(encoding="utf-8"))
+_S0 = MP["S"]["P12251818"]
+
+
+def _set(r):
+    rr, rms, mm = min(MP["profile"], key=lambda p: abs(p[0] - r))
+    return {"sigma_w": r * _S0, "sigma_s": _S0, "m": mm, "r": r}
+
+
+SETS = {"lo": _set(MP["r_range"][0]), "mid": {"sigma_w": MP["r"] * _S0, "sigma_s": _S0, "m": MP["m"], "r": MP["r"]},
+        "hi": _set(MP["r_range"][1])}
 W_LINE, H_LAYER = 0.4, 0.2          # 논문 미기재 → 가정 (fit 과 같은 값)
 SPEC = (10.0, 4.0)                   # 시험편 게이지 단면 — ISO 527-2 1A 로 가정
 
@@ -83,7 +94,11 @@ def est(n, k, i, b=SPEC[0], t=SPEC[1]):
         v, lo, hi = est_solid(n, k, b, t)
         return v, lo, hi, False, None
     vals = [rom(SETS[s], b, t, n, k, i / 100) * corr(SETS[s], n, i) for s in ("lo", "mid", "hi")]
-    return vals[1], min(vals), max(vals), False, None
+    v, lo, hi = vals[1], min(vals), max(vals)
+    # 인필을 늘려서 약해질 수는 없다 → 같은 벽 수·상하 층의 인필 100 % 값(꽉 찬 단면)을 상한으로.
+    # (실측: 인필 100 % 에서는 벽을 늘려도 강해지지 않음 — Tunçay 45° 벽 2→8: 52.42→49.46)
+    s0, slo, shi = est_solid(n, k, b, t)
+    return min(v, s0), min(lo, slo), min(hi, shi), False, None
 
 
 def f1(x):
@@ -227,7 +242,8 @@ repl = {
     "{{PAT_SRC}}": html.escape(f"{P['source']} — {P['cond']}"),
     "{{DIR_SRC}}": html.escape(f"{data.DIRECTION['source']} — {data.DIRECTION['cond']}"),
     "{{ANOVA_SRC}}": html.escape(f"{data.ANOVA['source']} — {data.ANOVA['cond']}"),
-    "{{SIG}}": f"{mid['sigma_s']:.0f}", "{{M}}": f"{mid['m']:.1f}",
+    "{{R}}": f"{MP['r']:.2f}", "{{RLO}}": f"{MP['r_range'][0]:.2f}", "{{RHI}}": f"{MP['r_range'][1]:.2f}",
+    "{{M}}": f"{MP['m']:.2f}", "{{RMS}}": f"{MP['rms_rel']*100:.1f}",
     "{{T_SHERRILL}}": T_SHERRILL, "{{T_KAK}}": T_KAK, "{{T_TUN}}": T_TUN, "{{T_HOM}}": T_HOM,
     "{{T_FAI}}": T_FAI, "{{T_SHW}}": T_SHW, "{{G15}}": f"{G15:.1f}",
     "{{G10}}": f"{sh['Gyroid'][10]:.2f}", "{{G20}}": f"{sh['Gyroid'][20]:.2f}",
