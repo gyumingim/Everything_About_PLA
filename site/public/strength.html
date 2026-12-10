@@ -16,46 +16,34 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink);
     font: 16px/1.6 system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; }
-  main { max-width: 900px; margin: 0 auto; padding: 24px 20px 80px; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 20px 80px; }
   nav { display: flex; gap: 6px; margin-bottom: 24px; flex-wrap: wrap; }
   nav a { padding: 6px 12px; border-radius: 999px; text-decoration: none; color: var(--muted); border: 1px solid var(--line); font-size: 14px; }
   nav a.on { background: var(--accent); border-color: var(--accent); color: #fff; }
   h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.01em; }
-  .sub { color: var(--muted); margin: 0 0 20px; }
-  h2 { font-size: 19px; margin: 40px 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 14px; }
+  h2 { font-size: 19px; margin: 40px 0 8px; }
+  h3 { font-size: 15px; margin: 16px 0 6px; }
   .note { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 14px; font-size: 14px; margin: 12px 0; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
   table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line);
     border-radius: 12px; overflow: hidden; font-size: 15px; }
-  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { font-size: 13px; color: var(--muted); font-weight: 600; background: var(--bg); }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 13px; color: var(--muted); font-weight: 600; background: var(--bg); white-space: nowrap; }
   tr:last-child td { border-bottom: 0; }
   .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .heat td.num { text-align: center; }
+  td.m { font-weight: 700; outline: 2px solid var(--ink); outline-offset: -2px; }
+  td.e { color: var(--muted); }
+  td small { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
   .wrap { overflow-x: auto; }
   .src { color: var(--muted); font-size: 13px; margin-top: 6px; }
-  .src a { color: var(--muted); }
   .key { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
   .key li { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
   .key b { color: var(--accent); }
-  /* calculator */
-  .calc { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(260px, 1.2fr); gap: 16px; }
-  @media (max-width: 680px) { .calc { grid-template-columns: 1fr; } }
-  label { display: block; font-size: 14px; color: var(--muted); margin: 10px 0 4px; }
-  label:first-child { margin-top: 0; }
-  .row { display: flex; align-items: center; gap: 10px; }
-  input[type=range] { flex: 1; accent-color: var(--accent); }
-  input[type=number] { width: 80px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px;
-    background: var(--bg); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; }
-  .out { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .stat { background: var(--bg); border-radius: 10px; padding: 12px 14px; }
-  .stat b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; color: var(--accent); }
-  .stat span { color: var(--muted); font-size: 13px; }
-  .warns { margin-top: 10px; }
-  .warns div { font-size: 13px; color: var(--warn); }
-  /* heat grid */
-  .grid td.cell { text-align: center; font-variant-numeric: tabular-nums; font-size: 13px; padding: 6px 4px; }
-  .grid td.cell.sel { outline: 2px solid var(--ink); outline-offset: -2px; font-weight: 700; }
-  .grid td.cell.ext { opacity: .45; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+  .legend span b { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; border-radius: 3px; }
+  pre { white-space: pre-wrap; font-size: 14px; background: var(--bg); padding: 10px 12px; border-radius: 8px; }
   footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
 </style>
 </head>
@@ -63,232 +51,100 @@
 <main>
   <nav><a href="/">출력 설정</a><a class="on" href="/strength.html">벽·인필 강도</a></nav>
   <h1>벽·인필에 따른 강도</h1>
-  <p class="sub">PLA 출력물의 인장강도를 벽 수와 인필 밀도로 추정합니다. 문헌 실측값 기반.</p>
+  <p class="sub">PLA 인장강도(MPa)를 미리 계산한 표입니다. 굵은 테두리 칸은 논문 실측값 그대로이고, 나머지는 공식 추정입니다.</p>
 
   <h2>결론 먼저</h2>
   <ul class="key">
-    <li><b>인장강도(부러지는 힘)</b>는 벽 두께가 가장 크게 좌우합니다. 벽 1→3겹이면 <b>+51 %</b>.</li>
-    <li><b>강성(덜 휘는 정도)과 압축</b>은 인필 밀도가 좌우합니다. 인필 40→100 %면 인장강도 약 <b>2배</b>(22.5→45.0 MPa).</li>
-    <li><b>상하 솔리드 층 수</b>가 인장강도 기여율 <b>78 %</b>로 가장 큰 인자라는 연구도 있습니다. 다만 층 수별 강도값이 없어 계산기에는 넣지 못했습니다.</li>
-    <li><b>세워 출력(층에 수직 하중)</b>은 눕힌 것의 약 <b>24 %</b>밖에 안 됩니다. 방향이 벽·인필보다 더 중요할 수 있습니다.</li>
-    <li>인필 패턴 순위는 밀도에 따라 뒤집힙니다. 같은 60 %에서는 Grid가 가장 강했습니다.</li>
+    <li>벽(과 상하 층)을 1→3겹으로 늘리면 인장강도 <b>+51 %</b>입니다 (실측).</li>
+    <li>인필을 40→100 %로 올리면 <b>+60 %</b>입니다 (실측, 벽 3겹).</li>
+    <li>벽 4겹 이상은 인필이 낮을수록 효과가 크고, 인필 100 %에서는 차이가 거의 없습니다 (추정).</li>
+    <li>얇은 부품일수록 벽을 늘린 효과가 큽니다 (추정).</li>
+    <li>출력 방향이 더 중요할 수 있습니다. 세워 출력하면 눕힌 것의 약 <b>24 %</b> 강도입니다 (실측).</li>
   </ul>
 
-  <h2>계산기</h2>
-  <div class="card calc">
-    <div>
-      <label>벽(둘레) 수</label>
-      <div class="row"><input id="wall" type="range" min="1" max="6" step="1" value="3"><input id="wallN" type="number" min="1" max="6" step="1" value="3"></div>
-      <label>인필 밀도 (%)</label>
-      <div class="row"><input id="inf" type="range" min="0" max="100" step="5" value="15"><input id="infN" type="number" min="0" max="100" step="5" value="15"></div>
-      <label>상하 솔리드 층 수 (위·아래 각각)</label>
-      <div class="row"><input id="sk" type="range" min="1" max="8" step="1" value="3"><input id="skN" type="number" min="1" max="8" step="1" value="3"></div>
-      <label>선폭 · 레이어 높이 (mm)</label>
-      <div class="row"><input id="lw" type="number" min="0.2" max="1" step="0.01" value="0.42"><input id="lh" type="number" min="0.05" max="0.6" step="0.02" value="0.2"></div>
-      <label>단면 폭 × 두께 (mm)</label>
-      <div class="row"><input id="b" type="number" min="1" step="1" value="20"> × <input id="h" type="number" min="1" step="1" value="10"></div>
-    </div>
-    <div>
-      <div class="out">
-        <div class="stat"><b id="oTs">–</b><span id="oTsL">추정 인장강도 (MPa)</span></div>
-        <div class="stat"><b id="oPct">–</b><span>꽉 찬 PLA(인필 100 %, 벽 3) 대비</span></div>
-        <div class="stat"><b id="oFrac">–</b><span>단면 중 재료 비율 (≈ 질량 비율)</span></div>
-        <div class="stat"><b id="oEff">–</b><span>질량 대비 강도 (꽉 찬 것 = 1)</span></div>
-        <div class="stat"><b id="oWt">–</b><span>벽 두께 (mm)</span></div>
-        <div class="stat"><b id="oE">–</b><span>추정 탄성계수 E (MPa)</span></div>
-      </div>
-      <div class="warns" id="warns"></div>
-    </div>
-  </div>
-  <p class="note">계산 방식: <b>강도 = 인필 실측값 × 벽 배율</b>. 두 값은 서로 다른 논문에서 왔고, 곱하는 것은 가정입니다. 벽과 인필이 서로 영향을 준다는(교호작용) 연구도 있어서 실제와 다를 수 있습니다. 저장소 <code>web/calc.py</code>의 <code>material()</code>과 같은 식입니다.</p>
+  <h2>1. 벽 × 인필 강도표</h2>
+  <p class="sub">기준은 PMC12251818 시험편입니다(허니콤 인필, 레이어 0.2 mm). 이 논문처럼 <b>상하 솔리드 층 수 = 벽 수</b>로 둔 값입니다.</p>
+  <div class="legend"><span><b style="outline:2px solid var(--ink);outline-offset:-2px"></b>실측 (논문 값 그대로)</span><span>회색 숫자 = 공식 추정 · 아래 작은 숫자 = 가정에 따른 범위</span></div>
+  <div class="wrap"><table class="heat">
+<tr><th>벽 = 상하 층</th><th class="num">10%</th><th class="num">15%</th><th class="num">20%</th><th class="num">30%</th><th class="num">40%</th><th class="num">50%</th><th class="num">60%</th><th class="num">70%</th><th class="num">80%</th><th class="num">90%</th><th class="num">100%</th></tr>
+<tr><th>1겹 / 1층</th><td class="num e" style="background:color-mix(in srgb, var(--accent) 6%, var(--card))">9.1<small>8.6–9.9</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 7%, var(--card))">9.6<small>9.1–10.3</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 7%, var(--card))">10.3<small>9.9–10.8</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 10%, var(--card))">12.0<small>11.8–12.5</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 13%, var(--card))">14.5<small>14.3–14.9</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 17%, var(--card))">17.6<small>17.4–17.9</small></td><td class="num m" style="background:color-mix(in srgb, var(--accent) 23%, var(--card))" title="실측 ± 0.14">21.8</td><td class="num e" style="background:color-mix(in srgb, var(--accent) 30%, var(--card))">26.9<small>26.4–27.2</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 38%, var(--card))">33.3<small>31.8–34.3</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 48%, var(--card))">40.7<small>37.9–42.7</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 59%, var(--card))">48.8<small>44.8–51.8</small></td></tr>
+<tr><th>2겹 / 2층</th><td class="num e" style="background:color-mix(in srgb, var(--accent) 18%, var(--card))">17.7<small>16.7–18.8</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 18%, var(--card))">18.2<small>17.4–19.2</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 19%, var(--card))">18.9<small>18.2–19.7</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 21%, var(--card))">20.6<small>20.4–21.0</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 24%, var(--card))">22.6<small>22.5–22.9</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 27%, var(--card))">24.9<small>24.5–25.4</small></td><td class="num m" style="background:color-mix(in srgb, var(--accent) 32%, var(--card))" title="실측 ± 2.49">28.6</td><td class="num e" style="background:color-mix(in srgb, var(--accent) 38%, var(--card))">32.9<small>32.3–33.4</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 44%, var(--card))">37.6<small>36.4–38.6</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 51%, var(--card))">43.0<small>41.3–44.3</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 60%, var(--card))">49.2<small>46.9–51.0</small></td></tr>
+<tr><th>3겹 / 3층</th><td class="num e" style="background:color-mix(in srgb, var(--accent) 28%, var(--card))">25.7<small>24.3–27.2</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 29%, var(--card))">26.2<small>25.0–27.5</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 30%, var(--card))">26.9<small>25.9–27.9</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 32%, var(--card))">28.6<small>28.1–29.1</small></td><td class="num m" style="background:color-mix(in srgb, var(--accent) 35%, var(--card))" title="실측 ± 1.57">30.8</td><td class="num e" style="background:color-mix(in srgb, var(--accent) 36%, var(--card))">31.7<small>31.7–31.7</small></td><td class="num m" style="background:color-mix(in srgb, var(--accent) 38%, var(--card))" title="실측 ± 0.06">32.9</td><td class="num e" style="background:color-mix(in srgb, var(--accent) 43%, var(--card))">36.4<small>35.9–36.9</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 48%, var(--card))">40.2<small>40.1–40.3</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 53%, var(--card))">44.1<small>43.8–44.7</small></td><td class="num m" style="background:color-mix(in srgb, var(--accent) 60%, var(--card))" title="실측 ± 0.31">49.1</td></tr>
+<tr><th>4겹 / 4층</th><td class="num e" style="background:color-mix(in srgb, var(--accent) 37%, var(--card))">32.2<small>29.9–34.6</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 37%, var(--card))">32.6<small>30.5–34.9</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 38%, var(--card))">33.1<small>31.1–35.2</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 40%, var(--card))">34.4<small>32.7–36.1</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 42%, var(--card))">35.7<small>34.3–37.1</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 43%, var(--card))">36.5<small>35.2–37.9</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 44%, var(--card))">37.7<small>36.4–39.0</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 47%, var(--card))">40.0<small>38.9–41.2</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 51%, var(--card))">42.6<small>41.3–44.2</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 55%, var(--card))">45.5<small>43.8–47.7</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 60%, var(--card))">49.2<small>47.6–51.2</small></td></tr>
+<tr><th>5겹 / 5층</th><td class="num e" style="background:color-mix(in srgb, var(--accent) 44%, var(--card))">37.4<small>33.9–41.2</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 44%, var(--card))">37.6<small>34.2–41.3</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 45%, var(--card))">37.9<small>34.6–41.5</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 46%, var(--card))">38.6<small>35.5–42.1</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 47%, var(--card))">39.5<small>36.5–42.7</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 48%, var(--card))">40.4<small>37.6–43.6</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 50%, var(--card))">41.6<small>38.8–44.7</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 52%, var(--card))">43.1<small>40.4–46.3</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 54%, var(--card))">45.0<small>42.1–48.3</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 57%, var(--card))">47.1<small>44.2–50.6</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 60%, var(--card))">49.7<small>46.8–53.2</small></td></tr>
+<tr><th>6겹 / 6층</th><td class="num e" style="background:color-mix(in srgb, var(--accent) 50%, var(--card))">41.7<small>36.8–47.1</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 50%, var(--card))">41.8<small>37.0–47.2</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 50%, var(--card))">42.0<small>37.2–47.3</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 51%, var(--card))">42.4<small>37.7–47.6</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 51%, var(--card))">43.0<small>38.4–48.1</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 52%, var(--card))">43.7<small>39.2–48.8</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 53%, var(--card))">44.5<small>40.1–49.6</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 55%, var(--card))">45.6<small>41.2–50.7</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 57%, var(--card))">46.9<small>42.5–52.1</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 59%, var(--card))">48.4<small>44.0–53.6</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 61%, var(--card))">50.1<small>45.7–55.4</small></td></tr>
+  </table></div>
+  <p class="note">추정 칸 = <b>공식 값 × 보정 배율</b>입니다. 보정 배율은 실측 5칸에서 "실측 ÷ 공식"을 구해, 가까운 칸일수록 크게 반영해 섞은 것입니다. 그래서 실측 칸에서는 논문 값과 정확히 같고, 사이 칸은 매끄럽게 이어집니다. 다만 기준 실측이 5칸뿐이고 공식도 검증되지 않았습니다(4절). 인필 100 % 실측은 line 패턴이고 나머지는 허니콤입니다.</p>
 
-  <h2>벽 × 인필 강도표 (MPa)</h2>
-  <p class="sub">셀을 누르면 계산기에 들어갑니다. 흐린 <i>~숫자</i> 칸은 실측이 없어 <b>공식으로 추정한 값</b>입니다(시험편 10×4 mm, 상하 3층 기준). 마우스를 올리면 범위가 보입니다. 벽은 1–3겹, 인필은 40–100 %만 시험됐습니다. 벽 2/4/6겹을 시험한 논문은 있지만 겹 수별 강도값을 공개하지 않았습니다.</p>
-  <div class="wrap"><table class="grid" id="grid"></table></div>
+  <h2>2. 벽과 상하 층을 따로 바꾸면</h2>
+  <p class="sub">슬라이서에서는 벽과 상하 층을 따로 정할 수 있어서 나눠서 계산했습니다. 같은 시험편 기준입니다.</p>
+  <h3>인필 15 % (Bambu 기본)</h3>
+  <div class="wrap"><table class="heat">
+<tr><th>벽 \ 상하 층</th><th class="num">2층</th><th class="num">3층</th><th class="num">4층</th><th class="num">5층</th><th class="num">6층</th></tr>
+<tr><th>2겹</th><td class="num e" style="background:color-mix(in srgb, var(--accent) 18%, var(--card))">18.2<small>17.4–19.2</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 24%, var(--card))">22.6<small>22.5–22.7</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 30%, var(--card))">27.0<small>26.3–27.5</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 36%, var(--card))">31.3<small>29.9–32.6</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 42%, var(--card))">35.7<small>33.4–37.7</small></td></tr>
+<tr><th>3겹</th><td class="num e" style="background:color-mix(in srgb, var(--accent) 23%, var(--card))">22.2<small>20.2–24.3</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 29%, var(--card))">26.2<small>25.0–27.5</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 34%, var(--card))">30.3<small>29.8–30.7</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 40%, var(--card))">34.4<small>34.0–34.6</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 45%, var(--card))">38.4<small>37.2–39.4</small></td></tr>
+<tr><th>4겹</th><td class="num e" style="background:color-mix(in srgb, var(--accent) 28%, var(--card))">25.4<small>21.9–29.1</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 33%, var(--card))">29.0<small>26.2–32.0</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 37%, var(--card))">32.6<small>30.5–34.9</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 42%, var(--card))">36.2<small>34.7–37.8</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 47%, var(--card))">39.8<small>39.0–40.6</small></td></tr>
+<tr><th>5겹</th><td class="num e" style="background:color-mix(in srgb, var(--accent) 32%, var(--card))">28.3<small>23.2–33.8</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 36%, var(--card))">31.4<small>26.9–36.3</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 40%, var(--card))">34.5<small>30.6–38.8</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 44%, var(--card))">37.6<small>34.2–41.3</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 48%, var(--card))">40.8<small>37.9–43.9</small></td></tr>
+<tr><th>6겹</th><td class="num e" style="background:color-mix(in srgb, var(--accent) 36%, var(--card))">31.1<small>24.6–38.5</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 39%, var(--card))">33.8<small>27.7–40.6</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 43%, var(--card))">36.5<small>30.8–42.8</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 46%, var(--card))">39.2<small>33.9–45.0</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 50%, var(--card))">41.8<small>37.0–47.2</small></td></tr>
+  </table></div>
+  <h3>인필 40 %</h3>
+  <div class="wrap"><table class="heat">
+<tr><th>벽 \ 상하 층</th><th class="num">2층</th><th class="num">3층</th><th class="num">4층</th><th class="num">5층</th><th class="num">6층</th></tr>
+<tr><th>2겹</th><td class="num e" style="background:color-mix(in srgb, var(--accent) 24%, var(--card))">22.6<small>22.5–22.9</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 29%, var(--card))">26.3<small>26.0–26.6</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 34%, var(--card))">30.0<small>29.1–30.8</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 39%, var(--card))">33.6<small>32.1–35.0</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 44%, var(--card))">37.3<small>35.2–39.2</small></td></tr>
+<tr><th>3겹</th><td class="num e" style="background:color-mix(in srgb, var(--accent) 30%, var(--card))">27.2<small>26.5–27.9</small></td><td class="num m" style="background:color-mix(in srgb, var(--accent) 35%, var(--card))" title="실측 ± 1.57">30.8</td><td class="num e" style="background:color-mix(in srgb, var(--accent) 40%, var(--card))">34.3<small>33.6–35.0</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 45%, var(--card))">37.9<small>36.4–39.2</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 49%, var(--card))">41.4<small>39.2–43.4</small></td></tr>
+<tr><th>4겹</th><td class="num e" style="background:color-mix(in srgb, var(--accent) 33%, var(--card))">29.4<small>27.0–32.1</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 37%, var(--card))">32.6<small>30.7–34.6</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 42%, var(--card))">35.7<small>34.3–37.1</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 46%, var(--card))">38.8<small>38.0–39.6</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 50%, var(--card))">41.9<small>41.6–42.1</small></td></tr>
+<tr><th>5겹</th><td class="num e" style="background:color-mix(in srgb, var(--accent) 36%, var(--card))">31.5<small>27.2–36.2</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 40%, var(--card))">34.1<small>30.3–38.4</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 43%, var(--card))">36.8<small>33.4–40.6</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 47%, var(--card))">39.5<small>36.5–42.7</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 50%, var(--card))">42.1<small>39.6–44.9</small></td></tr>
+<tr><th>6겹</th><td class="num e" style="background:color-mix(in srgb, var(--accent) 39%, var(--card))">33.9<small>27.9–40.6</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 42%, var(--card))">36.1<small>30.5–42.5</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 45%, var(--card))">38.4<small>33.1–44.4</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 48%, var(--card))">40.7<small>35.8–46.2</small></td><td class="num e" style="background:color-mix(in srgb, var(--accent) 51%, var(--card))">43.0<small>38.4–48.1</small></td></tr>
+  </table></div>
+  <p class="note">벽과 상하 층의 몫을 따로 잰 실측이 없어서 이 표는 전부 추정이고, 범위도 넓습니다. 다른 연구(7절)에서는 상하 층 수가 벽 수보다 인장강도에 더 크게 영향을 줬습니다.</p>
 
-  <h2>공식 (실측 범위 밖 추정용)</h2>
+  <h3>내 설정</h3>
+  <div class="card">외벽느림 프리셋(벽 5겹 · 상단 6/하단 3층 · 인필 15 %)을 시험편 단면에 넣으면 <b>약 36.1 MPa</b> (범위 32.4–40.1)입니다. 실측 범위 밖이라 추정입니다. 패턴이 gyroid라 허니콤 기준인 이 표와 다를 수 있습니다.</div>
+
+  <h2>3. 부품 크기별 — 벽(=상하 층)을 늘릴 때</h2>
+  <p class="sub">인필 15 %, 단위 MPa입니다. 작은 숫자는 벽 2겹 대비 증가율이고, 전부 추정입니다. MPa는 단면 전체 면적으로 나눈 값이라 큰 부품일수록 낮게 나옵니다. 크기끼리 비교할 때는 <b>증가율</b>을 보세요. 인필 15 %는 맞춘 범위(40–100 %) 밖이라 절대값이 특히 불확실합니다.</p>
+  <div class="wrap"><table>
+<tr><th>단면 (폭×두께 mm)</th><th class="num">벽 2</th><th class="num">벽 3</th><th class="num">벽 4</th><th class="num">벽 5</th><th class="num">벽 6</th></tr>
+<tr><th>6×3</th><td class="num">25.2<small>기준</small></td><td class="num">35.4<small>+41 %</small></td><td class="num">42.7<small>+70 %</small></td><td class="num">47.5<small>+88 %</small></td><td class="num">50.5<small>+100 %</small></td></tr>
+<tr><th>10×4</th><td class="num">18.2<small>기준</small></td><td class="num">26.2<small>+44 %</small></td><td class="num">32.6<small>+79 %</small></td><td class="num">37.6<small>+107 %</small></td><td class="num">41.8<small>+130 %</small></td></tr>
+<tr><th>20×10</th><td class="num">9.2<small>기준</small></td><td class="num">13.3<small>+45 %</small></td><td class="num">16.8<small>+84 %</small></td><td class="num">19.9<small>+118 %</small></td><td class="num">22.8<small>+150 %</small></td></tr>
+<tr><th>40×20</th><td class="num">5.2<small>기준</small></td><td class="num">7.4<small>+42 %</small></td><td class="num">9.3<small>+78 %</small></td><td class="num">11.1<small>+111 %</small></td><td class="num">12.7<small>+143 %</small></td></tr>
+<tr><th>80×40</th><td class="num">3.2<small>기준</small></td><td class="num">4.4<small>+35 %</small></td><td class="num">5.4<small>+66 %</small></td><td class="num">6.2<small>+94 %</small></td><td class="num">7.1<small>+121 %</small></td></tr>
+  </table></div>
+
+  <h2>4. 추정에 쓴 공식</h2>
   <div class="card">
-    <p style="margin-top:0">단면을 <b>벽 · 상하 솔리드 층 · 안쪽 인필</b> 세 부분으로 나누고, 면적 비율로 강도를 더합니다(복합재 혼합 법칙).</p>
-    <pre style="white-space:pre-wrap;font-size:14px;background:var(--bg);padding:10px 12px;border-radius:8px">σ ≈ (A벽·σ벽 + A상하·σ상하 + A인필·σ상하·ρ^m) / A
-A벽 = 2·벽수·선폭 × 두께      A상하 = 남은 폭 × 2·층수·레이어      A인필 = 나머지</pre>
-    <p>계수는 벽 1–3겹 · 인필 40–100 % 실측 5점(PMC12251818, 한 논문)에 맞췄습니다. 가운데 값의 학습 오차는 최대 약 3 MPa입니다. 맞춘 값은 σ상하 ≈ 50 MPa, m ≈ 2.0입니다. 허니콤 인필은 밀도의 약 제곱으로 강해집니다.</p>
-    <p class="note" style="margin-bottom:0"><b>검증되지 않은 공식입니다.</b> 그래서 상대 비율로만 씁니다.<br>
-    · 다른 논문에 대면 절대값이 맞지 않습니다. Khmissi 2026에서는 약 2배 낮게 나오고, PMC11315003에서는 인필 40–60 %에서 4–9 MPa 높게 나옵니다.<br>
-    · 벽 2→6 · 상하 2→6 증가 비율(약 1.8–2.0배)이 Khmissi 실측 범위 비(1.82)와 비슷하지만, 이 비율은 계수를 바꿔도 거의 안 변해서 검증이라 보기 어렵습니다.<br>
-    · 실험에서 벽 수와 상하 층 수가 항상 같이 바뀌어서 둘의 강도를 따로 알 수 없습니다. 학습 데이터는 "벽이 더 강하다"(강도비 1.2–2.0) 쪽을 약하게 가리킵니다. 반대로 Khmissi ANOVA(상하 78 % vs 벽 16.5 %)는 "상하 층이 더 중요하다"(약 0.6) 쪽을 가리킵니다. 그래서 가운데 값은 1.0으로 두고, 범위는 0.6–1.64로 보여 줍니다.<br>
-    · 벽 4겹 이상은 학습 범위(1–3겹) 밖으로 늘려 쓴 값입니다.</p>
+    <p style="margin-top:0">단면을 벽 · 상하 솔리드 층 · 안쪽 인필로 나누고, 면적 비율로 강도를 더합니다(혼합 법칙).</p>
+    <pre>σ ≈ (A벽·σ벽 + A상하·σ상하 + A인필·σ상하·ρ^m) / A
+A벽 = 2·벽수·선폭 × 두께     A상하 = 남은 폭 × 2·층수·레이어     A인필 = 나머지
+추정값 = 공식값 × 보정배율,  보정배율 = 실측 5칸의 (실측 ÷ 공식)을 거리 가중(1/거리⁴)으로 섞은 값</pre>
+    <p>1절 표의 실측 5칸에 맞췄습니다. 가운데 값은 σ상하 ≈ 50 MPa, m ≈ 2.0입니다(허니콤 인필은 밀도의 약 제곱으로 강해짐). 시험편 단면 10×4 mm, 선폭 0.4 mm, 레이어 0.2 mm는 논문에 없어서 가정한 값입니다.</p>
+    <p class="note" style="margin-bottom:0"><b>검증되지 않은 공식입니다.</b> 그래서 실측 칸에 맞춰 보정해서만 씁니다.<br>
+    · 다른 논문에 대면 절대값이 맞지 않습니다. Khmissi 2026에서는 약 2배 낮게, PMC11315003에서는 인필 40–60 %에서 4–9 MPa 높게 나옵니다.<br>
+    · 실험에서 벽과 상하 층이 같이 바뀌어서 둘의 강도를 나눌 수 없습니다. 가운데 값은 둘을 같은 강도로 본 것이고, 범위는 강도비 0.6–1.64입니다. 이 범위는 독립 검사 결과를 반영해 정했습니다.<br>
+    · 벽 4겹 이상은 맞춘 범위(1–3겹) 밖입니다.</p>
   </div>
 
-  <h2>근거 실측값</h2>
-  <div class="wrap"><table id="tInfill"></table></div>
-  <p class="src" id="sInfill"></p>
+  <h2>5. 근거 실측값</h2>
+  <h3>PMC12251818 — 1절 표의 기준 (FlashForge PLA, ISO 527-2, n=5)</h3>
+  <div class="wrap"><table><tr><th>조건</th><th>벽 / 상하 층</th><th>인필</th><th>인장강도 (MPa)</th></tr><tr><td>벽 수 비교</td><td>1겹 / 1층</td><td>60 % 허니콤</td><td>21.79 ± 0.14</td></tr><tr><td>벽 수 비교</td><td>2겹 / 2층</td><td>60 % 허니콤</td><td>28.59 ± 2.49</td></tr><tr><td>인필 비교</td><td>3겹 / 3층</td><td>40 % 허니콤</td><td>30.75 ± 1.57</td></tr><tr><td>인필 비교</td><td>3겹 / 3층</td><td>60 % 허니콤</td><td>32.94 ± 0.06</td></tr><tr><td>인필 비교</td><td>3겹 / 3층</td><td>100 % line</td><td>49.11 ± 0.31</td></tr></table></div>
+  <p class="src">벽 n겹 시편은 상하 솔리드 층도 n층입니다. 2겹의 SD가 큰 것은 시편 하나(33.03 MPa) 때문입니다.</p>
+  <h3>PMC11315003 — 다른 논문 (Bambu X1C, 허니콤, 상단 4/하단 3층, 벽 수 미기재)</h3>
+  <div class="wrap"><table><tr><th>인필</th><th>인장강도 (MPa)</th><th>탄성계수 (MPa)</th></tr><tr><td>40 %</td><td>22.49 ± 1.48</td><td>595 ± 72</td></tr><tr><td>60 %</td><td>26.95 ± 2.43</td><td>749 ± 73</td></tr><tr><td>80 %</td><td>35.54 ± 0.55</td><td>577 ± 125 ⚠ 역전</td></tr><tr><td>100 %</td><td>45.00 ± 1.15</td><td>1051 ± 73</td></tr></table></div>
+  <p class="src">조건이 달라서 1절 표와 섞지 않았습니다. 같은 인필 40 %인데 1절 논문은 30.75, 이 논문은 22.49 MPa입니다. 필라멘트·프린터·벽 수에 따라 이만큼 달라집니다.</p>
+
+  <h2>6. 인필 패턴과 출력 방향</h2>
+  <div class="wrap"><table><tr><th>패턴</th><th>인장강도 (MPa)</th></tr><tr><td>Grid</td><td>21.91 ± 0.61</td></tr><tr><td>Honeycomb</td><td>18.42 ± 0.77</td></tr><tr><td>Rectilinear</td><td>16.65 ± 0.20</td></tr><tr><td>Adaptive cubic</td><td>13.05 ± 0.58</td></tr></table></div>
+  <p class="src">PMC12788003 — 벽 3겹·인필 60 % 고정, ASTM D638, n=3, Creality K1, 레이어 0.2 mm · Gyroid는 이 비교에 없습니다.</p>
   <div style="height:14px"></div>
-  <div class="wrap"><table id="tWall"></table></div>
-  <p class="src" id="sWall"></p>
+  <div class="wrap"><table><tr><th>방향</th><th>인장강도 (MPa)</th><th>굽힘강도 (MPa)</th></tr><tr><td>눕혀서</td><td>47.8 ± 1.1</td><td>55.6 ± 1.5</td></tr><tr><td>옆으로 세워</td><td>55.7 ± 0.3</td><td>42.5 ± 0.9</td></tr><tr><td>똑바로 세워</td><td>11.5 ± 1.6</td><td>21.3 ± 1.1</td></tr></table></div>
+  <p class="src">Reverte et al. 2020, Materials 13(8):1924 — 인필 100 %, 레이어 0.16 mm, 인장 ASTM D638 2 mm/min n=5, 굴곡 D790, ILSS D2344</p>
 
-  <h2>인필 패턴 (같은 밀도 60 %, 벽 3겹)</h2>
-  <div class="wrap"><table id="tPat"></table></div>
-  <p class="src" id="sPat"></p>
+  <h2>7. 무엇이 강도를 가장 좌우하나 (ANOVA)</h2>
+  <div class="wrap"><table><tr><th>인자</th><th>수준</th><th>인장강도 기여율</th><th>강성 기여율</th></tr><tr><td>상하 솔리드 층 수</td><td>2 / 4 / 6</td><td>78.0 %</td><td>34.4 %</td></tr><tr><td>벽 라인 수</td><td>2 / 4 / 6</td><td>16.5 %</td><td>27.2 %</td></tr><tr><td>인필 패턴</td><td>3종</td><td>4.8 %</td><td>33.1 %</td></tr></table></div>
+  <p class="src">Khmissi et al. 2026, Int J Adv Manuf Technol — Taguchi L9, ISO 527-1, n=5, 인필 40 % 고정, 레이어 0.1 mm, 200 °C · 층 수별 강도값은 논문이 공개하지 않았습니다.</p>
 
-  <h2>출력 방향</h2>
-  <div class="wrap"><table id="tDir"></table></div>
-  <p class="src" id="sDir"></p>
-
-  <h2>무엇이 강도를 가장 좌우하나 (ANOVA)</h2>
-  <div class="wrap"><table id="tAnova"></table></div>
-  <p class="src" id="sAnova"></p>
-
-  <h2>최대 강도를 위한 조합</h2>
-  <div class="wrap"><table id="tOpt"></table></div>
-
-  <h2>내 설정(외벽느림)에 대입하면</h2>
-  <div class="card" id="mine"></div>
-
-  <footer>숫자 원본: Everything_About_PLA / web/data.py · docs/02-pla-infill-wall.md · 생성 2026-12-10</footer>
+  <footer>숫자 원본: Everything_About_PLA / web/data.py · site/build.py · site/fit/fit_rom.py · 생성 2026-12-10</footer>
 </main>
-<script>
-const D = {"INFILL": [{"infill": 40, "ts": 22.49, "ts_sd": 1.48, "e": 595.2, "e_sd": 71.98, "strain": 4.23, "e_excluded": false}, {"infill": 60, "ts": 26.95, "ts_sd": 2.43, "e": 749.0, "e_sd": 73.29, "strain": 3.98, "e_excluded": false}, {"infill": 80, "ts": 35.54, "ts_sd": 0.55, "e": 576.6, "e_sd": 124.55, "strain": 4.8, "e_excluded": true}, {"infill": 100, "ts": 45.0, "ts_sd": 1.15, "e": 1051.2, "e_sd": 72.57, "strain": 4.68, "e_excluded": false}], "WALL": [{"wall": 1, "ts": 21.79, "e": 1461.99}, {"wall": 2, "ts": 28.59, "e": 1761.87}, {"wall": 3, "ts": 32.94, "e": 2025.72}], "WALL_REF": 2, "INFILL_PATTERN": {"source": "PMC12788003", "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12788003/", "cond": "벽 3겹·인필 60 % 고정, ASTM D638, n=3, Creality K1, 레이어 0.2 mm", "rows": [{"pattern": "Grid", "ts": 21.91, "sd": 0.61}, {"pattern": "Honeycomb", "ts": 18.42, "sd": 0.77}, {"pattern": "Rectilinear", "ts": 16.65, "sd": 0.2}, {"pattern": "Adaptive cubic", "ts": 13.05, "sd": 0.58}], "note": "Grid 가 Adaptive cubic 보다 68 % 강하다. 같은 인필 밀도에서 패턴만 바꾼 결과."}, "DIRECTION": {"source": "Reverte et al. 2020, Materials 13(8):1924", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7215744/", "cond": "인필 100 %, 레이어 0.16 mm, 인장 ASTM D638 2 mm/min n=5, 굴곡 D790, ILSS D2344", "rows": [{"dir": "Flat", "ts": 47.8, "ts_sd": 1.1, "te": 3350, "te_sd": 90, "fs": 55.6, "fs_sd": 1.5, "fe": 2090, "fe_sd": 300}, {"dir": "On-edge", "ts": 55.7, "ts_sd": 0.3, "te": 3290, "te_sd": 90, "fs": 42.5, "fs_sd": 0.9, "fe": 1710, "fe_sd": 620}, {"dir": "Upright", "ts": 11.5, "ts_sd": 1.6, "te": 3050, "te_sd": 600, "fs": 21.3, "fs_sd": 1.1, "fe": 1910, "fe_sd": 60}], "ilss": {"value": 11.4, "sd": 2.5, "cond": "Flat only, ASTM D2344, 1 mm/min"}, "note": "⚠️ Upright 인장 11.5 MPa 는 Flat 의 24 % 에 불과하다. Allum 2020 의 'Z ≈ 벌크 강도' 주장과 정면 배치된다 — Allum 은 단일 필라멘트 폭 커스텀 시편, 이쪽은 통상 슬라이서 시편이다. 일반 부품에는 이쪽이 가깝다고 봐야 한다."}, "ANOVA": {"source": "Khmissi et al. 2026, Int J Adv Manuf Technol", "url": "https://link.springer.com/article/10.1007/s00170-026-17534-7", "cond": "Taguchi L9, ISO 527-1, n=5, 인필 40 % 고정, 레이어 0.1 mm, 200 °C", "factors": [{"factor": "상하 솔리드 층 수", "levels": "2 / 4 / 6", "ts_pct": 78.0, "e_pct": 34.4}, {"factor": "벽 라인 수", "levels": "2 / 4 / 6", "ts_pct": 16.5, "e_pct": 27.2}, {"factor": "인필 패턴", "levels": "3종", "ts_pct": 4.8, "e_pct": 33.1}], "range_ts": [27.22, 49.5], "optimum_ts": 53.26, "optimum_cond": "삼각형 패턴 + 벽 6 + 상하 6 (검증시험값, L9 범위 밖)", "range_e": [2241.56, 3998.3], "warning": "상하 솔리드 층이 인장강도 기여율 78 %로 최대 인자이지만, 논문이 수준별 강도값을 주지 않아 계산기가 이 인자를 반영하지 못한다."}, "INTERACTION": {"source": "Deniz et al. 2026, Int J Adv Manuf Technol", "url": "https://link.springer.com/article/10.1007/s00170-026-17869-1", "cond": "D-optimal 40런, 셸 1–5 × 인필 20–100 %, Creality Ender 3 V2, ASTM D638 Type I, 5 mm/min", "term": "인필밀도 × 셸수", "coefficient": 0.6705, "p_value": null, "anova_main": {"인필밀도": {"F": 39.65, "p": 1e-06}, "셸수": {"F": 31.69, "p": 6e-06}}, "note": "⚠️ 회귀모델에 교호항 계수 +0.6705 가 실제로 존재한다 — 즉 벽과 인필은 독립이 아니다. 다만 그 항의 p값을 페이월로 확보하지 못해 '상호작용이 있다'까지만 말할 수 있고 유의성은 미확인이다. 계산기의 '인필값 × 벽배율' 곱셈 가정이 틀렸을 가능성을 시사한다."}, "MASS_EFF": [{"infill": 100, "mass": 100.0, "strength": 100.0, "ratio": 1.0}, {"infill": 75, "mass": 92.82, "strength": 57.73, "ratio": 0.622}, {"infill": 25, "mass": 60.0, "strength": 43.71, "ratio": 0.729}], "OPTIMUM": [{"factor": "출력 방향", "dir": "주응력을 XY 층 평면에", "evidence": "비강도 XY 31,785 vs XZ 13,284 N·m/kg (2.39배)", "src": 6}, {"factor": "인필", "dir": "100 %", "evidence": "45.00 MPa — 40 %의 2.00배", "src": 1}, {"factor": "벽 개수", "dir": "3겹 이상", "evidence": "1→3겹 +51 %", "src": 2}, {"factor": "레이어 높이", "dir": "낮게 (r ≥ 2, 이상적 4)", "evidence": "r=1이면 굽힘강도가 최대의 1/4", "src": 4}, {"factor": "⚠️ 필라멘트 색", "dir": "판단 보류 — 두 논문 정반대", "evidence": "Kuznetsov: natural 78.2 vs black 48.8 (1.60배 강함) ↔ Gao: natural 39.9 로 8색 중 최약", "src": 4}, {"factor": "인필 패턴", "dir": "Grid", "evidence": "Grid 21.91 vs Adaptive cubic 13.05 MPa (1.68배). 벽3·인필60 % 고정", "src": 20}, {"factor": "상하 솔리드 층", "dir": "많게 (수준별 값 없음)", "evidence": "ANOVA 인장 기여율 78.0 % — 최대 인자", "src": 21}, {"factor": "선폭", "dir": "좁게", "evidence": "회귀계수 −10.3 MPa/mm", "src": 3}, {"factor": "노즐 온도", "dir": "높게", "evidence": "비강도 180 °C 20,522 → 220 °C 28,317", "src": 6}, {"factor": "속도", "dir": "회귀상 양의 계수", "evidence": "+0.009 MPa/(mm/s) — 반직관적, 200–600 범위만", "src": 3}], "SOURCES": {"1": {"id": "PMC11315003", "title": "인필별 인장물성", "cond": "Bambu Lab X1C, 노즐 210°C, 베드 50°C, 레이어 0.2mm, 허니콤, ISO 527-2, n=5", "grade": "논문-전문확인"}, "2": {"id": "PMC12251818", "title": "벽 개수별 인장물성", "cond": "FlashForge PLA, 노즐 210°C, ISO 527-2:2012, 게이지 50mm, 5mm/min, n=5", "grade": "논문-전문확인"}, "3": {"id": "PMC12300564", "title": "공정 파라미터 회귀식", "cond": "Creality K1, rectilinear, ISO 527-2 Type B, 2mm/min, n=3, R²=83.14%", "grade": "논문-전문확인"}, "4": {"id": "Kuznetsov 2018, Polymers 10:313", "title": "노즐/레이어 비", "cond": "REC PLA, Ultimaker 2, 인필 100%, 3점굽힘 스팬 100mm, 10mm/min, R²=0.958", "grade": "논문-전문확인"}, "5": {"id": "PMC12300561", "title": "인필 질량 효율", "cond": "ROSA PLAST, 벽 2겹 고정, 레이어 0.2mm, ISO 527, 5mm/min, n=5", "grade": "논문-전문확인"}, "6": {"id": "PMC9230522", "title": "비인장강도", "cond": "Spectrum PLA, ASTM D638, 크로스헤드 5mm/s, n=57", "grade": "논문-전문확인"}, "7": {"id": "PMC6981541", "title": "인장/압축 탄성 비대칭", "cond": "인필 90%, 레이어 0.1mm, 노즐 205°C, 래스터 45°, ASTM D638/D695", "grade": "논문-전문확인"}, "8": {"id": "Gonabadi 2020, IJAMT 111:695", "title": "DIC 포아송비·방향별 항복", "cond": "Creality Ender-3, 노즐 200°C, 레이어 0.15mm, ASTM D638 Type IV, 2mm/min, n=5", "grade": "논문-전문확인"}, "9": {"id": "Polymers 2026, 18(2):158", "title": "0% vs 0.2% offset 항복", "cond": "Flashforge PLA, 인필 100%, 노즐 220°C, ASTM D638 Type I, 5mm/min, n=5", "grade": "논문-전문확인"}, "10": {"id": "Hodžić 2020, TEM J 9(3):966", "title": "제조사 5종 항복강도 편차", "cond": "Ultimaker S5, 인필 100%, flat, ISO 527-2, 5mm/min, n=5", "grade": "논문-전문확인"}, "12": {"id": "Waseem 2020, Polymers 12:2962", "title": "크리프 파단", "cond": "MakerBot, 압출 240°C, 속도 130mm/s, ASTM D2990, 25°C/15MPa", "grade": "논문-전문확인"}, "13": {"id": "Dogan 2022, SV-JME", "title": "단기 크리프", "cond": "Ultimaker 2+, 압출 200°C, 인필 200%, CNC 후가공, ASTM D2990-17, 3h", "grade": "논문-전문확인"}, "14": {"id": "PMC12787623", "title": "노치 PLA 저주기 피로", "cond": "Yousu PLA, 노즐 215°C, 인필 100%, ASTM D638 Type I, R=0.05, 5Hz", "grade": "논문-전문확인"}, "18": {"id": "PMC11595828", "title": "래스터각별 정적강도", "cond": "UltiMaker S5, 노즐 200°C, 레이어 0.2mm, 인필 100%, 핀 하중", "grade": "논문-전문확인"}, "19": {"id": "⚠️ Protolabs 사출성형 페이지", "title": "필렛 R/T 0.5 규칙", "cond": "R/T=0.5에서 Kt≈1.2. ⚠️ 2026-08-10 확인: 이 규칙의 FDM 출처는 존재하지 않으며 근거가 용융수지 유동이라 FDM 에 해당하지 않는다", "grade": "⚠️사출성형-FDM무관"}, "20": {"id": "PMC12788003", "title": "인필 패턴별 인장강도", "cond": "Creality K1, 벽 3겹·인필 60 % 고정, ASTM D638, n=3", "grade": "논문-전문확인"}, "21": {"id": "Khmissi et al. 2026, IJAMT", "title": "ANOVA 기여율 (상하솔리드층 78 %)", "cond": "Taguchi L9, ISO 527-1, n=5, 벽 2/4/6, 인필 40 % 고정", "grade": "논문-전문확인"}, "22": {"id": "Reverte et al. 2020, Materials 13(8):1924", "title": "빌드 방향별 인장·굴곡·ILSS", "cond": "Ultimaker 2+, 인필 100 %, 레이어 0.16 mm, n=5", "grade": "논문-전문확인"}, "23": {"id": "Gao et al. 2022, Materials 15(19):7039", "title": "색상 8종 인장·압축·굴곡", "cond": "eSUN PLA, 인필 100 %, 레이어 0.15 mm, n=3, SD 미기재", "grade": "논문-전문확인"}, "24": {"id": "Deniz et al. 2026, IJAMT", "title": "벽×인필 교호작용 계수", "cond": "D-optimal 40런, 셸 1–5 × 인필 20–100 %. ⚠️ p값 페이월", "grade": "논문-부분확인"}, "25": {"id": "Ultimaker PLA TDS v2.00", "title": "Charpy 충격·Shore D", "cond": "ISO 179-1/1eB 인쇄 노치, ISO 7619-1", "grade": "제조사"}}, "RHO": 1.24, "ROM": {"sets": {"lo": {"ratio": 0.6, "sigma_w": 33.63212855549138, "sigma_s": 56.05354759248563, "m": 1.9521278102200084, "rms": 2.7524251641421857, "max_err": 4.912852835442049}, "mid": {"ratio": 1.0, "sigma_w": 50.092386488677775, "sigma_s": 50.092386488677775, "m": 2.013308450899834, "rms": 1.6310102455949522, "max_err": 3.0945787500274164}, "hi": {"ratio": 1.64, "sigma_w": 69.67087376580885, "sigma_s": 42.48224010110296, "m": 2.067689997368649, "rms": 0.7497551076836444, "max_err": 1.3266356773965455}}, "train_section": [10.0, 4.0], "w": 0.4, "h": 0.2, "note": "PMC12251818 5점 맞춤. 시편 10×4·선폭 0.4 는 가정(논문 미기재). 상대 비율로만 쓴다."}};
-const $ = id => document.getElementById(id);
-const f = (x, d = 1) => Number(x).toFixed(d);
-
-function lerp(pts, x, kx, ky) {
-  pts = [...pts].sort((a, b) => a[kx] - b[kx]);
-  if (x <= pts[0][kx]) return [pts[0][ky], x < pts[0][kx]];
-  const last = pts[pts.length - 1];
-  if (x >= last[kx]) return [last[ky], x > last[kx]];
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = pts[i], b = pts[i + 1];
-    if (a[kx] <= x && x <= b[kx]) {
-      const t = (x - a[kx]) / (b[kx] - a[kx]);
-      return [a[ky] + t * (b[ky] - a[ky]), false];
-    }
-  }
-}
-// = web/calc.py material()
-function material(infill, wall) {
-  const [tsI, clI] = lerp(D.INFILL, infill, "infill", "ts");
-  const [eI] = lerp(D.INFILL.filter(r => !r.e_excluded), infill, "infill", "e");
-  const [tsW, clW] = lerp(D.WALL, wall, "wall", "ts");
-  const ref = D.WALL.find(w => w.wall === D.WALL_REF).ts;
-  return { ts: tsI * tsW / ref, E: eI, clI, clW };
-}
-// = web/calc.py solid_fraction() rect
-function solidFraction(b, h, wall, lw, infill) {
-  const A = b * h, t = wall * lw;
-  let wa = Math.min(2 * (b + h) * t - 4 * t * t, A); wa = Math.max(wa, 0);
-  const core = Math.max(A - wa, 0);
-  return { frac: (wa + core * infill / 100) / A, t };
-}
-const FULL = material(100, 3).ts;
-// 면적 가중(혼합 법칙) 공식 — site/fit/fit_rom.py 로 맞춘 계수
-function romAbs(P, b, t, n, k, rho, w, h) {
-  const A = b * t, wall = Math.min(2 * n * w, b) * t, ib = Math.max(b - 2 * n * w, 0);
-  const skin = ib * Math.min(2 * k * h, t), core = ib * Math.max(t - 2 * k * h, 0);
-  return (wall * P.sigma_w + skin * P.sigma_s + core * P.sigma_s * Math.pow(rho, P.m)) / A;
-}
-const K_REF = 3; // 실측 데이터의 상하 층 수(근사)
-// 실측 범위 밖이면: 가장 가까운 실측 칸 값 × 공식 비율. 범위 [lo, hi] 는 벽/상하 강도비 0.6–1.64
-function estimate(n, k, infill, b, t, w, h) {
-  const na = Math.min(Math.max(n, 1), 3), ia = Math.max(Math.min(infill, 100), 40);
-  const anchor = material(ia, na).ts;
-  const inRange = n === na && infill === ia && k === K_REF;
-  if (inRange) return { v: anchor, lo: anchor, hi: anchor, est: false };
-  const r = s => { const P = D.ROM.sets[s]; return romAbs(P, b, t, n, k, infill / 100, w, h) / romAbs(P, b, t, na, K_REF, ia / 100, w, h); };
-  const vals = ["lo", "mid", "hi"].map(s => anchor * r(s));
-  return { v: vals[1], lo: Math.min(...vals), hi: Math.max(...vals), est: true };
-}
-
-function srcLine(el, key) {
-  const s = D.SOURCES[key];
-  if (s) el.textContent = `출처 [${key}] ${s.id} — ${s.cond}`;
-}
-function linkSrc(el, obj) {
-  el.innerHTML = `출처: <a href="${obj.url}" target="_blank" rel="noopener">${obj.source}</a> — ${obj.cond}`;
-}
-
-function update(from) {
-  if (from === "wall") $("wallN").value = $("wall").value;
-  if (from === "wallN") $("wall").value = $("wallN").value;
-  if (from === "inf") $("infN").value = $("inf").value;
-  if (from === "infN") $("inf").value = $("infN").value;
-  if (from === "sk") $("skN").value = $("sk").value;
-  if (from === "skN") $("sk").value = $("skN").value;
-  const w = +$("wallN").value, i = +$("infN").value, lw = +$("lw").value, b = +$("b").value, h = +$("h").value;
-  const k = +$("skN").value, lh = +$("lh").value;
-  const m = material(i, w), sf = solidFraction(b, h, w, lw, i), e = estimate(w, k, i, b, h, lw, lh);
-  $("oTs").innerHTML = e.est ? `~${f(e.v)} <small style="font-size:13px;color:var(--muted)">(${f(e.lo)}–${f(e.hi)})</small>` : f(e.v);
-  $("oTsL").textContent = e.est ? "공식 추정 인장강도 (MPa) · 검증 안 됨" : "추정 인장강도 (MPa) · 실측 기반";
-  m.ts = e.v;
-  $("oPct").textContent = f(100 * m.ts / FULL, 0) + " %";
-  $("oFrac").textContent = f(100 * sf.frac, 0) + " %";
-  $("oEff").textContent = f((m.ts / FULL) / sf.frac, 2);
-  $("oWt").textContent = f(sf.t, 2);
-  $("oE").textContent = f(m.E, 0);
-  const ws = [];
-  if (e.est) ws.push(`실측 범위(벽 1–3겹 · 인필 40–100 % · 상하 3층) 밖이라 공식으로 추정했습니다. 가장 가까운 실측 칸 값 × 공식 비율이고, 괄호는 벽·상하 층 강도비 가정에 따른 범위입니다.`);
-  ws.push("출력 방향·인필 패턴은 반영되지 않습니다.");
-  $("warns").innerHTML = ws.map(s => `<div>⚠ ${s}</div>`).join("");
-  drawGrid(w, i);
-}
-
-function drawGrid(selW, selI) {
-  const infs = []; for (let i = 10; i <= 100; i += 10) infs.push(i);
-  const walls = [1, 2, 3, 4, 5];
-  const max = FULL, min = material(10, 1).ts;
-  let html = "<tr><th>벽 \\ 인필</th>" + infs.map(i => `<th class="num">${i}%</th>`).join("") + "</tr>";
-  for (const w of walls) {
-    html += `<tr><th>${w}겹</th>`;
-    for (const i of infs) {
-      const m = material(i, w), t = (m.ts - min) / (max - min);
-      const bg = `color-mix(in srgb, var(--accent) ${Math.round(8 + 60 * t)}%, var(--card))`;
-      const out = m.clI || m.clW;
-      const cls = ["cell", out ? "ext" : "", (w === selW && i === Math.round(selI / 10) * 10) ? "sel" : ""].join(" ");
-      const ge = estimate(w, K_REF, i, 10, 4, 0.42, 0.2);
-      html += out
-        ? `<td class="${cls}" style="cursor:pointer" title="공식 추정 ${f(ge.lo)}–${f(ge.hi)} MPa (검증 안 됨)" data-w="${w}" data-i="${i}"><i>~${f(ge.v)}</i></td>`
-        : `<td class="${cls}" style="background:${bg};cursor:pointer" data-w="${w}" data-i="${i}">${f(m.ts)}</td>`;
-    }
-    html += "</tr>";
-  }
-  $("grid").innerHTML = html;
-}
-$("grid").addEventListener("click", e => {
-  const td = e.target.closest("td.cell"); if (!td) return;
-  $("wallN").value = td.dataset.w; $("infN").value = td.dataset.i;
-  update("wallN"); update("infN");
-});
-for (const id of ["wall", "wallN", "inf", "infN", "sk", "skN", "lw", "lh", "b", "h"]) $(id).addEventListener("input", () => update(id));
-
-// tables
-$("tInfill").innerHTML = "<tr><th>인필 (%)</th><th class='num'>인장강도 (MPa)</th><th class='num'>탄성계수 (MPa)</th></tr>" +
-  D.INFILL.map(r => `<tr><td>${r.infill}</td><td class="num">${f(r.ts, 2)} ± ${f(r.ts_sd, 2)}</td><td class="num">${f(r.e, 0)} ± ${f(r.e_sd, 0)}${r.e_excluded ? " ⚠ 역전, 계산 제외" : ""}</td></tr>`).join("");
-srcLine($("sInfill"), "1");
-const wref = D.WALL.find(w => w.wall === D.WALL_REF).ts;
-$("tWall").innerHTML = "<tr><th>벽 수</th><th class='num'>인장강도 (MPa)</th><th class='num'>탄성계수 (MPa)</th><th class='num'>배율 (2겹 = 1)</th></tr>" +
-  D.WALL.map(r => `<tr><td>${r.wall}겹</td><td class="num">${f(r.ts, 2)}</td><td class="num">${f(r.e, 0)}</td><td class="num">${f(r.ts / wref, 2)}</td></tr>`).join("");
-srcLine($("sWall"), "2");
-$("tPat").innerHTML = "<tr><th>패턴</th><th class='num'>인장강도 (MPa)</th></tr>" +
-  D.INFILL_PATTERN.rows.map(r => `<tr><td>${r.pattern}</td><td class="num">${f(r.ts, 2)} ± ${f(r.sd, 2)}</td></tr>`).join("");
-$("sPat").innerHTML = `${D.INFILL_PATTERN.note} 출처: <a href="${D.INFILL_PATTERN.url}" target="_blank" rel="noopener">${D.INFILL_PATTERN.source}</a> — ${D.INFILL_PATTERN.cond}. Gyroid는 이 비교에 없습니다.`;
-const dirKo = { "Flat": "눕혀서 (Flat)", "On-edge": "옆으로 세워 (On-edge)", "Upright": "똑바로 세워 (Upright)" };
-$("tDir").innerHTML = "<tr><th>방향</th><th class='num'>인장강도 (MPa)</th><th class='num'>굽힘강도 (MPa)</th></tr>" +
-  D.DIRECTION.rows.map(r => `<tr><td>${dirKo[r.dir] || r.dir}</td><td class="num">${f(r.ts)} ± ${f(r.ts_sd)}</td><td class="num">${f(r.fs)} ± ${f(r.fs_sd)}</td></tr>`).join("");
-linkSrc($("sDir"), D.DIRECTION);
-$("tAnova").innerHTML = "<tr><th>인자</th><th>수준</th><th class='num'>인장강도 기여율</th><th class='num'>강성 기여율</th></tr>" +
-  D.ANOVA.factors.map(r => `<tr><td>${r.factor}</td><td>${r.levels}</td><td class="num">${f(r.ts_pct)} %</td><td class="num">${f(r.e_pct)} %</td></tr>`).join("");
-$("sAnova").innerHTML = `${D.ANOVA.warning} 출처: <a href="${D.ANOVA.url}" target="_blank" rel="noopener">${D.ANOVA.source}</a> — ${D.ANOVA.cond}`;
-$("tOpt").innerHTML = "<tr><th>인자</th><th>방향</th><th>근거</th></tr>" +
-  D.OPTIMUM.map(r => `<tr><td>${r.factor}</td><td>${r.dir}</td><td>${r.evidence} <span class="src">[${r.src}]</span></td></tr>`).join("");
-
-// my settings: 벽 5, sparse infill 15 % (기본값), gyroid, 상단 6 · 하단 3 (평균 4.5)
-{
-  const e10 = estimate(5, 4.5, 15, 10, 4, 0.42, 0.2), e3 = estimate(3, 3, 40, 10, 4, 0.42, 0.2);
-  $("mine").innerHTML = `
-    <p style="margin-top:0">외벽느림 프리셋: <b>벽 5겹</b> · 인필 <b>15 % gyroid</b>(기본값 유지) · 상단 <b>6</b> / 하단 <b>3</b>층.</p>
-    <p>시험편(10×4 mm) 단면 기준 공식 추정: <b>~${f(e10.v)} MPa</b> (범위 ${f(e10.lo)}–${f(e10.hi)}). 실측 칸 중 가장 가까운 벽 3겹·인필 40 %(${f(e3.v)} MPa)에서 공식 비율로 옮긴 값이며 <b>검증되지 않았습니다</b>.</p>
-    <p style="margin-bottom:0">공식으로 보면 얇은 부품은 벽 5겹(약 ${f(5 * 0.42, 1)} mm)과 상하 층만으로 단면 대부분이 채워져, 인필 밀도가 거의 상관없어집니다. 실제 부품 크기는 위 계산기에 넣어 보세요.</p>`;
-}
-update();
-</script>
 </body>
 </html>

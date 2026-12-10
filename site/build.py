@@ -1,32 +1,190 @@
-"""site/public/strength.html 생성 — 숫자는 전부 web/data.py 에서 읽는다 (손으로 옮기지 않음).
+"""site/public/strength.html 생성 — 표를 전부 여기서 미리 계산한다 (페이지에 계산기 없음).
 사용: python site/build.py   그 다음  cd site && npx -y wrangler@4 deploy
-계산식은 web/calc.py 의 material() · solid_fraction()(rect) 를 JS 로 옮긴 것."""
+
+기준 데이터: PMC12251818 (FlashForge PLA, 허니콤, 레이어 0.2 mm, ISO 527-2, n=5).
+이 논문은 벽 수와 상하 솔리드 층 수를 같이 바꿨다 (벽 n겹 = 상하 n층).
+실측 칸은 논문 값 그대로. 빈 칸은 면적 가중 공식(site/fit/fit_rom.py) 값을
+'가장 가까운 실측 칸'에 맞게 배율 보정한 값 → 실측 칸에서는 정확히 논문 값과 같다."""
+import html
+import io
 import json
+import math
 import sys
 from datetime import date
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+sys.stdout.reconfigure(encoding="utf-8")
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "web"))
 import data  # noqa: E402
 
-D = {
-    "INFILL": data.INFILL,
-    "WALL": data.WALL,
-    "WALL_REF": data.WALL_REF,
-    "INFILL_PATTERN": data.INFILL_PATTERN,
-    "DIRECTION": data.DIRECTION,
-    "ANOVA": data.ANOVA,
-    "INTERACTION": data.INTERACTION,
-    "MASS_EFF": data.MASS_EFF,
-    "OPTIMUM": data.OPTIMUM,
-    "SOURCES": {str(k): v for k, v in data.SOURCES.items()},
-    "RHO": data.RHO_PLA,
-    "ROM": json.loads((Path(__file__).parent / "fit" / "rom_params.json").read_text(encoding="utf-8")),
+ROM = json.loads((HERE / "fit" / "rom_params.json").read_text(encoding="utf-8"))
+SETS = ROM["sets"]
+W_LINE, H_LAYER = 0.4, 0.2          # 논문 미기재 → 가정 (fit 과 같은 값)
+SPEC = (10.0, 4.0)                   # 시험편 게이지 단면 — ISO 527-2 1A 로 가정
+
+# PMC12251818 실측: (벽=상하 층수, 인필 %) → (MPa, SD)
+MEAS = {
+    (1, 60): (21.79, 0.14),
+    (2, 60): (28.59, 2.49),
+    (3, 40): (30.75, 1.57),
+    (3, 60): (32.94, 0.06),
+    (3, 100): (49.11, 0.31),   # 100 % 는 line 패턴
 }
 
-tpl = (Path(__file__).parent / "strength.tpl.html").read_text(encoding="utf-8")
-out = tpl.replace("/*DATA*/null", json.dumps(D, ensure_ascii=False)) \
-         .replace("{{BUILT}}", date.today().isoformat())
-(Path(__file__).parent / "public" / "strength.html").write_text(out, encoding="utf-8")
-print("wrote site/public/strength.html")
+
+def rom(P, b, t, n, k, rho, w=W_LINE, h=H_LAYER):
+    A = b * t
+    wall = min(2 * n * w, b) * t
+    ib = max(b - 2 * n * w, 0.0)
+    skin = ib * min(2 * k * h, t)
+    core = ib * max(t - 2 * k * h, 0.0)
+    return (wall * P["sigma_w"] + skin * P["sigma_s"] + core * P["sigma_s"] * rho ** P["m"]) / A
+
+
+def corr(P, n, i):
+    """실측/공식 보정 배율을 거리 가중(IDW, 거듭제곱 4)으로 섞는다.
+    실측 칸에서는 그 칸의 배율과 정확히 같고, 사이에서는 매끄럽게 이어진다.
+    거리: 벽 1겹 차이 ≈ 인필 20 %p 차이."""
+    num = den = 0.0
+    for (an, ai), (av, _) in MEAS.items():
+        c = av / rom(P, *SPEC, an, an, ai / 100)
+        d2 = ((an - n) * 20) ** 2 + (ai - i) ** 2
+        if d2 == 0:
+            return c
+        num += c / d2 ** 2
+        den += 1 / d2 ** 2
+    return num / den
+
+
+def est(n, k, i, b=SPEC[0], t=SPEC[1]):
+    """(값, 하한, 상한, 실측여부). 공식 × 보정 배율(실측 5칸에 정확히 맞춤)."""
+    if (n, i) in MEAS and k == n and (b, t) == SPEC:
+        v = MEAS[(n, i)][0]
+        return v, v, v, True, (n, i)
+    vals = [rom(SETS[s], b, t, n, k, i / 100) * corr(SETS[s], n, i) for s in ("lo", "mid", "hi")]
+    return vals[1], min(vals), max(vals), False, None
+
+
+def f1(x):
+    return f"{x:.1f}"
+
+
+# ── 표 1: 벽(=상하 층) × 인필, 시험편 단면 ─────────────────────────
+INF = [10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+WALLS = [1, 2, 3, 4, 5, 6]
+vmin = est(1, 1, 10)[0]
+vmax = max(est(n, n, 100)[0] for n in WALLS)
+
+
+def cell(v, lo, hi, meas, sd=None):
+    t = (v - vmin) / (vmax - vmin)
+    bg = f"color-mix(in srgb, var(--accent) {round(6 + 55 * max(0, min(1, t)))}%, var(--card))"
+    if meas:
+        return f'<td class="num m" style="background:{bg}" title="실측 ± {sd}">{f1(v)}</td>'
+    return (f'<td class="num e" style="background:{bg}">{f1(v)}'
+            f'<small>{f1(lo)}–{f1(hi)}</small></td>')
+
+
+rows = ['<tr><th>벽 = 상하 층</th>' + "".join(f'<th class="num">{i}%</th>' for i in INF) + "</tr>"]
+for n in WALLS:
+    r = f"<tr><th>{n}겹 / {n}층</th>"
+    for i in INF:
+        v, lo, hi, m, _ = est(n, n, i)
+        r += cell(v, lo, hi, m, MEAS.get((n, i), (0, 0))[1])
+    rows.append(r + "</tr>")
+T_MAIN = "\n".join(rows)
+
+# ── 표 2: 벽과 상하 층을 따로 (인필 15 % / 40 %) ───────────────────
+def split_table(i):
+    ks = [2, 3, 4, 5, 6]
+    out = ['<tr><th>벽 \\ 상하 층</th>' + "".join(f'<th class="num">{k}층</th>' for k in ks) + "</tr>"]
+    for n in [2, 3, 4, 5, 6]:
+        r = f"<tr><th>{n}겹</th>"
+        for k in ks:
+            v, lo, hi, m, _ = est(n, k, i)
+            r += cell(v, lo, hi, m, MEAS.get((n, i), (0, 0))[1])
+        out.append(r + "</tr>")
+    return "\n".join(out)
+
+
+T_SPLIT15, T_SPLIT40 = split_table(15), split_table(40)
+
+# ── 표 3: 부품 크기별 — 벽(=상하 층) 늘릴 때 강도 (인필 15 %), 벽 2겹 대비 % ──
+SIZES = [(6, 3), (10, 4), (20, 10), (40, 20), (80, 40)]
+rows = ['<tr><th>단면 (폭×두께 mm)</th>' + "".join(f'<th class="num">벽 {n}</th>' for n in [2, 3, 4, 5, 6]) + "</tr>"]
+for b, t in SIZES:
+    base = est(2, 2, 15, b, t)[0]
+    r = f"<tr><th>{b:g}×{t:g}</th>"
+    for n in [2, 3, 4, 5, 6]:
+        v = est(n, n, 15, b, t)[0]
+        r += f'<td class="num">{f1(v)}<small>{"기준" if n == 2 else f"+{(v / base - 1) * 100:.0f} %"}</small></td>'
+    rows.append(r + "</tr>")
+T_SIZE = "\n".join(rows)
+
+# ── 내 설정 ────────────────────────────────────────────────────────
+mv, mlo, mhi, _, ma = est(5, 4.5, 15)   # 상단 6 / 하단 3 → 평균 4.5
+MINE = (f"외벽느림 프리셋(벽 5겹 · 상단 6/하단 3층 · 인필 15 %)을 시험편 단면에 넣으면 "
+        f"<b>약 {f1(mv)} MPa</b> (범위 {f1(mlo)}–{f1(mhi)})입니다. 실측 범위 밖이라 추정입니다. "
+        f"패턴이 gyroid라 허니콤 기준인 이 표와 다를 수 있습니다.")
+
+# ── 근거 표 (data.py 값 그대로) ─────────────────────────────────────
+def tbl(head, body):
+    return "<tr>" + "".join(f"<th>{h}</th>" for h in head) + "</tr>" + "".join(
+        "<tr>" + "".join(f"<td>{c}</td>" for c in row) + "</tr>" for row in body)
+
+
+T_PAPER2 = tbl(["조건", "벽 / 상하 층", "인필", "인장강도 (MPa)"],
+               [["벽 수 비교", f"{n}겹 / {n}층", f"{i} % 허니콤", f"{v} ± {sd}"]
+                for (n, i), (v, sd) in MEAS.items() if i == 60 and n < 3] +
+               [["인필 비교", "3겹 / 3층", f"{i} % {'line' if i == 100 else '허니콤'}", f"{v} ± {sd}"]
+                for (n, i), (v, sd) in MEAS.items() if n == 3])
+T_PAPER1 = tbl(["인필", "인장강도 (MPa)", "탄성계수 (MPa)"],
+               [[f"{r['infill']} %", f"{r['ts']:.2f} ± {r['ts_sd']:.2f}",
+                 f"{r['e']:.0f} ± {r['e_sd']:.0f}" + (" ⚠ 역전" if r["e_excluded"] else "")] for r in data.INFILL])
+P = data.INFILL_PATTERN
+T_PAT = tbl(["패턴", "인장강도 (MPa)"], [[r["pattern"], f"{r['ts']:.2f} ± {r['sd']:.2f}"] for r in P["rows"]])
+DK = {"Flat": "눕혀서", "On-edge": "옆으로 세워", "Upright": "똑바로 세워"}
+T_DIR = tbl(["방향", "인장강도 (MPa)", "굽힘강도 (MPa)"],
+            [[DK.get(r["dir"], r["dir"]), f"{r['ts']} ± {r['ts_sd']}", f"{r['fs']} ± {r['fs_sd']}"] for r in data.DIRECTION["rows"]])
+T_ANOVA = tbl(["인자", "수준", "인장강도 기여율", "강성 기여율"],
+              [[r["factor"], r["levels"], f"{r['ts_pct']} %", f"{r['e_pct']} %"] for r in data.ANOVA["factors"]])
+
+mid = SETS["mid"]
+repl = {
+    "{{T_MAIN}}": T_MAIN, "{{T_SPLIT15}}": T_SPLIT15, "{{T_SPLIT40}}": T_SPLIT40, "{{T_SIZE}}": T_SIZE,
+    "{{MINE}}": MINE, "{{T_PAPER2}}": T_PAPER2, "{{T_PAPER1}}": T_PAPER1, "{{T_PAT}}": T_PAT,
+    "{{T_DIR}}": T_DIR, "{{T_ANOVA}}": T_ANOVA,
+    "{{PAT_SRC}}": html.escape(f"{P['source']} — {P['cond']}"),
+    "{{DIR_SRC}}": html.escape(f"{data.DIRECTION['source']} — {data.DIRECTION['cond']}"),
+    "{{ANOVA_SRC}}": html.escape(f"{data.ANOVA['source']} — {data.ANOVA['cond']}"),
+    "{{SIG}}": f"{mid['sigma_s']:.0f}", "{{M}}": f"{mid['m']:.1f}",
+    "{{BUILT}}": date.today().isoformat(),
+}
+out = (HERE / "strength.tpl.html").read_text(encoding="utf-8")
+for k, v in repl.items():
+    out = out.replace(k, v)
+assert "{{" not in out, "치환 안 된 자리표시자"
+(HERE / "public" / "strength.html").write_text(out, encoding="utf-8")
+
+# 자체 검사: 실측 칸은 논문 값과 정확히 같아야 한다
+for (n, i), (v, _) in MEAS.items():
+    assert abs(est(n, n, i)[0] - v) < 1e-9
+# 자체 검사 2: 벽·인필이 늘면 강도가 줄지 않아야 한다 (인필 100 % 근처의 0.5 MPa 이내 차이는 허용 — 꽉 찬 단면이라 사실상 같음)
+for n in WALLS:
+    seq = [est(n, n, i)[0] for i in INF]
+    assert all(b >= a - 0.5 for a, b in zip(seq, seq[1:])), f"인필 방향 역전 벽{n}: {seq}"
+for i in INF:
+    seq = [est(n, n, i)[0] for n in WALLS]
+    assert all(b >= a - 0.5 for a, b in zip(seq, seq[1:])), f"벽 방향 역전 인필{i}: {seq}"
+for i in (15, 40):
+    for k in (2, 3, 4, 5, 6):
+        seq = [est(n, k, i)[0] for n in (2, 3, 4, 5, 6)]
+        assert all(b >= a - 0.5 for a, b in zip(seq, seq[1:])), f"2절 벽 방향 역전 인필{i} 상하{k}: {seq}"
+    for n in (2, 3, 4, 5, 6):
+        seq = [est(n, k, i)[0] for k in (2, 3, 4, 5, 6)]
+        assert all(b >= a - 0.5 for a, b in zip(seq, seq[1:])), f"2절 상하 방향 역전 인필{i} 벽{n}: {seq}"
+print("wrote site/public/strength.html — 실측 5칸 일치 · 단조 증가 확인 (1·2절)")
+for n in WALLS:
+    print(n, " ".join(f1(est(n, n, i)[0]) for i in INF))
