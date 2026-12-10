@@ -450,8 +450,12 @@ SW = X["sherrill2026"]["wall_study_text_values"]
 T_SHW = tbl(["인필 (gyroid)", "상하 층", "벽", "인장강도 (MPa)"],
             [[f"{r['infill']} %", f"{r['tb_layers']}층", f"{r['walls']}겹", f"{r['uts']}"] for r in SW])
 
+import force  # noqa: E402
+T_FORCE_TABS, T_CHAMFER, FORCE_INFO = force.build(MP, wfrac, recommend, kg, *SPEC, W_LINE, H_LAYER)
+
 mid = SETS["mid"]
 repl = {
+    "{{T_FORCE_TABS}}": T_FORCE_TABS, "{{T_CHAMFER}}": T_CHAMFER,
     "{{T_MAIN}}": T_MAIN, "{{T_MAIN_TABS}}": T_MAIN_TABS, "{{T_SPLIT15}}": T_SPLIT15, "{{T_SPLIT40}}": T_SPLIT40, "{{T_SIZE}}": T_SIZE,
     "{{MINE}}": MINE, "{{T_PAPER2}}": T_PAPER2, "{{T_PAPER1}}": T_PAPER1, "{{T_PAT}}": T_PAT,
     "{{T_DIR}}": T_DIR, "{{T_ANOVA}}": T_ANOVA,
@@ -494,3 +498,4 @@ for i in (15, 40):
 print("wrote site/public/strength.html — 실측 5칸 일치 · 단조 증가 확인 (1·2절)")
 for n in WALLS:
     print(n, " ".join(f1(est(n, n, i)[0]) for i in INF))
+print("힘 탭:", {k: v for k, v in FORCE_INFO.items() if k not in ("bp",)})
