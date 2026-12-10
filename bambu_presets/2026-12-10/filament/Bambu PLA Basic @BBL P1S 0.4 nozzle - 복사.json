@@ -28,11 +28,11 @@
     "inherits": "Bambu PLA Basic @BBL P1S 0.4 nozzle",
     "name": "Bambu PLA Basic @BBL P1S 0.4 nozzle - 복사",
     "nozzle_temperature": [
-        "215",
+        "210",
         "nil"
     ],
     "nozzle_temperature_initial_layer": [
-        "215",
+        "210",
         "nil"
     ],
     "textured_plate_temp": [

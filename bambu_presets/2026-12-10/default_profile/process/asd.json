@@ -1,0 +1,33 @@
+{
+    "brim_object_gap": "0",
+    "brim_type": "outer_only",
+    "brim_width": "3",
+    "enable_prime_tower": "0",
+    "enable_support": "1",
+    "from": "User",
+    "inherits": "0.20mm Standard @BBL X1C",
+    "initial_layer_infill_speed": [
+        "100",
+        "nil"
+    ],
+    "interlocking_beam": "1",
+    "ironing_speed": "60",
+    "ironing_type": "top",
+    "name": "asd",
+    "print_extruder_id": [
+        "1",
+        "1"
+    ],
+    "print_extruder_variant": [
+        "Direct Drive Standard",
+        "Direct Drive High Flow"
+    ],
+    "print_settings_id": "asd",
+    "skeleton_infill_density": "5%",
+    "skin_infill_density": "5%",
+    "sparse_infill_density": "5%",
+    "sparse_infill_pattern": "gyroid",
+    "support_bottom_z_distance": "0.25",
+    "support_interface_spacing": "0.2",
+    "version": "2.5.0.14"
+}
