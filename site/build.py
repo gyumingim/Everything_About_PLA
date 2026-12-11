@@ -276,12 +276,12 @@ def wall_color(n):
 
 def panel(b, t):
     rt, _ = rec_table(b, t)
-    return (f'<h3 class="ph">추천 설정 — 목표 강도에 닿는 <b>가장 가벼운</b> 설정</h3><div class="wrap">{rt}</div>'
+    return (f'<h3 class="ph">추천 설정 — 목표 강도에 닿는 <b>가장 가벼운</b> 설정 <span class="hyp" title="인장 공식 결과 — 실측 5칸(논문 한 편)에만 맞춤">가설 — 실측 예정</span></h3><div class="wrap">{rt}</div>'
             f'<p class="tiny">"당기면 약 kg" = 그 단면을 출력 방향(눕혀)으로 곧게 당길 때 끊어지는 무게, 대략. 휘거나 층 방향(세워 출력)으로 당기면 훨씬 약합니다(세우면 약 24 %).<br>'
             f'추천이 대부분 "인필은 낮게, 벽·상하 층을 늘리기"인 것은 공식 결과(추정)입니다. 인필 지수 m이 불확실해서(4절) 인필 쪽 효율은 실제와 다를 수 있습니다.</p>'
             f'{force.bend_block(MP, b, W_LINE, H_LAYER, wfrac)[0]}'
             f'<h3 class="ph">단면 실제 크기</h3>{section_row(b, t)}'
-            f'<details class="full"><summary>전체 표 보기 (벽 1–10 × 인필 10–100 %, 110칸)</summary>'
+            f'<details class="full"><summary>전체 표 보기 (벽 1–10 × 인필 10–100 %, 110칸) <span class="hyp">가설 — 실측 예정</span></summary>'
             f'<div class="wrap"><table class="heat">{NL}{main_table(b, t)}{NL}</table></div></details>')
 
 
@@ -453,3 +453,7 @@ print("wrote site/public/strength.html — 실측 5칸 일치 · 단조 증가 �
 for n in WALLS:
     print(n, " ".join(f1(est(n, n, i)[0]) for i in INF))
 print("힘 탭:", {k: v for k, v in FORCE_INFO.items() if k not in ("bp",)})
+
+import testpage  # noqa: E402
+testpage.build()
+print("wrote site/public/test.html")

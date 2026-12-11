@@ -284,8 +284,8 @@ def bend_block(MP, b, w, h, wfrac):
     PI = P + bend_space(MP, b, w, h, wfrac, iset=PROBE_I, solid=False)
     solid = lambda p: p["i"] >= 100 and p["n"] == 0
     base = lambda p: (p["n"], p["k"], p["i"]) == BASE
-    rows = ['<tr><th class="num">목표</th><th>가장 가벼운 조합</th><th class="num">PLA 무게</th>'
-            '<th class="num" title="모델 보수값이며 하한이 아님 — 실제로는 이보다 먼저 깨질 수 있음. 설계에는 안전율 1.5–2 를 더 곱해 쓰기">버팀 (추정 범위)<br><small style="font-weight:400">모델 보수값 · 하한 아님 · 안전율 1.5–2</small></th><th>먼저 깨지는 곳</th>'
+    rows = ['<tr><th class="num">목표</th><th>모델이 고른 후보 <small style="font-weight:400">(휨 실측 없음)</small></th><th class="num">PLA 무게</th>'
+            '<th class="num" title="모델 보수값이며 하한이 아님 — 실제로는 이보다 먼저 깨질 수 있음. 설계에는 안전율 1.5–2 를 더 곱해 쓰기">버팀 (추정 범위)<br><small style="font-weight:400">가정 두 묶음(보수·낙관) 계산값 · 오차 범위 아님 · 하한 아님 · 안전율 1.5–2</small></th><th>먼저 깨지는 곳</th>'
             '<th>꽉 채움으로 하면</th><th>Bambu 기본으로 하면</th></tr>']
     picks, info, msg_ok, same_t, lighter, n_no, ratios = [], {}, [], [], [], 0, []
     for j, L in enumerate(BT_LOADS, 1):
@@ -302,7 +302,7 @@ def bend_block(MP, b, w, h, wfrac):
             if q is None:
                 return '<td class="tiny">20 mm 로도 불가</td>'
             x = q["g"] / p["g"]
-            return f'<td>두께 <b>{q["t"]:g}</b> mm · <b>{q["g"]:.1f} g</b><small>{"같음" if x < 1.005 else f"약 {x:.1f}배 무거움 (미검증)"}</small></td>'
+            return f'<td>두께 <b>{q["t"]:g}</b> mm · <b>{q["g"]:.1f} g</b><small>{"같음" if x < 1.005 else "더 무거울 가능성 높음 (방향 확실, 배수 미검증)"}</small></td>'
         cfg = "꽉 채움" if solid(p) else f'벽 <b>{p["n"]}</b> · 상하 <b>{p["k"]}</b>층 · 인필 <b>{p["i"]} %</b>'
         wsm = '<small style="color:var(--warn);display:inline" title="{}">{}</small>'
         bnd = []
@@ -319,6 +319,9 @@ def bend_block(MP, b, w, h, wfrac):
         if not solid(p) and p["i"] == BT_I[0] and "인필" not in bnd:
             cfg += " " + wsm.format("인필 4–9 %·12 % 를 넣어 다시 탐색해도 10 % 아래로 가지 않음 — 탐색 하한이 아니라 주름 식(윗판이 인필 칸 사이에서 꺾임)이 정한 값. 그 식의 오차가 큼",
                                     "(인필: 주름 식이 정함, 오차 큼)")
+        if not solid(p) and p["i"] <= 10:
+            cfg += ('<small style="color:var(--warn)">⚠ 경계: 주름 식이 인필 10 % 와 15 % 사이에서 켜졌다 꺼짐 — 믿기 어려움. '
+                    '<b>실측 전엔 인필 15–20 %</b></small>')
         if not solid(p) and p["t"] == BT_T[-1]:
             cfg += " " + wsm.format("두께 탐색 위 끝(20 mm)에 붙음", "(두께 상한)")
         if SPAN / p["t"] <= 6:
@@ -401,10 +404,10 @@ def bend_block(MP, b, w, h, wfrac):
         if not all(msg_ok) and same_t and all(same_t):
             rest = " 나머지는 꽉 채움과 같은 두께에 속만 비운 것이 가장 가볍습니다."
         allw = "가능한 목표 " if n_no else ""
-        head = (f'{allw}{npos}개 모두에서 가장 가벼운 조합은 꽉 채움보다 두껍고, 인필은 낮고(≤ 30 %), 그래도 더 가볍습니다' if all(msg_ok)
+        head = (f'{allw}{npos}개 모두에서 모델이 고른 후보는 꽉 채움보다 두껍고, 인필은 낮고(≤ 30 %), 그래도 더 가볍습니다' if all(msg_ok)
                 else f'목표 {sum(msg_ok)}/{npos}개에서 "두껍게 + 속은 비우기"(꽉 채움보다 두껍고 인필 ≤ 30 %)가 가장 가볍습니다 (추정).{rest}')
-        always = (f" 꽉 채움은 같은 목표에서 대략 {min(ratios):.1f}–{max(ratios):.1f}배 무겁습니다 (미검증 — 보 공식 추정)." if all(lighter) else "")
-        msg = (f'<p class="key">👉 <b>같은 하중이면 "두껍게 + 속은 비우기"가 가볍습니다.</b> {head}{"" if head.endswith(".") else " (추정 — 보 공식)."}{always}<br>'
+        always = (" 꽉 채움은 같은 목표에서 더 무거울 가능성이 높습니다 (방향은 확실, 배수는 미검증)." if all(lighter) else "")
+        msg = (f'<p class="key">👉 <b>같은 하중이면 "두껍게 + 속은 비우기"가 가벼울 가능성이 높습니다</b> (방향은 보 이론으로 확실, 숫자는 가설). {head}{"" if head.endswith(".") else " (추정 — 보 공식)."}{always}<br>'
                '버팀 = <b>휨·전단·꺼짐·주름 네 가지 중 가장 약한 값</b>. ⚠ = 휨이 아닌 다른 파괴가 먼저인 행 (그 식은 더 거친 추정). '
                '"휨/주름 구분 불가" = 1등·2등 모드 차이가 20 % 안이라 순위를 믿을 수 없는 행. '
                '<b>(벽·상하 하한)</b> = 탐색 범위 아래 끝(벽 2 · 상하 3)에 붙은 값 — 벽 하한은 1겹으로 풀어 다시 탐색했을 때 1겹을 고른 행만 표시. '
@@ -435,7 +438,7 @@ def bend_block(MP, b, w, h, wfrac):
               '<line x1="160" y1="2" x2="160" y2="18" stroke="#e0782a" stroke-width="3"/><polygon points="160,23 153,13 167,13" fill="#e0782a"/>'
               '<text x="172" y="13" font-size="11" fill="#e0782a">가운데 누름</text>'
               '<text x="160" y="60" font-size="10" text-anchor="middle" fill="var(--muted)">← 받침 간격 100 mm →</text></svg>')
-    html = (f'<h3 class="ph">가운데를 누르면 — 폭 {b} mm, 양끝 받침 100 mm <small>(탭의 두께는 무시하고 <b>두께도 고름</b>)</small></h3>{svgfig}'
+    html = (f'<h3 class="ph">가운데를 누르면 — 폭 {b} mm, 양끝 받침 100 mm <small>(탭의 두께는 무시하고 <b>두께도 고름</b>)</small> <span class="hyp" title="휨 실측이 아직 없음 — 휨 실험 페이지의 사전 등록 시험으로 확인 예정">가설 — 실측 예정</span></h3><p class="tiny" style="margin:0 0 4px">이 표·그래프는 휨 실측 없이 공식으로만 계산한 <b>가설</b>입니다. 확인 실험 계획: <a href="/test.html">휨 실험</a></p>{svgfig}'
             f'{msg}<div class="wrap">{table}</div>'
             f'<div class="wrap">{"".join(o)}</div>{legend}{note}')
     return html, info
@@ -464,7 +467,7 @@ def build(MP, wfrac, recommend, kg, b=10.0, t=4.0, w=0.4, h=0.2):
     def rank(items):
         return [(lab, f"{v:.0f} %") for lab, v in sorted(items, key=lambda q: -q[1])]
 
-    TM = "추정 (공식 분해, 실측 5칸 맞춤)"
+    TM = "추정 (공식 분해, 실측 5칸 맞춤 — 논문 한 편, 두께 4 mm 시편)"
     TB = "추정 (보 공식 — 코어 전단·층 미끄럼·좌굴 무시, 실제는 더 낮을 수 있음)"
     TR = "추정 (경험칙)"
     TEMP_OK = "노즐 210–215 °C · 팬 100 % (출력 설정 페이지 그대로)"
@@ -476,7 +479,7 @@ def build(MP, wfrac, recommend, kg, b=10.0, t=4.0, w=0.4, h=0.2):
                   ("출력 방향", "<b>눕혀서</b> — 당기는 방향이 바닥판과 평행"), ("온도·냉각", TEMP_OK),
                   ("결과", f"{tp['v']:.1f} MPa (꽉 찬 것의 {tp['v'] / vmax * 100:.0f} %) · 약 {kg(tp['v'], b, t):,.0f} kg · 무게 {tp['w']:.0f} %"
                            f"<br><small>기본(벽 2·상하 2·인필 15 %) {bp['v']:.1f} MPa · {kg(bp['v'], b, t):,.0f} kg · 무게 {bp['w']:.0f} %</small>")],
-             settag="표 1 효율선 '튼튼' (추정, 실측 5칸 보정)",
+             settag="표 1 효율선 '튼튼' (추정, 실측 5칸 보정 — 논문 한 편, 두께 4 mm 시편)",
              ch="길이 방향으로 굵기가 바뀌는 곳(어깨)에 <b>필렛 r ≥ 2 mm</b>. 날카로운 단차가 끊어지는 자리입니다 (추정)."),
         dict(key="휨", title="위에서 누르기 (휨)", sub="눕혀 출력한 판·막대를 위에서 누름 — 선반, 레버",
              rank=rank([("상하층", sh_f[1]), ("벽", sh_f[0]), ("인필", sh_f[2])]), tag=TB,
@@ -539,7 +542,7 @@ def build(MP, wfrac, recommend, kg, b=10.0, t=4.0, w=0.4, h=0.2):
         rows = ['<tr><th></th><th>무엇이 버티나</th><th class="num">몫</th></tr>']
         for j, (lab, v) in enumerate(tb["rank"], 1):
             rows.append(f'<tr><td class="rn">{j}</td><td><b>{lab}</b></td><td class="num">{v}</td></tr>')
-        return f'<table class="rec">{NL.join(rows)}</table><p class="tiny">근거: <b>{tb["tag"]}</b></p>'
+        return f'<table class="rec">{NL.join(rows)}</table><p class="tiny">근거: <b>{tb["tag"]}</b><br>몫 % = 공식 분해값이며 측정한 몫이 아님</p>'
 
     def set_tbl(tb):
         rows = [f'<tr><th style="width:150px">항목</th><th>추천</th></tr>']
