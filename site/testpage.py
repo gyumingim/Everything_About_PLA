@@ -22,37 +22,35 @@ def build():
     ORIG = {r["id"]: r for r in P["rows"]}
     rf = DOCS / "bend_test_results.json"
     RES = json.loads(rf.read_text(encoding="utf-8")) if rf.exists() else {}
-    rows = ['<tr><th>ID</th><th>두께·설정</th><th>가르는 것</th><th class="num">무게 g<br><small>시편 130 mm</small></th><th class="num">파괴 kg<br><small>보수–낙관</small></th>'
-            '<th class="num">비율 예측</th><th>파괴 모드 예측</th><th>용도</th>'
-            '<th class="num">먼저 걸기<br><small>물병 kg</small></th><th class="num">물 속도<br><small>kg/분</small></th><th class="num">통 최대<br><small>kg</small></th>'
-            '<th class="num">실측 1</th><th class="num">실측 2</th><th class="num">실측 3</th></tr>']
+    t1 = ['<tr><th>ID</th><th class="num">두께</th><th class="num">벽</th><th class="num">상하</th><th class="num">인필</th><th>누르는 법</th></tr>']
+    t2 = ['<tr><th>ID</th><th class="num">먼저 걸기<br><small>물병 kg</small></th><th class="num">물 붓기<br><small>kg/분</small></th><th class="num">예상 파괴<br><small>kg</small></th><th class="num">실측 1</th><th class="num">실측 2</th><th class="num">실측 3</th></tr>']
+    t3 = ['<tr><th>ID</th><th>가르는 것</th><th class="num">무게 g</th><th class="num">비율 예측</th><th>먼저 깨질 곳</th><th>용도</th></tr>']
     for r in ROWS:
-        mode = PHYS[r["mode"]] + (f' <small>({r["mode"]}/{r["mode2"]} 구분 불가 → 둘 다 인정)</small>' if r.get("mode2") else "")
-        if r["id"] in ("H1p", "S1p"):
-            mode += f'<small>{r["ref"]} 시편을 폭 20 mm 평판으로 누름</small>'
+        mode = PHYS[r["mode"]] + (f' <small>{r["mode"]}/{r["mode2"]} 구분 불가</small>' if r.get("mode2") else "")
         o = ORIG.get(r["id"])
         rng = f'{r["lo"]:.1f}–{r["hi"]:.1f}'
-        if o and (o["lo"], o["hi"]) != (r["lo"], r["hi"]):
-            rng += f'<small>원본 {o["lo"]:.1f}–{o["hi"]:.1f}</small>'
-        elif not o:
-            rng += '<small>개정 때 추가</small>'
-        ratio = (f'{r["id"]}/{r["ref"]} = <b>{r["ratio"][0]:.2f}' + (f'–{r["ratio"][1]:.2f}' if r["ratio"][1] != r["ratio"][0] else "") + "</b>") if r.get("ref") else "기준"
+        ratio = (f'{r["id"]}/{r["ref"]} <b>{r["ratio"][0]:.2f}' + (f'–{r["ratio"][1]:.2f}' if r["ratio"][1] != r["ratio"][0] else "") + "</b>") if r.get("ref") else "기준"
         if o and o.get("ratio") and o["ratio"] != r["ratio"]:
             ratio += f'<small>원본 {o["ratio"][0]:.2f}</small>'
         m = RES.get(r["id"], [])
         m = m["kg"] if isinstance(m, dict) else m
         meas = "".join(f'<td class="num">{(f"{m[j]:.2f}" if j < len(m) and m[j] is not None else "")}</td>' for j in range(3))
+        flat = r["id"] in ("H1p", "S1p")
+        full = r["i"] >= 100
+        how = f'폭 20 mm 평판 <small>{r["ref"]} 와 같은 설정</small>' if flat else "봉"
+        t1.append(f'<tr><td><b>{r["id"]}</b></td><td class="num">{r["t"]} mm</td><td class="num">{2 if full else r["n"]}</td>'
+                  f'<td class="num">{"—" if full else r["k"]}</td><td class="num">{"100 %" if full else str(r["i"]) + " %"}</td><td>{how}</td></tr>')
         big = ' style="color:#c0392b"' if r["bucket_max_kg"] > 10 else ""
-        rows.append(f'<tr><td><b>{r["id"]}</b></td><td>{cfg(r)}</td><td>{r["what"]}</td><td class="num">{r["g"]:.2f}</td>'
-                    f'<td class="num">{rng}</td><td class="num">{ratio}</td><td>{mode}</td><td>{r["use"]}</td>'
-                    f'<td class="num">{r["preload_kg"]:.1f}</td><td class="num">{r["rate_kg_min"]:.1f}</td><td class="num"{big}>{r["bucket_max_kg"]:.1f}</td>{meas}</tr>')
-    table = "\n".join(rows)
+        t2.append(f'<tr><td><b>{r["id"]}</b></td><td class="num">{r["preload_kg"]:.1f}</td><td class="num"{big}>{r["rate_kg_min"]:.1f}</td>'
+                  f'<td class="num">{rng}</td>{meas}</tr>')
+        t3.append(f'<tr><td><b>{r["id"]}</b></td><td>{r["what"]}</td><td class="num">{r["g"]:.2f}</td><td class="num">{ratio}</td><td>{mode}</td><td>{r["use"]}</td></tr>')
+    T1, T2, T3 = "\n".join(t1), "\n".join(t2), "\n".join(t3)
     n_sp = 3 * len(ROWS)
     grams = 3 * sum(r["g"] for r in ROWS)
     rev_html = ""
     if REV:
-        rev_html = (f'<div class="note"><b>{REV["label"]}</b> — 독립 검사 뒤, 시험 전에 고쳤습니다. 원본 예측은 JSON 의 <code>rows</code> 에 그대로 남아 있습니다.<ul>'
-                    + "".join(f"<li>{c}</li>" for c in REV["changes"]) + "</ul></div>")
+        rev_html = (f'<details class="tiny"><summary><b>{REV["label"]}</b> — 시험 전에 고친 내용 (원본은 JSON <code>rows</code> 에 그대로)</summary><ul>'
+                    + "".join(f"<li>{c}</li>" for c in REV["changes"]) + "</ul></details>")
     fig = ('<svg viewBox="0 0 440 260" style="width:100%;max-width:520px;display:block;margin:6px 0" role="img" aria-label="구멍 뚫린 나무판 위 받침봉 두 개, 가운데 누름봉, 끈이 구멍을 지나 판 아래 가방과 통에 연결">'
            '<line x1="0" y1="248" x2="440" y2="248" stroke="var(--line)" stroke-width="3"/>'
            '<rect x="14" y="150" width="70" height="98" fill="var(--muted)" opacity=".25"/><rect x="356" y="150" width="70" height="98" fill="var(--muted)" opacity=".25"/>'
@@ -114,9 +112,19 @@ def build():
   보수 = 공식 계수 r 하한 · 휨강도 45 MPa · 벽 기둥 항 ½, 낙관 = r 상한 · 70 MPa. 범위는 오차 범위가 아니라 가정 두 묶음의 계산값입니다.
   <b>무게 g 는 시편 전체(130 mm) 기준</b>입니다 — 강도 페이지의 g 는 받침 사이 100 mm 기준이라 같은 설정이면 이 표가 1.3 배 큽니다.</p>
   {rev_html}
+  <h3>① 뽑을 것 <span class="tiny">— 종류마다 3개</span></h3>
   <div class="wrap"><table>
-{table}
+{T1}
   </table></div>
+  <h3>② 시험할 때 <span class="tiny">— 물병을 먼저 걸고, 물을 이 속도로 부어 약 2분 안에 깨지게</span></h3>
+  <div class="wrap"><table>
+{T2}
+  </table></div>
+  <p class="tiny"><span style="color:#c0392b">빨간</span> 속도 = 통 물이 10 kg 을 넘는 시편 → 통이 약 10 kg 이 되면 2 L 병을 15초에 하나씩 더하기.</p>
+  <details><summary><b>예측 상세 (사전 등록)</b> — 무엇을 가르는지 · 무게 · 비율 · 먼저 깨질 곳</summary>
+  <div class="wrap"><table>
+{T3}
+  </table></div></details>
   <p class="tiny"><b>맞춤용</b>: S0·S1 → 꽉 찬 휨강도 σ, H1·H3·H5 → 휨용 벽 계수 r 과 주름 배율 c_w (2개). <b>검증용</b>(H2·H4·T1·T2)은 맞춤에 쓰지 않고 새 공식이 미리 맞히는지 봅니다.
   <b>반증 확인</b>(H1p·S1p)은 맞춤·채점에 쓰지 않습니다. 맞추는 방법은 시험 전에 <code>site/fit/bend_refit.py</code> 로 얼렸습니다 (Σ ln(실측/예측)² 최소, 격자 전수 탐색).
   인장 쪽 인필 지수 m 은 이 실험으로 못 가립니다(휨에서는 인필 몫이 작아 H4/H1 이 거의 안 움직임).</p>

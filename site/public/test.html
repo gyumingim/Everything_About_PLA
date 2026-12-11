@@ -73,21 +73,53 @@
   <p class="tiny">예측값은 시험 <b>전에</b> 고정했습니다 (2026-12-11, 모델: <code>site/force.py</code> modes_kg). 실측이 나와도 이 값은 고치지 않고 옆에 적습니다 — 결과를 보고 공식을 끼워 맞추는 것을 막기 위해서입니다.
   보수 = 공식 계수 r 하한 · 휨강도 45 MPa · 벽 기둥 항 ½, 낙관 = r 상한 · 70 MPa. 범위는 오차 범위가 아니라 가정 두 묶음의 계산값입니다.
   <b>무게 g 는 시편 전체(130 mm) 기준</b>입니다 — 강도 페이지의 g 는 받침 사이 100 mm 기준이라 같은 설정이면 이 표가 1.3 배 큽니다.</p>
-  <div class="note"><b>개정 2026-12-11 (시험 전)</b> — 독립 검사 뒤, 시험 전에 고쳤습니다. 원본 예측은 JSON 의 <code>rows</code> 에 그대로 남아 있습니다.<ul><li>H1p: 맞춤용 → 반증 확인용. H1p/H1 예측 1.00 → 1.00–1.25 (평판 = 3점–4점 휨 사이), 낙관값 12.71 → H1 낙관 × 1.25.</li><li>S1p 추가 (S1 시편 3개를 평판으로 누름, 33개로). 예측 S1p/S1 = 1.00–1.25.</li><li>합격 기준 2 를 (a)·(b) 로 나누고 ±25 % 기준점을 점 예측으로 정함. 기준 1 의 1.5–2.0 = 보류. S1/S0 기준 추가. H3·T1 모드 채점 제외.</li><li>재맞춤 방법을 site/fit/bend_refit.py 로 얼림 (맞춤용: S0·S1 → σ, H1·H3·H5 → r·c_w).</li><li>행마다 먼저 걸 무게(보수 50 %)·물 속도(약 2분)·통 최대 kg 추가. 원본 예측 lo/hi 는 H1p 낙관값 외 그대로.</li></ul></div>
+  <details class="tiny"><summary><b>개정 2026-12-11 (시험 전)</b> — 시험 전에 고친 내용 (원본은 JSON <code>rows</code> 에 그대로)</summary><ul><li>H1p: 맞춤용 → 반증 확인용. H1p/H1 예측 1.00 → 1.00–1.25 (평판 = 3점–4점 휨 사이), 낙관값 12.71 → H1 낙관 × 1.25.</li><li>S1p 추가 (S1 시편 3개를 평판으로 누름, 33개로). 예측 S1p/S1 = 1.00–1.25.</li><li>합격 기준 2 를 (a)·(b) 로 나누고 ±25 % 기준점을 점 예측으로 정함. 기준 1 의 1.5–2.0 = 보류. S1/S0 기준 추가. H3·T1 모드 채점 제외.</li><li>재맞춤 방법을 site/fit/bend_refit.py 로 얼림 (맞춤용: S0·S1 → σ, H1·H3·H5 → r·c_w).</li><li>행마다 먼저 걸 무게(보수 50 %)·물 속도(약 2분)·통 최대 kg 추가. 원본 예측 lo/hi 는 H1p 낙관값 외 그대로.</li></ul></details>
+  <h3>① 뽑을 것 <span class="tiny">— 종류마다 3개</span></h3>
   <div class="wrap"><table>
-<tr><th>ID</th><th>두께·설정</th><th>가르는 것</th><th class="num">무게 g<br><small>시편 130 mm</small></th><th class="num">파괴 kg<br><small>보수–낙관</small></th><th class="num">비율 예측</th><th>파괴 모드 예측</th><th>용도</th><th class="num">먼저 걸기<br><small>물병 kg</small></th><th class="num">물 속도<br><small>kg/분</small></th><th class="num">통 최대<br><small>kg</small></th><th class="num">실측 1</th><th class="num">실측 2</th><th class="num">실측 3</th></tr>
-<tr><td><b>S0</b></td><td>두께 <b>4 mm</b> · 벽 <b>2</b> · 인필 <b>100 %</b> (꽉 채움)</td><td>휨강도 보정 (꽉 채움 기준)</td><td class="num">6.45</td><td class="num">4.9–7.6</td><td class="num">기준</td><td>아랫면 균열</td><td>맞춤</td><td class="num">2.4</td><td class="num">1.9</td><td class="num">5.2</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
-<tr><td><b>S1</b></td><td>두께 <b>6 mm</b> · 벽 <b>2</b> · 인필 <b>100 %</b> (꽉 채움)</td><td>두께² 확인</td><td class="num">9.67</td><td class="num">11.0–17.1</td><td class="num">S1/S0 = <b>2.25</b></td><td>아랫면 균열</td><td>맞춤</td><td class="num">5.5</td><td class="num">4.3</td><td class="num" style="color:#c0392b">11.6</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
-<tr><td><b>H1</b></td><td>두께 <b>6 mm</b> · 벽 <b>2</b> · 상하 <b>3</b>층 · 인필 <b>15 %</b></td><td>속 빈 보 기준</td><td class="num">4.15</td><td class="num">6.8–12.7</td><td class="num">H1/S1 = <b>0.62–0.74</b></td><td>아랫면 균열</td><td>맞춤</td><td class="num">3.4</td><td class="num">3.2</td><td class="num">9.3</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
-<tr><td><b>H2</b></td><td>두께 <b>6 mm</b> · 벽 <b>2</b> · 상하 <b>6</b>층 · 인필 <b>15 %</b></td><td>상하층 몫</td><td class="num">5.53</td><td class="num">9.4–16.7</td><td class="num">H2/H1 = <b>1.31–1.38</b></td><td>아랫면 균열</td><td>검증</td><td class="num">4.7</td><td class="num">4.2</td><td class="num" style="color:#c0392b">12.0</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
-<tr><td><b>H3</b></td><td>두께 <b>6 mm</b> · 벽 <b>2</b> · 상하 <b>3</b>층 · 인필 <b>10 %</b></td><td>주름 절벽 (인필 10 ↔ 15 %)</td><td class="num">3.82</td><td class="num">6.0–11.3</td><td class="num">H3/H1 = <b>0.89</b></td><td>윗판 꺾임 <small>(주름/휨 구분 불가 → 둘 다 인정)</small></td><td>맞춤</td><td class="num">3.0</td><td class="num">2.8</td><td class="num">8.3</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
-<tr><td><b>H4</b></td><td>두께 <b>6 mm</b> · 벽 <b>2</b> · 상하 <b>3</b>층 · 인필 <b>30 %</b></td><td>인필 효과</td><td class="num">5.12</td><td class="num">7.3–13.5</td><td class="num">H4/H1 = <b>1.06–1.07</b></td><td>아랫면 균열</td><td>검증</td><td class="num">3.6</td><td class="num">3.4</td><td class="num">9.9</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
-<tr><td><b>H5</b></td><td>두께 <b>6 mm</b> · 벽 <b>5</b> · 상하 <b>3</b>층 · 인필 <b>15 %</b></td><td>벽 몫 (r)</td><td class="num">5.73</td><td class="num">8.5–17.1</td><td class="num">H5/H1 = <b>1.25–1.35</b></td><td>아랫면 균열</td><td>맞춤</td><td class="num">4.2</td><td class="num">4.3</td><td class="num" style="color:#c0392b">12.9</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
-<tr><td><b>T1</b></td><td>두께 <b>10 mm</b> · 벽 <b>2</b> · 상하 <b>3</b>층 · 인필 <b>10 %</b></td><td>두꺼운 보의 주름·꺼짐</td><td class="num">5.40</td><td class="num">13.1–25.9</td><td class="num">T1/S0 = <b>2.69–3.41</b></td><td>윗판 꺾임 <small>(주름/휨 구분 불가 → 둘 다 인정)</small></td><td>검증</td><td class="num">6.6</td><td class="num">6.5</td><td class="num" style="color:#c0392b">19.3</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
-<tr><td><b>T2</b></td><td>두께 <b>10 mm</b> · 벽 <b>2</b> · 상하 <b>3</b>층 · 인필 <b>15 %</b></td><td>핵심 주장: 두껍게 + 속 비우기</td><td class="num">5.99</td><td class="num">14.8–29.0</td><td class="num">T2/S0 = <b>3.02–3.81</b></td><td>아랫면 균열</td><td>검증</td><td class="num">7.4</td><td class="num">7.2</td><td class="num" style="color:#c0392b">21.6</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
-<tr><td><b>H1p</b></td><td>두께 <b>6 mm</b> · 벽 <b>2</b> · 상하 <b>3</b>층 · 인필 <b>15 %</b></td><td>꺼짐 식 (폭 20 mm 평판으로 누름)</td><td class="num">4.15</td><td class="num">6.8–15.9<small>원본 6.8–12.7</small></td><td class="num">H1p/H1 = <b>1.00–1.25</b><small>원본 1.00</small></td><td>아랫면 균열<small>H1 시편을 폭 20 mm 평판으로 누름</small></td><td>반증 확인</td><td class="num">3.4</td><td class="num">4.0</td><td class="num" style="color:#c0392b">12.5</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
-<tr><td><b>S1p</b></td><td>두께 <b>6 mm</b> · 벽 <b>2</b> · 인필 <b>100 %</b> (꽉 채움)</td><td>평판 누름의 기하 효과 (꺼짐 없음)</td><td class="num">9.67</td><td class="num">11.0–21.4<small>개정 때 추가</small></td><td class="num">S1p/S1 = <b>1.00–1.25</b></td><td>아랫면 균열<small>S1 시편을 폭 20 mm 평판으로 누름</small></td><td>반증 확인</td><td class="num">5.5</td><td class="num">5.4</td><td class="num" style="color:#c0392b">15.9</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><th>ID</th><th class="num">두께</th><th class="num">벽</th><th class="num">상하</th><th class="num">인필</th><th>누르는 법</th></tr>
+<tr><td><b>S0</b></td><td class="num">4 mm</td><td class="num">2</td><td class="num">—</td><td class="num">100 %</td><td>봉</td></tr>
+<tr><td><b>S1</b></td><td class="num">6 mm</td><td class="num">2</td><td class="num">—</td><td class="num">100 %</td><td>봉</td></tr>
+<tr><td><b>H1</b></td><td class="num">6 mm</td><td class="num">2</td><td class="num">3</td><td class="num">15 %</td><td>봉</td></tr>
+<tr><td><b>H2</b></td><td class="num">6 mm</td><td class="num">2</td><td class="num">6</td><td class="num">15 %</td><td>봉</td></tr>
+<tr><td><b>H3</b></td><td class="num">6 mm</td><td class="num">2</td><td class="num">3</td><td class="num">10 %</td><td>봉</td></tr>
+<tr><td><b>H4</b></td><td class="num">6 mm</td><td class="num">2</td><td class="num">3</td><td class="num">30 %</td><td>봉</td></tr>
+<tr><td><b>H5</b></td><td class="num">6 mm</td><td class="num">5</td><td class="num">3</td><td class="num">15 %</td><td>봉</td></tr>
+<tr><td><b>T1</b></td><td class="num">10 mm</td><td class="num">2</td><td class="num">3</td><td class="num">10 %</td><td>봉</td></tr>
+<tr><td><b>T2</b></td><td class="num">10 mm</td><td class="num">2</td><td class="num">3</td><td class="num">15 %</td><td>봉</td></tr>
+<tr><td><b>H1p</b></td><td class="num">6 mm</td><td class="num">2</td><td class="num">3</td><td class="num">15 %</td><td>폭 20 mm 평판 <small>H1 와 같은 설정</small></td></tr>
+<tr><td><b>S1p</b></td><td class="num">6 mm</td><td class="num">2</td><td class="num">—</td><td class="num">100 %</td><td>폭 20 mm 평판 <small>S1 와 같은 설정</small></td></tr>
   </table></div>
+  <h3>② 시험할 때 <span class="tiny">— 물병을 먼저 걸고, 물을 이 속도로 부어 약 2분 안에 깨지게</span></h3>
+  <div class="wrap"><table>
+<tr><th>ID</th><th class="num">먼저 걸기<br><small>물병 kg</small></th><th class="num">물 붓기<br><small>kg/분</small></th><th class="num">예상 파괴<br><small>kg</small></th><th class="num">실측 1</th><th class="num">실측 2</th><th class="num">실측 3</th></tr>
+<tr><td><b>S0</b></td><td class="num">2.4</td><td class="num">1.9</td><td class="num">4.9–7.6</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>S1</b></td><td class="num">5.5</td><td class="num" style="color:#c0392b">4.3</td><td class="num">11.0–17.1</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>H1</b></td><td class="num">3.4</td><td class="num">3.2</td><td class="num">6.8–12.7</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>H2</b></td><td class="num">4.7</td><td class="num" style="color:#c0392b">4.2</td><td class="num">9.4–16.7</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>H3</b></td><td class="num">3.0</td><td class="num">2.8</td><td class="num">6.0–11.3</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>H4</b></td><td class="num">3.6</td><td class="num">3.4</td><td class="num">7.3–13.5</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>H5</b></td><td class="num">4.2</td><td class="num" style="color:#c0392b">4.3</td><td class="num">8.5–17.1</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>T1</b></td><td class="num">6.6</td><td class="num" style="color:#c0392b">6.5</td><td class="num">13.1–25.9</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>T2</b></td><td class="num">7.4</td><td class="num" style="color:#c0392b">7.2</td><td class="num">14.8–29.0</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>H1p</b></td><td class="num">3.4</td><td class="num" style="color:#c0392b">4.0</td><td class="num">6.8–15.9</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>S1p</b></td><td class="num">5.5</td><td class="num" style="color:#c0392b">5.4</td><td class="num">11.0–21.4</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+  </table></div>
+  <p class="tiny"><span style="color:#c0392b">빨간</span> 속도 = 통 물이 10 kg 을 넘는 시편 → 통이 약 10 kg 이 되면 2 L 병을 15초에 하나씩 더하기.</p>
+  <details><summary><b>예측 상세 (사전 등록)</b> — 무엇을 가르는지 · 무게 · 비율 · 먼저 깨질 곳</summary>
+  <div class="wrap"><table>
+<tr><th>ID</th><th>가르는 것</th><th class="num">무게 g</th><th class="num">비율 예측</th><th>먼저 깨질 곳</th><th>용도</th></tr>
+<tr><td><b>S0</b></td><td>휨강도 보정 (꽉 채움 기준)</td><td class="num">6.45</td><td class="num">기준</td><td>아랫면 균열</td><td>맞춤</td></tr>
+<tr><td><b>S1</b></td><td>두께² 확인</td><td class="num">9.67</td><td class="num">S1/S0 <b>2.25</b></td><td>아랫면 균열</td><td>맞춤</td></tr>
+<tr><td><b>H1</b></td><td>속 빈 보 기준</td><td class="num">4.15</td><td class="num">H1/S1 <b>0.62–0.74</b></td><td>아랫면 균열</td><td>맞춤</td></tr>
+<tr><td><b>H2</b></td><td>상하층 몫</td><td class="num">5.53</td><td class="num">H2/H1 <b>1.31–1.38</b></td><td>아랫면 균열</td><td>검증</td></tr>
+<tr><td><b>H3</b></td><td>주름 절벽 (인필 10 ↔ 15 %)</td><td class="num">3.82</td><td class="num">H3/H1 <b>0.89</b></td><td>윗판 꺾임 <small>주름/휨 구분 불가</small></td><td>맞춤</td></tr>
+<tr><td><b>H4</b></td><td>인필 효과</td><td class="num">5.12</td><td class="num">H4/H1 <b>1.06–1.07</b></td><td>아랫면 균열</td><td>검증</td></tr>
+<tr><td><b>H5</b></td><td>벽 몫 (r)</td><td class="num">5.73</td><td class="num">H5/H1 <b>1.25–1.35</b></td><td>아랫면 균열</td><td>맞춤</td></tr>
+<tr><td><b>T1</b></td><td>두꺼운 보의 주름·꺼짐</td><td class="num">5.40</td><td class="num">T1/S0 <b>2.69–3.41</b></td><td>윗판 꺾임 <small>주름/휨 구분 불가</small></td><td>검증</td></tr>
+<tr><td><b>T2</b></td><td>핵심 주장: 두껍게 + 속 비우기</td><td class="num">5.99</td><td class="num">T2/S0 <b>3.02–3.81</b></td><td>아랫면 균열</td><td>검증</td></tr>
+<tr><td><b>H1p</b></td><td>꺼짐 식 (폭 20 mm 평판으로 누름)</td><td class="num">4.15</td><td class="num">H1p/H1 <b>1.00–1.25</b><small>원본 1.00</small></td><td>아랫면 균열</td><td>반증 확인</td></tr>
+<tr><td><b>S1p</b></td><td>평판 누름의 기하 효과 (꺼짐 없음)</td><td class="num">9.67</td><td class="num">S1p/S1 <b>1.00–1.25</b></td><td>아랫면 균열</td><td>반증 확인</td></tr>
+  </table></div></details>
   <p class="tiny"><b>맞춤용</b>: S0·S1 → 꽉 찬 휨강도 σ, H1·H3·H5 → 휨용 벽 계수 r 과 주름 배율 c_w (2개). <b>검증용</b>(H2·H4·T1·T2)은 맞춤에 쓰지 않고 새 공식이 미리 맞히는지 봅니다.
   <b>반증 확인</b>(H1p·S1p)은 맞춤·채점에 쓰지 않습니다. 맞추는 방법은 시험 전에 <code>site/fit/bend_refit.py</code> 로 얼렸습니다 (Σ ln(실측/예측)² 최소, 격자 전수 탐색).
   인장 쪽 인필 지수 m 은 이 실험으로 못 가립니다(휨에서는 인필 몫이 작아 H4/H1 이 거의 안 움직임).</p>
