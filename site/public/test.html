@@ -53,63 +53,91 @@
   <h2>공통 조건</h2>
   <ul>
     <li>시편 <b>길이 130 × 폭 10 mm</b>, 두께는 표대로. <b>눕혀</b> 출력, 길이를 X 방향으로.</li>
-    <li>레이어 <b>0.2 mm</b>, 선폭 전부 <b>0.4 mm</b>, 인필 <b>grid(격자) 45°</b>. 같은 스풀(건조), 판 위 위치는 섞기.</li>
-    <li>슬라이서: <b>상단/하단 쉘 최소 두께 = 0</b> (안 하면 층 수가 지정대로 안 나옴). 미리보기에서 벽·상하 층 수 확인.</li>
-    <li>출력 후 <b>24시간</b> 두었다가 시험.</li>
-    <li>종류마다 <b>3개</b> (H1p 는 H1 과 같은 시편 3개를 평판으로 누름) → 30개.</li>
+    <li>같은 스풀(건조), 판 위 위치는 섞기. 출력 후 <b>24시간</b> 두었다가 시험.</li>
+    <li>종류마다 <b>3개</b> (H1p·S1p 는 H1·S1 과 같은 설정으로 따로 3개씩 출력해 평판으로 누름) → <b>33개</b>.</li>
   </ul>
+  <h3>Bambu Studio 설정</h3>
+  <p class="tiny">항목 이름은 Bambu Studio 영문 화면 기준입니다. 이름은 기억에 의존했고 메뉴 위치·한국어 번역은 버전마다 다를 수 있습니다 (<b>확인 안 됨</b> — 다르면 비슷한 이름을 찾아 주세요).</p>
+  <ul>
+    <li><b>Layer height</b> 0.2 · <b>Initial layer height</b> 0.2 mm.</li>
+    <li><b>Line width</b> 전부 <b>0.4 mm</b> (기본값은 0.42·0.45·0.5 처럼 서로 다름): Default · Initial layer · Outer wall · Inner wall · Sparse infill · Internal solid infill · Top surface.</li>
+    <li><b>Wall loops</b> = 표의 벽 수. <b>S0·S1 은 벽 2 · Sparse infill density 100 %</b> 로 고정.</li>
+    <li><b>Top shell layers</b> = <b>Bottom shell layers</b> = 표의 상하 층. <b>Top shell thickness = 0</b>, <b>Bottom shell thickness = 0</b> (0 이 아니면 층 수가 두께 기준으로 늘어남).</li>
+    <li><b>Sparse infill pattern</b> = Grid, 방향 45° (Bambu 기본), <b>Sparse infill density</b> = 표의 인필.</li>
+    <li><b>Only one wall on top surfaces</b> 끄기 (켜져 있으면 맨 윗층 벽이 1개로 줄어 누르는 면이 달라짐).</li>
+  </ul>
+  <p><b>미리보기 확인</b> (시편 종류마다, 확인 결과를 기록): ① 벽 수 ② 위·아래 꽉 찬 층 수 (층 슬라이더) ③ 맨 윗층에도 벽이 표의 수만큼 있는지 (Only one wall 꺼짐 확인)
+  ④ <b>누름점(길이 65 mm 지점) 바로 아래</b> 인필이 격자 교차점인지 칸 가운데인지 — 주름·꺼짐 값이 달라질 수 있어 기록만 하고 고치지는 않음.</p>
 
   <h2>시편과 사전 등록 예측</h2>
   <p class="tiny">예측값은 시험 <b>전에</b> 고정했습니다 (2026-12-11, 모델: <code>site/force.py</code> modes_kg). 실측이 나와도 이 값은 고치지 않고 옆에 적습니다 — 결과를 보고 공식을 끼워 맞추는 것을 막기 위해서입니다.
-  보수 = 공식 계수 r 하한 · 휨강도 45 MPa · 벽 기둥 항 ½, 낙관 = r 상한 · 70 MPa. 범위는 오차 범위가 아니라 가정 두 묶음의 계산값입니다.</p>
+  보수 = 공식 계수 r 하한 · 휨강도 45 MPa · 벽 기둥 항 ½, 낙관 = r 상한 · 70 MPa. 범위는 오차 범위가 아니라 가정 두 묶음의 계산값입니다.
+  <b>무게 g 는 시편 전체(130 mm) 기준</b>입니다 — 강도 페이지의 g 는 받침 사이 100 mm 기준이라 같은 설정이면 이 표가 1.3 배 큽니다.</p>
+  <div class="note"><b>개정 2026-12-11 (시험 전)</b> — 독립 검사 뒤, 시험 전에 고쳤습니다. 원본 예측은 JSON 의 <code>rows</code> 에 그대로 남아 있습니다.<ul><li>H1p: 맞춤용 → 반증 확인용. H1p/H1 예측 1.00 → 1.00–1.25 (평판 = 3점–4점 휨 사이), 낙관값 12.71 → H1 낙관 × 1.25.</li><li>S1p 추가 (S1 시편 3개를 평판으로 누름, 33개로). 예측 S1p/S1 = 1.00–1.25.</li><li>합격 기준 2 를 (a)·(b) 로 나누고 ±25 % 기준점을 점 예측으로 정함. 기준 1 의 1.5–2.0 = 보류. S1/S0 기준 추가. H3·T1 모드 채점 제외.</li><li>재맞춤 방법을 site/fit/bend_refit.py 로 얼림 (맞춤용: S0·S1 → σ, H1·H3·H5 → r·c_w).</li><li>행마다 먼저 걸 무게(보수 50 %)·물 속도(약 2분)·통 최대 kg 추가. 원본 예측 lo/hi 는 H1p 낙관값 외 그대로.</li></ul></div>
   <div class="wrap"><table>
-<tr><th>ID</th><th>두께·설정</th><th>가르는 것</th><th class="num">무게 g</th><th class="num">파괴 kg<br><small>보수–낙관</small></th><th class="num">비율 예측</th><th>파괴 모드 예측</th><th>용도</th><th class="num">실측 1</th><th class="num">실측 2</th><th class="num">실측 3</th></tr>
-<tr><td><b>S0</b></td><td>두께 <b>4 mm</b> · 꽉 채움 (인필 100 %)</td><td>휨강도 보정 (꽉 채움 기준)</td><td class="num">6.45</td><td class="num">4.9–7.6</td><td class="num">기준</td><td>아랫면 균열</td><td>맞춤</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
-<tr><td><b>S1</b></td><td>두께 <b>6 mm</b> · 꽉 채움 (인필 100 %)</td><td>두께² 확인</td><td class="num">9.67</td><td class="num">11.0–17.1</td><td class="num">S1/S0 = <b>2.25</b></td><td>아랫면 균열</td><td>맞춤</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
-<tr><td><b>H1</b></td><td>두께 <b>6 mm</b> · 벽 <b>2</b> · 상하 <b>3</b>층 · 인필 <b>15 %</b></td><td>속 빈 보 기준</td><td class="num">4.15</td><td class="num">6.8–12.7</td><td class="num">H1/S1 = <b>0.62–0.74</b></td><td>아랫면 균열</td><td>맞춤</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
-<tr><td><b>H2</b></td><td>두께 <b>6 mm</b> · 벽 <b>2</b> · 상하 <b>6</b>층 · 인필 <b>15 %</b></td><td>상하층 몫</td><td class="num">5.53</td><td class="num">9.4–16.7</td><td class="num">H2/H1 = <b>1.31–1.38</b></td><td>아랫면 균열</td><td>검증</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
-<tr><td><b>H3</b></td><td>두께 <b>6 mm</b> · 벽 <b>2</b> · 상하 <b>3</b>층 · 인필 <b>10 %</b></td><td>주름 절벽 (인필 10 ↔ 15 %)</td><td class="num">3.82</td><td class="num">6.0–11.3</td><td class="num">H3/H1 = <b>0.89</b></td><td>윗판 꺾임 <small>(주름/휨 구분 불가)</small></td><td>맞춤</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
-<tr><td><b>H4</b></td><td>두께 <b>6 mm</b> · 벽 <b>2</b> · 상하 <b>3</b>층 · 인필 <b>30 %</b></td><td>인필 효과</td><td class="num">5.12</td><td class="num">7.3–13.5</td><td class="num">H4/H1 = <b>1.06–1.07</b></td><td>아랫면 균열</td><td>검증</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
-<tr><td><b>H5</b></td><td>두께 <b>6 mm</b> · 벽 <b>5</b> · 상하 <b>3</b>층 · 인필 <b>15 %</b></td><td>벽 몫 (r)</td><td class="num">5.73</td><td class="num">8.5–17.1</td><td class="num">H5/H1 = <b>1.25–1.35</b></td><td>아랫면 균열</td><td>맞춤</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
-<tr><td><b>T1</b></td><td>두께 <b>10 mm</b> · 벽 <b>2</b> · 상하 <b>3</b>층 · 인필 <b>10 %</b></td><td>두꺼운 보의 주름·꺼짐</td><td class="num">5.40</td><td class="num">13.1–25.9</td><td class="num">T1/S0 = <b>2.69–3.41</b></td><td>윗판 꺾임 <small>(주름/휨 구분 불가)</small></td><td>검증</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
-<tr><td><b>T2</b></td><td>두께 <b>10 mm</b> · 벽 <b>2</b> · 상하 <b>3</b>층 · 인필 <b>15 %</b></td><td>핵심 주장: 두껍게 + 속 비우기</td><td class="num">5.99</td><td class="num">14.8–29.0</td><td class="num">T2/S0 = <b>3.02–3.81</b></td><td>아랫면 균열</td><td>검증</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
-<tr><td><b>H1p</b></td><td>두께 <b>6 mm</b> · 벽 <b>2</b> · 상하 <b>3</b>층 · 인필 <b>15 %</b></td><td>꺼짐 식 (폭 20 mm 평판으로 누름)</td><td class="num">4.15</td><td class="num">6.8–12.7</td><td class="num">H1p/H1 = <b>1.00</b></td><td>아랫면 균열<small>H1 과 같게 예측 — 평판 누름</small></td><td>맞춤</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><th>ID</th><th>두께·설정</th><th>가르는 것</th><th class="num">무게 g<br><small>시편 130 mm</small></th><th class="num">파괴 kg<br><small>보수–낙관</small></th><th class="num">비율 예측</th><th>파괴 모드 예측</th><th>용도</th><th class="num">먼저 걸기<br><small>물병 kg</small></th><th class="num">물 속도<br><small>kg/분</small></th><th class="num">통 최대<br><small>kg</small></th><th class="num">실측 1</th><th class="num">실측 2</th><th class="num">실측 3</th></tr>
+<tr><td><b>S0</b></td><td>두께 <b>4 mm</b> · 벽 <b>2</b> · 인필 <b>100 %</b> (꽉 채움)</td><td>휨강도 보정 (꽉 채움 기준)</td><td class="num">6.45</td><td class="num">4.9–7.6</td><td class="num">기준</td><td>아랫면 균열</td><td>맞춤</td><td class="num">2.4</td><td class="num">1.9</td><td class="num">5.2</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>S1</b></td><td>두께 <b>6 mm</b> · 벽 <b>2</b> · 인필 <b>100 %</b> (꽉 채움)</td><td>두께² 확인</td><td class="num">9.67</td><td class="num">11.0–17.1</td><td class="num">S1/S0 = <b>2.25</b></td><td>아랫면 균열</td><td>맞춤</td><td class="num">5.5</td><td class="num">4.3</td><td class="num" style="color:#c0392b">11.6</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>H1</b></td><td>두께 <b>6 mm</b> · 벽 <b>2</b> · 상하 <b>3</b>층 · 인필 <b>15 %</b></td><td>속 빈 보 기준</td><td class="num">4.15</td><td class="num">6.8–12.7</td><td class="num">H1/S1 = <b>0.62–0.74</b></td><td>아랫면 균열</td><td>맞춤</td><td class="num">3.4</td><td class="num">3.2</td><td class="num">9.3</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>H2</b></td><td>두께 <b>6 mm</b> · 벽 <b>2</b> · 상하 <b>6</b>층 · 인필 <b>15 %</b></td><td>상하층 몫</td><td class="num">5.53</td><td class="num">9.4–16.7</td><td class="num">H2/H1 = <b>1.31–1.38</b></td><td>아랫면 균열</td><td>검증</td><td class="num">4.7</td><td class="num">4.2</td><td class="num" style="color:#c0392b">12.0</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>H3</b></td><td>두께 <b>6 mm</b> · 벽 <b>2</b> · 상하 <b>3</b>층 · 인필 <b>10 %</b></td><td>주름 절벽 (인필 10 ↔ 15 %)</td><td class="num">3.82</td><td class="num">6.0–11.3</td><td class="num">H3/H1 = <b>0.89</b></td><td>윗판 꺾임 <small>(주름/휨 구분 불가 → 둘 다 인정)</small></td><td>맞춤</td><td class="num">3.0</td><td class="num">2.8</td><td class="num">8.3</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>H4</b></td><td>두께 <b>6 mm</b> · 벽 <b>2</b> · 상하 <b>3</b>층 · 인필 <b>30 %</b></td><td>인필 효과</td><td class="num">5.12</td><td class="num">7.3–13.5</td><td class="num">H4/H1 = <b>1.06–1.07</b></td><td>아랫면 균열</td><td>검증</td><td class="num">3.6</td><td class="num">3.4</td><td class="num">9.9</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>H5</b></td><td>두께 <b>6 mm</b> · 벽 <b>5</b> · 상하 <b>3</b>층 · 인필 <b>15 %</b></td><td>벽 몫 (r)</td><td class="num">5.73</td><td class="num">8.5–17.1</td><td class="num">H5/H1 = <b>1.25–1.35</b></td><td>아랫면 균열</td><td>맞춤</td><td class="num">4.2</td><td class="num">4.3</td><td class="num" style="color:#c0392b">12.9</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>T1</b></td><td>두께 <b>10 mm</b> · 벽 <b>2</b> · 상하 <b>3</b>층 · 인필 <b>10 %</b></td><td>두꺼운 보의 주름·꺼짐</td><td class="num">5.40</td><td class="num">13.1–25.9</td><td class="num">T1/S0 = <b>2.69–3.41</b></td><td>윗판 꺾임 <small>(주름/휨 구분 불가 → 둘 다 인정)</small></td><td>검증</td><td class="num">6.6</td><td class="num">6.5</td><td class="num" style="color:#c0392b">19.3</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>T2</b></td><td>두께 <b>10 mm</b> · 벽 <b>2</b> · 상하 <b>3</b>층 · 인필 <b>15 %</b></td><td>핵심 주장: 두껍게 + 속 비우기</td><td class="num">5.99</td><td class="num">14.8–29.0</td><td class="num">T2/S0 = <b>3.02–3.81</b></td><td>아랫면 균열</td><td>검증</td><td class="num">7.4</td><td class="num">7.2</td><td class="num" style="color:#c0392b">21.6</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>H1p</b></td><td>두께 <b>6 mm</b> · 벽 <b>2</b> · 상하 <b>3</b>층 · 인필 <b>15 %</b></td><td>꺼짐 식 (폭 20 mm 평판으로 누름)</td><td class="num">4.15</td><td class="num">6.8–15.9<small>원본 6.8–12.7</small></td><td class="num">H1p/H1 = <b>1.00–1.25</b><small>원본 1.00</small></td><td>아랫면 균열<small>H1 시편을 폭 20 mm 평판으로 누름</small></td><td>반증 확인</td><td class="num">3.4</td><td class="num">4.0</td><td class="num" style="color:#c0392b">12.5</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>S1p</b></td><td>두께 <b>6 mm</b> · 벽 <b>2</b> · 인필 <b>100 %</b> (꽉 채움)</td><td>평판 누름의 기하 효과 (꺼짐 없음)</td><td class="num">9.67</td><td class="num">11.0–21.4<small>개정 때 추가</small></td><td class="num">S1p/S1 = <b>1.00–1.25</b></td><td>아랫면 균열<small>S1 시편을 폭 20 mm 평판으로 누름</small></td><td>반증 확인</td><td class="num">5.5</td><td class="num">5.4</td><td class="num" style="color:#c0392b">15.9</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
   </table></div>
-  <p class="tiny"><b>맞춤용</b> 시편(S0·S1·H1·H3·H5·H1p)으로만 계수(꽉 찬 휨강도, 휨용 벽 계수, 주름 또는 벽 기둥 배율 — 최대 3개)를 다시 맞추고,
-  <b>검증용</b>(H2·H4·T1·T2)은 맞춤에 쓰지 않고 새 공식이 미리 맞히는지 봅니다. 같은 데이터로 맞추고 채점하면 공식이 늘 좋아 보이기 때문입니다.
+  <p class="tiny"><b>맞춤용</b>: S0·S1 → 꽉 찬 휨강도 σ, H1·H3·H5 → 휨용 벽 계수 r 과 주름 배율 c_w (2개). <b>검증용</b>(H2·H4·T1·T2)은 맞춤에 쓰지 않고 새 공식이 미리 맞히는지 봅니다.
+  <b>반증 확인</b>(H1p·S1p)은 맞춤·채점에 쓰지 않습니다. 맞추는 방법은 시험 전에 <code>site/fit/bend_refit.py</code> 로 얼렸습니다 (Σ ln(실측/예측)² 최소, 격자 전수 탐색).
   인장 쪽 인필 지수 m 은 이 실험으로 못 가립니다(휨에서는 인필 몫이 작아 H4/H1 이 거의 안 움직임).</p>
 
-  <h2>측정 방법</h2>
-  <svg viewBox="0 0 440 210" style="width:100%;max-width:520px;display:block;margin:6px 0" role="img" aria-label="받침 두 개, 가운데 누름봉, 아래 물통"><rect x="10" y="150" width="420" height="10" fill="var(--line)"/><rect x="70" y="70" width="18" height="80" fill="var(--muted)" opacity=".5"/><rect x="352" y="70" width="18" height="80" fill="var(--muted)" opacity=".5"/><circle cx="79" cy="66" r="6" fill="var(--muted)"/><circle cx="361" cy="66" r="6" fill="var(--muted)"/><rect x="50" y="50" width="340" height="10" rx="1" fill="var(--accent)" opacity=".8"/><circle cx="220" cy="44" r="6" fill="#e0782a"/><path d="M214 44 L210 120 M226 44 L230 120" stroke="#e0782a" stroke-width="1.5" fill="none"/><path d="M196 120 h48 l-6 44 h-36 z" fill="#2f6fd6" opacity=".35" stroke="#2f6fd6"/><path d="M200 140 h40" stroke="#2f6fd6" stroke-width="1" opacity=".6"/><line x1="79" y1="30" x2="361" y2="30" stroke="var(--muted)"/><line x1="79" y1="25" x2="79" y2="35" stroke="var(--muted)"/><line x1="361" y1="25" x2="361" y2="35" stroke="var(--muted)"/><text x="220" y="24" font-size="12" text-anchor="middle" fill="var(--muted)">받침 간격 100 mm (봉 중심)</text><text x="96" y="88" font-size="11" fill="var(--muted)">받침봉 Ø8–10</text><text x="252" y="48" font-size="11" fill="#e0782a">누름봉 Ø10 + 끈</text><text x="252" y="148" font-size="11" fill="#2f6fd6">물통 (바닥에서 3 cm 이내)</text><text x="20" y="46" font-size="11" fill="var(--accent)">시편 130 × 10</text><text x="220" y="185" font-size="11" text-anchor="middle" fill="var(--muted)">수건 깔기 · 보안경</text></svg>
+  <h2>준비물·받침 틀</h2>
+  <svg viewBox="0 0 440 260" style="width:100%;max-width:520px;display:block;margin:6px 0" role="img" aria-label="구멍 뚫린 나무판 위 받침봉 두 개, 가운데 누름봉, 끈이 구멍을 지나 판 아래 가방과 통에 연결"><line x1="0" y1="248" x2="440" y2="248" stroke="var(--line)" stroke-width="3"/><rect x="14" y="150" width="70" height="98" fill="var(--muted)" opacity=".25"/><rect x="356" y="150" width="70" height="98" fill="var(--muted)" opacity=".25"/><text x="49" y="205" font-size="11" text-anchor="middle" fill="var(--muted)">의자·블록</text><text x="391" y="205" font-size="11" text-anchor="middle" fill="var(--muted)">의자·블록</text><rect x="10" y="138" width="195" height="12" fill="#a0703a" opacity=".7"/><rect x="235" y="138" width="195" height="12" fill="#a0703a" opacity=".7"/><text x="220" y="162" font-size="10" text-anchor="middle" fill="#a0703a">구멍 30 mm</text><rect x="150" y="126" width="8" height="12" fill="#a0703a"/><rect x="282" y="126" width="8" height="12" fill="#a0703a"/><circle cx="165" cy="132" r="6" fill="var(--muted)"/><circle cx="275" cy="132" r="6" fill="var(--muted)"/><rect x="135" y="120" width="170" height="6" rx="1" fill="var(--accent)" opacity=".85"/><circle cx="220" cy="114" r="6" fill="#e0782a"/><path d="M214 114 L214 176 M226 114 L226 176" stroke="#e0782a" stroke-width="1.5" fill="none"/><circle cx="220" cy="180" r="5" fill="none" stroke="#e0782a" stroke-width="2"/><path d="M216 184 L180 196 M224 184 L262 196" stroke="#e0782a" stroke-width="1.5" fill="none"/><rect x="150" y="196" width="60" height="34" rx="4" fill="#8a6d3b" opacity=".35" stroke="#8a6d3b"/><rect x="158" y="203" width="12" height="24" fill="#2f6fd6" opacity=".4"/><rect x="174" y="203" width="12" height="24" fill="#2f6fd6" opacity=".4"/><rect x="190" y="203" width="12" height="24" fill="#2f6fd6" opacity=".4"/><path d="M236 196 h52 l-6 38 h-40 z" fill="#2f6fd6" opacity=".35" stroke="#2f6fd6"/><line x1="165" y1="92" x2="275" y2="92" stroke="var(--muted)"/><line x1="165" y1="87" x2="165" y2="97" stroke="var(--muted)"/><line x1="275" y1="87" x2="275" y2="97" stroke="var(--muted)"/><text x="220" y="84" font-size="12" text-anchor="middle" fill="var(--muted)">받침 간격 100 mm (봉 중심)</text><text x="96" y="118" font-size="11" fill="var(--muted)">강철 봉 Ø10</text><text x="300" y="112" font-size="11" fill="#e0782a">누름봉 Ø10 + 끈 100 kg급</text><text x="20" y="114" font-size="11" fill="var(--accent)">시편 130 × 10</text><text x="146" y="135" font-size="10" fill="#a0703a" text-anchor="end">멈춤목</text><text x="146" y="243" font-size="11" text-anchor="end" fill="#8a6d3b">가방: 물병 (먼저)</text><text x="296" y="222" font-size="11" fill="#2f6fd6">통: 물 (나중, ≤ 약 10 kg)</text><text x="296" y="242" font-size="11" fill="var(--muted)">바닥에서 3 cm 이내 · 수건</text><text x="220" y="24" font-size="12" text-anchor="middle" fill="var(--muted)">욕실·베란다 · 보안경 · 발은 통 밑에 두지 않기</text></svg>
   <ol>
-    <li><b>받침</b>: 지름 8–10 mm 둥근 봉 2개를 같은 높이로 고정. 간격(봉 중심) <b>100 ± 0.5 mm</b>, 캘리퍼스로.</li>
-    <li><b>누름봉</b>: 지름 10 mm 봉이나 볼트를 시편 가운데에 걸치고 끈으로 아래 물통을 매단다. H1p 만 폭 20 mm 평판을 대고 누른다.</li>
-    <li><b>물통</b>: 바닥에서 3 cm 이내로 띄우고 밑에 수건. <b>보안경</b>을 쓴다 (PLA 는 깨질 때 튐).</li>
-    <li><b>하중</b>: 빈 통에서 시작해 가는 물줄기로 <b>분당 약 2–4 kg</b>. 모든 시편이 1–3분 안에 깨지게 속도를 맞춘다 (오래 걸면 더 낮은 하중에서 깨짐). T1·T2 는 26–29 kg 까지 갈 수 있어 2 L 물병 묶음을 같이 준비.</li>
-    <li><b>깨지면</b> 물을 바로 멈추고 통·물·걸이를 <b>통째로</b> 단다 (여행용 손저울 50 kg급, ±0.05 kg).</li>
-    <li><b>촬영</b>: 옆에서 휴대폰 슬로모션 — 어디가 먼저 깨지는지 보려고.</li>
-    <li><b>기록</b>: 시험 전 시편 무게(0.01 g)·실제 폭·두께, 파괴 kg, 처음 깨진 곳(윗판 눌림·꺾임 / 아랫면 균열 / 옆벽 층 벌어짐 / 끝단 미끄러짐), 파단면 사진, 실내 온도.</li>
+    <li><b>받침 틀</b>: 두께 18 mm 이상 나무판 한 장 (약 300 × 150 mm). 가운데에 폭 약 30 · 길이 약 60 mm 구멍을 뚫는다 — 끈이 지나가고, 시편이 휘어도 판에 안 닿게.</li>
+    <li><b>받침봉</b>: 강철 봉 Ø10 (길이 60 mm 이상) 2개를 중심 간격 <b>100 ± 0.5 mm</b>(캘리퍼스)로 판 위에 놓는다. <b>봉 길이 전체가 판에 닿게</b> 하고, 바깥쪽에 각목을 나사로 박거나 얕은 홈(2–3 mm)을 파서 <b>구르지 않게</b> 막는다. 판은 의자 두 개(블록) 위에 걸쳐 아래로 짐이 매달릴 공간을 둔다.</li>
+    <li><b>누름봉</b>: Ø10 봉이나 볼트를 시편 가운데(65 mm 지점)에 걸치고 양 끝에 끈. <b>끈은 100 kg급</b>(예: 파라코드)으로, 구멍을 지나 아래 고리에 묶는다. H1p·S1p 만 폭 20 mm 평판을 시편 위에 대고 그 위에 누름봉.</li>
+    <li><b>틀 시험</b>: 시편 대신 강철 봉(또는 굵은 각목)을 올리고 <b>30 kg</b> 을 걸어 판·봉·끈·고리가 버티는지 먼저 본다.</li>
+    <li><b>저울</b>: 여행용 손저울 50 kg급. 정확도는 약 <b>±1 %</b> 로 봅니다 (가정 — 제품마다 다름). 시작 전에 주방저울로 잰 <b>2 L 물병</b>을 달아 차이를 기록.</li>
+    <li><b>물병</b>: 2 L·0.5 L 병을 미리 주방저울로 달아 무게를 적어 둔다 (가장 무거운 T2 는 먼저 걸기 7.4 kg + 병 추가분).</li>
   </ol>
 
-  <h2>합격 기준 (시험 전에 고정)</h2>
+  <h2>측정 방법</h2>
   <ol>
-    <li><b>핵심 주장</b>: T2 / S0 ≥ <b>2.0</b> 이면 합격, <b>1.5 미만</b>이면 불합격 → "두껍게 + 속 비우기" 표를 내린다.</li>
-    <li><b>비율</b>: 꽉 찬 휨강도를 S0·S1 로만 보정한 뒤, 속 빈 시편의 예측/실측이 <b>±25 %</b> 안이면 합격. 한 종이라도 ±40 % 를 넘으면 그 파괴 모드 식은 불합격.</li>
+    <li><b>장소·안전</b>: 욕실이나 베란다 (물이 쏟아져도 되는 곳). <b>보안경</b> (PLA 는 깨질 때 튐). 가방·통은 바닥에서 3 cm 이내, 밑에 수건. <b>발을 통 밑에 두지 않는다.</b></li>
+    <li><b>먼저 걸기</b>: 튼튼한 가방에 물병을 표의 <b>"먼저 걸기"</b>(예측 보수값의 50 %)만큼 <b>하나씩 살며시</b> 넣는다. 여기서 깨지면 그 무게로 기록하고 "먼저 걸기 중"이라고 적는다.</li>
+    <li><b>물 채우기</b>: 같은 고리에 건 통에 표의 <b>"물 속도"</b>로 물을 붓는다 — 예측 가운데에 약 <b>2분</b> 뒤 닿는 속도. 타이머로 물 시작부터 깨질 때까지 <b>시간(초)</b>을 잰다. 목표 1–3분 (오래 걸면 더 낮은 하중에서 깨짐).</li>
+    <li><b>통은 약 10 kg 까지만</b>: "통 최대"가 빨간 시편(S1·H2·H5·T1·T2·H1p·S1p)은 통 물이 약 10 kg 이 되면 미리 단 2 L 병을 <b>15초에 하나씩</b>(분당 약 8 kg) 가방에 살며시 더한다.</li>
+    <li><b>파괴 정의</b>: 하중이 갑자기 떨어지는 순간. 또는 시편이 접혀 <b>통·가방이 바닥에 닿거나</b>, 시편이 <b>받침에서 빠지거나</b>, 시편이 판에 닿으면 — <b>그 순간의 하중</b>을 파괴 하중으로 하고 어느 경우인지 적는다.</li>
+    <li><b>깨지면</b> 물을 바로 멈추고 가방·병·통·물·걸이·누름봉을 <b>통째로</b> 단다.</li>
+    <li><b>촬영</b>: 옆에서 휴대폰 슬로모션 — 어디가 먼저 깨지는지 보려고.</li>
+    <li><b>기록</b>: 시험 전 시편 무게(0.01 g)·실제 폭·두께, 먼저 걸기 kg, 파괴 kg, 물 시작–파괴 시간(초), 처음 깨진 곳(윗판 눌림·꺾임 / 아랫면 균열 / 옆벽 층 벌어짐 / 끝단 미끄러짐 / 접힘·빠짐), 파단면 사진, 실내 온도, 미리보기 확인 ①–④.</li>
+  </ol>
+
+  <h2>합격 기준 (시험 전에 고정, 개정 2026-12-11 (시험 전))</h2>
+  <ol>
+    <li><b>핵심 주장</b>: T2 / S0 (실측 평균) ≥ <b>2.0</b> 합격 · <b>1.5–2.0 보류</b> · 1.5 미만 불합격 → "두껍게 + 속 비우기" 표를 내린다. <b>주장 합격과 공식 합격은 별개</b>입니다 (주장이 맞아도 공식 숫자는 틀릴 수 있음).</li>
+    <li><b>공식 숫자</b> — 기준점은 <b>점 예측</b>, 판정은 실측 평균 / 점 예측이 <b>0.75–1.25</b>(가운데에서 ±25 %)면 합격, <b>0.60–1.40</b> 밖이면 그 시편의 1등 모드 식 불합격.
+      <br>(a) 얼린 모델에 휨강도만 S0·S1 로 보정 → <b>전 시편</b>(S0·S1·H1–H5·T1·T2) 채점. 점 예측 = √(보정 보수 × 보정 낙관).
+      <br>(b) 재맞춤(<code>bend_refit.py</code>) 뒤 <b>검증 4종</b>(H2·H4·T1·T2)만 채점.</li>
+    <li><b>두께²</b>: S1 / S0 = <b>2.25 ± 15 %</b> (1.91–2.59).</li>
     <li><b>순위</b>: H2 &gt; H1, H5 &gt; H1, T2 &gt; S1 이어야 한다.</li>
-    <li><b>파괴 모드</b>: H3·T1 은 윗판이 먼저 꺾이고, 나머지는 아랫면 균열. H3 가 H1 보다 25 % 넘게 약하면 주름 식이 낙관적 → 인필 하한을 15 % 로 올린다.</li>
+    <li><b>파괴 모드</b>: H3·T1 은 1등·2등 모드가 구분 불가라 <b>윗판 꺾임 또는 아랫면 균열 둘 다 인정</b>(모드 채점 제외). 나머지는 아랫면 균열. H3 / H1 &lt; 0.75 면 주름 식이 낙관적 → 인필 하한을 15 % 로 올린다.</li>
+    <li><b>평판 대조</b> (반증 확인): 평판은 3점과 4점 휨 사이라 같은 시편도 <b>1.0–1.25 배</b> 세게 나옵니다. S1p / S1 이 그 기하 효과(꽉 찬 시편은 꺼짐 없음). H1p / H1 이 S1p / S1 보다 <b>15 % 넘게</b> 크면 H1 은 꺼짐이 모델보다 먼저 → 꺼짐 식 불합격.</li>
     <li><b>무게</b>: 무게 식이 실측 시편 무게와 <b>±8 %</b> 안.</li>
   </ol>
-  <p class="tiny">반복 3개에 흩어짐 5–10 % 를 가정하면 약 20 % 넘는 차이만 가릴 수 있습니다. H4 처럼 "거의 같음"을 예측한 것은 ±15 % 안이면 합격으로 봅니다.
+  <p class="tiny">반복 3개에 흩어짐 5–10 % 를 가정하면 약 20 % 넘는 차이만 가릴 수 있습니다. H4 처럼 "거의 같음"을 예측한 비율은 ±15 % 안이면 합격으로 봅니다.
   모두 통과하면 2차로 새 조합 3–4종(예: 8 mm 벽 3·상하 4·인필 20, 폭 20 mm 한 종, gyroid 한 종)을 다시 예측부터 적고 시험합니다. 그것도 ±25 % 안이면 "실측 검증됨 (폭 10–20, 두께 4–10, 인필 10–30 %)"이라고 씁니다.</p>
 
   <h2>비용·시간 (추정)</h2>
   <ul>
-    <li>필라멘트 약 <b>170 g</b> (4–5천 원) · 손저울 없으면 약 1만 원.</li>
-    <li>출력 2판 <b>6–8시간</b> · 시험 약 <b>3시간</b>.</li>
+    <li>필라멘트 약 <b>197 g</b> (5천 원 안팎) · 손저울 없으면 약 1만 원 · 강철 봉 2개·나무판·100 kg급 끈.</li>
+    <li>출력 2판 <b>6–8시간</b> · 시험 약 <b>3.5시간</b>.</li>
   </ul>
 
-  <p class="note">결과(시편별 kg 3개와 깨진 곳)를 채팅으로 주면 이 표의 실측 칸을 채우고, 맞춤용 시편으로 공식을 다시 맞춘 뒤 검증용으로 채점합니다.</p>
-  <footer>사전 등록 원본: docs/data/bend_test_prereg.json · 생성: site/testpage.py</footer>
+  <p class="note">결과(시편별 kg 3개와 깨진 곳)를 채팅으로 주면 이 표의 실측 칸을 채우고, <code>bend_refit.py</code> 로 (a)·(b) 채점을 돌립니다.</p>
+  <footer>사전 등록: docs/data/bend_test_prereg.json (원본 rows + revisions) · 재맞춤 방법: site/fit/bend_refit.py · 생성: site/testpage.py</footer>
 </main>
 </body>
 </html>

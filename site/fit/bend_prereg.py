@@ -1,4 +1,5 @@
 """휨 실측 9종(+누름판 변형) 사전 등록 예측값을 계산해 얼린다 (2026-12-11).
+--check --revise: 원본 rows 는 그대로 두고 "개정 2026-12-11 (시험 전)" 기록(revisions)을 한 번만 덧붙인다.
 한 번만 돌려 docs/data/bend_test_prereg.json 을 만든다. 이미 있으면 덮어쓰지 않는다(사전 등록 = 시험 전 고정).
 --check 로 돌리면 지금 모델 값과 얼린 값의 차이만 보여 준다."""
 import json
@@ -71,15 +72,90 @@ def compute():
     return rows
 
 
+REV_LABEL = "개정 2026-12-11 (시험 전)"
+PLATE = (1.0, 1.25)   # 폭 20 mm 평판 누름 / 둥근 봉 누름. 판이 양 끝으로 닿으면 4점 휨(하중점 ±10 mm) → M 이 20 % 작아져 1.25, 고르게 닿으면 약 1.11
+
+
+def load_plan(r):
+    """먼저 거는 무게(물병, 보수값의 50 %), 그 뒤 약 2분에 예측 가운데까지 가는 물 속도, 통이 맡을 최대 kg."""
+    pre = round(0.5 * r["lo"], 1)
+    return dict(preload_kg=pre, rate_kg_min=round(max(((r["lo"] + r["hi"]) / 2 - pre) / 2, 0.5), 1),
+                bucket_max_kg=round(r["hi"] - pre, 1))
+
+
+def revise(orig):
+    """개정 2026-12-11 (시험 전): 원본 rows 는 그대로 두고, 바뀐 행만 고친 새 rows 를 만든다."""
+    O = {r["id"]: r for r in orig}
+    rows = []
+    for r in orig:
+        q = dict(r)
+        if q["id"] == "H1p":
+            q.update(use="반증 확인", hi=round(O["H1"]["hi"] * PLATE[1], 2), ratio=list(PLATE),
+                     note="평판(폭 20)은 3점이 아니라 3점–4점 휨 사이 → 같은 시편도 1.0–1.25 배 세게 나옴. 맞춤에 안 씀. "
+                          "H1p/H1 이 S1p/S1(같은 기하 효과, 꺼짐 없음)보다 15 % 넘게 크면 H1 은 꺼짐이 모델보다 먼저 → 꺼짐 식 불합격")
+        if q.get("mode2"):
+            q["mode_accept"] = [q["mode"], q["mode2"]]   # 1등·2등 구분 불가 → 둘 다 인정 (모드 채점 제외)
+        rows.append(q)
+    s1 = dict(O["S1"], id="S1p", what="평판 누름의 기하 효과 (꺼짐 없음)", use="반증 확인", ref="S1",
+              hi=round(O["S1"]["hi"] * PLATE[1], 2), ratio=list(PLATE),
+              note="꽉 찬 시편은 꺼짐이 300 kg 대라 평판 효과만 남음 → H1p/H1 을 해석하는 대조")
+    rows.insert([r["id"] for r in rows].index("H1p") + 1, s1)
+    for q in rows:
+        q.update(load_plan(q))
+    criteria = [
+        "1 핵심 주장: T2/S0(실측 평균) ≥ 2.0 합격 · 1.5–2.0 보류 · 1.5 미만 불합격. 주장 합격과 공식 합격은 별개.",
+        "2a 얼린 모델 + 휨강도만 S0·S1 로 보정 → S0·S1·H1–H5·T1·T2 전부 채점 (site/fit/bend_refit.py).",
+        "2b 재맞춤(r, 주름 배율 c_w; H1·H3·H5) 뒤 검증 4종 H2·H4·T1·T2 만 채점.",
+        "2 공통: 기준점 = 점 예측(2a 는 √(보정 보수×보정 낙관)), 0.75 ≤ 실측/점 예측 ≤ 1.25 합격, 0.60–1.40 밖이면 그 모드 식 불합격.",
+        "3 S1/S0 = 2.25 ± 15 % (1.91–2.59).",
+        "4 순위: H2 > H1, H5 > H1, T2 > S1.",
+        "5 파괴 모드: H3·T1(구분 불가)은 윗판 꺾임 또는 아랫면 균열 둘 다 인정, 나머지는 아랫면 균열. H3/H1 < 0.75 → 주름 식 낙관 → 인필 하한 15 %.",
+        "6 평판 대조(반증 확인): S1p/S1, H1p/H1 예측 1.0–1.25. H1p/H1 > S1p/S1 × 1.15 → 꺼짐 식 불합격.",
+        "7 무게: 무게 식이 실측 시편 무게와 ±8 % 안.",
+    ]
+    changes = [
+        "H1p: 맞춤용 → 반증 확인용. H1p/H1 예측 1.00 → 1.00–1.25 (평판 = 3점–4점 휨 사이), 낙관값 12.71 → H1 낙관 × 1.25.",
+        "S1p 추가 (S1 시편 3개를 평판으로 누름, 33개로). 예측 S1p/S1 = 1.00–1.25.",
+        "합격 기준 2 를 (a)·(b) 로 나누고 ±25 % 기준점을 점 예측으로 정함. 기준 1 의 1.5–2.0 = 보류. S1/S0 기준 추가. H3·T1 모드 채점 제외.",
+        "재맞춤 방법을 site/fit/bend_refit.py 로 얼림 (맞춤용: S0·S1 → σ, H1·H3·H5 → r·c_w).",
+        "행마다 먼저 걸 무게(보수 50 %)·물 속도(약 2분)·통 최대 kg 추가. 원본 예측 lo/hi 는 H1p 낙관값 외 그대로.",
+    ]
+    return dict(label=REV_LABEL, date="2026-12-11", before_test=True, changes=changes, criteria=criteria,
+                refit="site/fit/bend_refit.py", rows=rows)
+
+
+def same(a, b):
+    return all(abs(a[x] - b[x]) < 1e-9 for x in ("lo", "hi", "g"))
+
+
 if __name__ == "__main__":
     rows = compute()
     if "--check" in sys.argv or OUT.exists():
-        old = {r["id"]: r for r in json.loads(OUT.read_text(encoding="utf-8"))["rows"]} if OUT.exists() else {}
+        P = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else dict(rows=[])
+        old = {r["id"]: r for r in P["rows"]}
+        bad = 0
         for r in rows:
             o = old.get(r["id"])
+            ok = bool(o) and same(o, r)
+            bad += not ok
             print(r["id"], r["lo"], r["hi"], r["g"], r["mode"], r.get("ratio"), "" if not o else
-                  ("같음" if (o["lo"], o["hi"]) == (r["lo"], r["hi"]) else f"얼린 값 {o['lo']}–{o['hi']}"))
-        sys.exit(0)
+                  ("같음" if ok else f"얼린 값 {o['lo']}–{o['hi']}"))
+        want = revise(rows)
+        have = P.get("revisions", [])
+        if "--revise" in sys.argv and not any(v["label"] == REV_LABEL for v in have):
+            P.setdefault("revisions", []).append(want)
+            OUT.write_text(json.dumps(P, ensure_ascii=False, indent=1), encoding="utf-8")
+            print("개정 기록 추가:", REV_LABEL)
+            have = P["revisions"]
+        got = {v["label"]: v for v in have}.get(REV_LABEL)
+        if got:
+            g = {r["id"]: r for r in got["rows"]}
+            for r in want["rows"]:
+                ok = r["id"] in g and same(g[r["id"]], r) and g[r["id"]]["ratio" if r.get("ref") else "id"] == r["ratio" if r.get("ref") else "id"]
+                bad += not ok
+                print(" ", REV_LABEL, r["id"], r["lo"], r["hi"], r.get("ratio"), r["preload_kg"], r["rate_kg_min"], r["bucket_max_kg"], "같음" if ok else "다름")
+        print("check", "통과" if not bad else f"실패 {bad}")
+        sys.exit(1 if bad else 0)
     meta = dict(made="2026-12-11", frozen=True, span_mm=force.SPAN, width_mm=B, length_mm=LEN,
                 model="site/force.py modes_kg (commit e579ce8 기준) — lo = 보수(r 하한·45 MPa·벽 기둥 ½), hi = 낙관(r 상한·70 MPa) 의 최소",
                 note="사전 등록: 시험 전에 고정. 실측 후 이 값은 고치지 않고 옆에 실측을 적는다.")
