@@ -207,3 +207,12 @@
 | 인필 SEA/SMR (J. Mater. Eng. Perform.) | 10.1007/s11665-025-12913-9 | Unpaywall `is_oa: false` |
 | Sardinha 자전거 NPT (IMechE Part L) | 10.1177/14644207251320835 | SAGE 봇 차단. **단 Tomé 학위논문이 같은 그룹 원시 데이터를 담아 사실상 대체됨** |
 | TPMS NPT 스포크 (Springer 2025) | — | 403. 초록: "3개 소규모 NPT에 DIC로 힘-변위 조사" |
+
+## 2026-12-18 비행기 출력 설정 ([12](12-lightweight-airframe-2026-12.md))
+
+| 출처 | 확인 상태 | URL |
+|---|---|---|
+| 3DLabPrint FAQ | 원문 확인 (제조사 안내, 시험값 아님) | https://3dlabprint.com/faq/ |
+| Model Aviation, P1S 비행기 출력 | 원문 확인 (개인 경험, LW-PLA) | https://www.modelaviation.com/article/printing-airplanes-bambu-p1s |
+| Bambu 위키 RC 모델 설정 | ❌ HTTP 402, 검색 요약만 | https://wiki.bambulab.com/en/knowledge-sharing/studio-settings-for-rc-models |
+| Bambu 위키 자동 냉각 | ❌ HTTP 402, 검색 요약만 | https://wiki.bambulab.com/en/software/bambu-studio/auto-cooling |
