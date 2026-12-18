@@ -216,3 +216,6 @@
 | Model Aviation, P1S 비행기 출력 | 원문 확인 (개인 경험, LW-PLA) | https://www.modelaviation.com/article/printing-airplanes-bambu-p1s |
 | Bambu 위키 RC 모델 설정 | ❌ HTTP 402, 검색 요약만 | https://wiki.bambulab.com/en/knowledge-sharing/studio-settings-for-rc-models |
 | Bambu 위키 자동 냉각 | ❌ HTTP 402, 검색 요약만 | https://wiki.bambulab.com/en/software/bambu-studio/auto-cooling |
+| Valenti·Bartolai·Yukish, SFF 2022 (날개 껍질 변형) | 원문 확인 (일반 PLA, 모양 변형만 측정) | https://utw10945.utweb.utexas.edu/sites/default/files/2022/Experimental%20Study%20of%20Wing%20Structure%20Geometry%20to%20M.pdf |
+| Šostakaitė 외, Polymers 2024 (LW-PLA 온도) | 원문 확인 (발포 PLA) | https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11435237/ |
+| Carneiro·Gamboa, RPJ 2019 (날개 리브) | 초록만 확인 | https://doi.org/10.1108/RPJ-02-2018-0044 |
